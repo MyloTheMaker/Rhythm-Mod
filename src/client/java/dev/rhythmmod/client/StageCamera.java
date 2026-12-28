@@ -53,8 +53,8 @@ public final class StageCamera {
         if (duel) {
             // both in view, leaning to the one who's playing; now and then a closer look
             boolean close = !star.isEmpty() && n % 4 == 3 && !Session.over;
-            at = mid.lerp(who, close ? .8 : .42);
-            dist = close ? 3 : 2.9 + wide * 1.35;
+            at = mid.lerp(who, close ? .8 : .22);
+            dist = close ? 3 : 2.3 + wide * 1.6;
             angle = (who.subtract(mid).dot(side) > 0 ? -1 : 1) * (star.isEmpty() ? 0 : close ? 24 : 9) + wave * 3;
             up = close ? 1.15 : 1.5;
         } else {

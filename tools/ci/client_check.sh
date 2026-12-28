@@ -2,6 +2,7 @@
 # Plays by itself in the real game, without a screen, next to ChaosSuper and HeroVR, and takes pictures. Run by hand: Actions > client-check.
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:99 ALSOFT_DRIVERS=null
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 2
+MODE=${1:-solo}
 rm -rf run/saves; mkdir -p run/mods run/saves run/config/rhythmmod/import srv/mods
 cd srv
 curl -sSLo installer.jar https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.0.3/fabric-installer-1.0.3.jar
@@ -12,14 +13,26 @@ cp $(ls ../build/libs/rhythmmod-*.jar | grep -v sources) mods/
 echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-protection=0\n' > server.properties
 { sleep 40; echo "forceload add -32 -32 32 32"; sleep 3; for c in "gamerule doDaylightCycle false" "gamerule doMobSpawning false" "gamerule doWeatherCycle false" "gamerule spawnRadius 0" "time set 13200" "setworldspawn 0 -60 0 0" "kill @e[type=!player]" \
   "fill -9 -61 -7 9 -61 5 polished_blackstone" "fill -7 -61 -4 7 -61 3 rhythmmod:dance_floor_magenta" "fill -5 -61 -3 5 -61 2 rhythmmod:dance_floor_cyan" "fill -9 -60 -7 9 -54 -7 black_concrete" "fill -8 -60 -6 -7 -57 -6 rhythmmod:speaker[facing=south]" "fill 7 -60 -6 8 -57 -6 rhythmmod:speaker[facing=south]" "save-all flush"; do echo "$c"; sleep 1; done; sleep 4; echo stop; } | timeout 200 java -Xmx2G -jar fabric-server-launch.jar nogui > ../world.log 2>&1
+if [ $MODE = duo ]; then
+  tail -f /dev/null | java -Xmx2G -jar fabric-server-launch.jar nogui > ../server.log 2>&1 &
+fi
 cp -r world ../run/saves/solo; rm -f ../run/saves/solo/session.lock; cd ..
 printf 'version:3955\nonboardAccessibility:false\nnarrator:0\npauseOnLostFocus:false\nrenderDistance:6\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\nguiScale:2\nsoundCategory_master:0.0\nmaxFps:60\n' > run/options.txt
 echo '{"hat":true}' > run/config/rhythmmod/settings.json
+rm -f run/mods/chaossuper* run/mods/herovr*; [ $MODE = duo ] || cp run/others/*.jar run/mods/
 # a beat at 120 in every kind of audio
 I=run/config/rhythmmod/import
 ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*(60+90*exp(-mod(t,1)*30))*mod(t,1))*exp(-mod(t,1)*9)+0.5*(random(0)*2-1)*exp(-mod(t+0.5,1)*22)+0.3*sin(2*PI*(220+110*mod(floor(t*2),4))*t)*exp(-mod(t,0.5)*6)':s=44100:d=40" /tmp/beat.wav
 cp /tmp/beat.wav "$I/Test - Wav.wav"
 for e in mp3 flac ogg opus m4a; do ffmpeg -loglevel error -y -i /tmp/beat.wav "$I/Test - ${e^}.$e"; done
+if [ $MODE = duo ]; then
+  rm -rf /tmp/g; cp -r . /tmp/g; rm -rf /tmp/g/run/config/rhythmmod/import; echo '{}' > /tmp/g/run/config/rhythmmod/settings.json
+  (cd /tmp/g && timeout 480 ./gradlew packedClient -Pdemo=guest --no-daemon > guest.log 2>&1) &
+  timeout 480 ./gradlew packedClient -Pdemo=host --no-daemon > client.log 2>&1; sleep 8
+  mkdir -p shots; cp run/screenshots/*.png /tmp/g/run/screenshots/*.png shots/; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
+  for f in client.log /tmp/g/guest.log server.log; do echo "== $f"; grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|joined|left the" $f | grep -viE "realms|telemetry|authlib" | cut -c1-900 | tail -40; done
+  grep -q "DEMO finished" client.log && grep -q "DEMO finished" /tmp/g/guest.log; exit $?
+fi
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
 (timeout 420 ./gradlew packedClient -Pdemo --no-daemon > client.log 2>&1)
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)

@@ -15,12 +15,12 @@ public class ResultsScreen extends Screen {
     private final double late;
     private final boolean solo = Session.solo;
     private CameraType view;
-    private boolean again, set;
+    private boolean again, set, hidden;
 
     ResultsScreen(CompoundTag r, Session.Player me) { super(Component.literal("Results")); this.r = r; late = me == null || me.run.offCount < 20 ? 0 : me.run.offBy / me.run.offCount / Session.rate; }
 
     @Override protected void init() {
-        if (view == null) { view = minecraft.options.getCameraType(); if (Config.now.camera && !StageCamera.Vr.on()) minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
+        if (view == null) { view = minecraft.options.getCameraType(); hidden = minecraft.options.hideGui; if (!StageCamera.Vr.on()) minecraft.options.hideGui = true; if (Config.now.camera && !StageCamera.Vr.on()) minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
         int y = height - 28;
         if (solo && Session.me != null) addRenderableWidget(new Ui.Flat(width / 2 - 104, y, 100, 20, "Again", this::retry).accent(Highway.LIME));
         addRenderableWidget(new Ui.Flat(solo ? width / 2 + 4 : width / 2 - 50, y, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
@@ -37,7 +37,7 @@ public class ResultsScreen extends Screen {
         again = true;
         Session.playSolo(e, d, part, inst, rate, false, null);
     }
-    @Override public void removed() { if (view != null) minecraft.options.setCameraType(view); if (!again) Session.stop(); }
+    @Override public void removed() { if (view != null) { minecraft.options.setCameraType(view); minecraft.options.hideGui = hidden; } if (!again) Session.stop(); }
     @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : null); }
     @Override public boolean isPauseScreen() { return false; }
 
@@ -49,7 +49,7 @@ public class ResultsScreen extends Screen {
         String head = win == 2 ? "It's a tie!" : win >= 0 ? (win == me.getInt("side") ? "You win!" : "Side " + (win == 0 ? "A" : "B") + " wins!") : me.getBoolean("failed") ? "So close!" : me.getInt("miss") == 0 ? "Full combo!" : "Song complete!";
         Highway.text(g, head, width / 2.0, 26, 2.6, 0xFFFFFFFF);
         if (l.size() <= 1) {
-            int x = width / 2 - 100, y = 50;
+            int x = Math.min(width - 212, (int) (width * .73) - 100), y = 50; // beside the player taking a bow
             Ui.panel(g, x, y, 200, 118);
             Highway.text(g, me.getString("grade"), x + 48, y + 44, 5, 0xFF000000 | Highway.GOLD);
             g.drawCenteredString(font, String.format("%.2f%%", me.getDouble("acc") * 100), x + 48, y + 74, Ui.TEXT);

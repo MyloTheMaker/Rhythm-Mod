@@ -47,8 +47,8 @@ public class PlayScreen extends Screen {
         for (Session.Player p : Session.players.values()) if (p.side != me.side && (foe == null || p.part.id.equals("opponent") && !foe.part.id.equals("opponent"))) foe = p;
         boolean duel = foe != null;
         double room = duel ? width * .42 : width * .5, lane = Math.min(height / 8.2, Math.min(44, room / (me.part.lanes + .3)));
-        double at = Config.now.center && !duel || !Config.now.camera && !duel ? width / 2.0 : duel ? width * .765 : Math.min(width * .73, width - me.part.lanes * lane / 2 - 14);
-        if (duel) { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)); new Highway(foe, width * .235, fl, height).draw(g, t, false); }
+        double at = Config.now.center && !duel || !Config.now.camera && !duel ? width / 2.0 : duel ? width - me.part.lanes * lane / 2 - 14 : Math.min(width * .73, width - me.part.lanes * lane / 2 - 14);
+        if (duel) { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)); new Highway(foe, foe.part.lanes * fl / 2 + 14, fl, height).draw(g, t, false); }
         new Highway(me, at, lane, height).draw(g, t, true);
         bars(g, me, foe);
         String l = Session.song.lyricAt(t);

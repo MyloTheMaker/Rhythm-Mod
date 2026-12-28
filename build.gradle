@@ -44,5 +44,10 @@ test.enabled = false
 tasks.register('packedClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
     useXVFB = false
     runDir = file('run')
-    if (project.hasProperty('demo')) { jvmArgs.add '-Drhythmmod.demo=true'; programArgs.addAll '--username', 'Tester', '--quickPlaySingleplayer', 'solo', '--width', '1280', '--height', '720' }
+    if (project.hasProperty('demo')) {
+        jvmArgs.add "-Drhythmmod.demo=${project.demo ?: 'true'}"
+        if (project.demo in ['host', 'guest']) programArgs.addAll '--username', project.demo.capitalize(), '--quickPlayMultiplayer', 'localhost:25565'
+        else programArgs.addAll '--username', 'Tester', '--quickPlaySingleplayer', 'solo'
+        programArgs.addAll '--width', '1280', '--height', '720'
+    }
 }

@@ -28,7 +28,7 @@ public class SettingsScreen extends Screen {
         y = 34;
         addRenderableWidget(new Ui.Pick(b, y, w, "Stage camera", () -> yes(c.camera), d -> c.camera = !c.camera).tip("Off: you keep your own view. It's always off in VR."));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Zoom on the beat", () -> yes(c.bump), d -> c.bump = !c.bump));
-        addRenderableWidget(new Ui.Pick(b, y += h, w, "Run out of energy", () -> yes(c.fail), d -> c.fail = !c.fail).tip("On: miss too much and the song ends for you"));
+        addRenderableWidget(new Ui.Pick(b, y += h, w, "Can fail", () -> yes(c.fail), d -> c.fail = !c.fail).tip("On: miss too much and the song ends for you"));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Music", () -> Math.round(c.volume * 100) + "%", d -> c.volume = step(c.volume, d * .05, 0, 1)));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Sound delay", () -> Math.round(c.delay) + " ms", d -> c.delay = step(c.delay, d * 5, -200, 500)).tip("Bluetooth headphones play late. After a song, the results tell you what to set here."));
         addRenderableWidget(new Ui.Pick(b, y += h + 8, w, "LED hat", () -> yes(c.hat), d -> { c.hat = !c.hat; HatLink.set(c.hat); rebuildWidgets(); }).tip("Shows the song on your Magic Display hat. Needs a computer with Bluetooth, and Chrome or Edge."));

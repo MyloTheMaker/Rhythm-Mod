@@ -2,13 +2,15 @@
 name: client-check
 on:
   workflow_dispatch:
+    inputs:
+      mode: { description: 'solo (next to the other mods) or duo (two players on a server)', default: solo }
   push:
     branches: [main]
 permissions:
   contents: write
 jobs:
   check:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[client-check]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[client-check')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -20,12 +22,12 @@ jobs:
       - name: The other two mods
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p run/mods
-          gh release download --repo ${{ github.repository_owner }}/ChaosSuper --pattern 'chaossuper-*.jar' --dir run/mods || echo "no ChaosSuper release"
-          git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/VR-MOD /tmp/vr && (cd /tmp/vr && ./gradlew -p fabric build -x test --no-daemon -q) && cp $(ls /tmp/vr/fabric/build/libs/herovr-fabric-*.jar | grep -v sources) run/mods/ || echo "no HeroVR"
-          rm -f run/mods/*sources*; ls -la run/mods
+          mkdir -p run/others
+          gh release download --repo ${{ github.repository_owner }}/ChaosSuper --pattern 'chaossuper-*.jar' --dir run/others || echo "no ChaosSuper release"
+          git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/VR-MOD /tmp/vr && (cd /tmp/vr && ./gradlew -p fabric build -x test --no-daemon -q) && cp $(ls /tmp/vr/fabric/build/libs/herovr-fabric-*.jar | grep -v sources) run/others/ || echo "no HeroVR"
+          rm -f run/others/*sources*; ls -la run/others
       - run: ./gradlew build --no-daemon
-      - run: set -o pipefail; tools/ci/client_check.sh 2>&1 | tee check.log
+      - run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || 'solo') }} 2>&1 | tee check.log
       - name: Pictures on a throwaway branch
         if: always()
         run: |
