@@ -27,7 +27,8 @@ jobs:
           git clone -q --depth 1 https://github.com/${{ github.repository_owner }}/VR-MOD /tmp/vr && (cd /tmp/vr && ./gradlew -p fabric build -x test --no-daemon -q) && cp $(ls /tmp/vr/fabric/build/libs/herovr-fabric-*.jar | grep -v sources) run/others/ || echo "no HeroVR"
           rm -f run/others/*sources*; ls -la run/others
       - run: ./gradlew build --no-daemon
-      - run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || 'solo') }} 2>&1 | tee check.log
+      - timeout-minutes: 15
+        run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || 'solo') }} 2>&1 | tee check.log
       - name: Pictures on a throwaway branch
         if: always()
         run: |

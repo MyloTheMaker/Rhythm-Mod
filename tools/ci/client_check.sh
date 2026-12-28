@@ -3,6 +3,7 @@
 export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:99 ALSOFT_DRIVERS=null
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 2
 MODE=${1:-solo}
+trap "pkill -f fabric-server; pkill -f \"tail -f /dev/null\"; pkill Xvfb; true" EXIT
 rm -rf run/saves; mkdir -p run/mods run/saves run/config/rhythmmod/import srv/mods
 cd srv
 curl -sSLo installer.jar https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.0.3/fabric-installer-1.0.3.jar
