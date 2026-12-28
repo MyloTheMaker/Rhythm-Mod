@@ -1,0 +1,134 @@
+package dev.rhythmmod.song;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** One player's go at one part: what they hit, how well, and how they're doing. Doesn't know about the game around it. */
+public final class Run {
+    public enum Judge {
+        SICK(350, 1), GOOD(200, .75), OK(100, .5), BAD(50, .2), MISS(0, 0);
+        public final int points;
+        public final double worth;
+        Judge(int points, double worth) { this.points = points; this.worth = worth; }
+    }
+    public static final double[] WINDOWS = {45, 90, 130, 165};
+    public static final double LATE = WINDOWS[3];
+    private static final byte WAITING = 0, HIT = 1, MISSED = 2;
+
+    public final List<Note> notes;
+    public final int lanes;
+    private final byte[] state;
+    /** the hold being held in each lane, -1 = none; when the key came up during it */
+    private final int[] holding;
+    private final double[] letGo, heldTo;
+    private int first;
+
+    public int score, combo, best, seen;
+    public final int[] counts = new int[5];
+    public double health = .5;
+    private double worth;
+    /** how early (-) or late (+) the hits were, for the delay setting */
+    public double offBy;
+    public int offCount;
+
+    public Run(Part p) {
+        notes = new ArrayList<>(p.notes);
+        lanes = p.lanes;
+        state = new byte[notes.size()];
+        holding = new int[lanes];
+        letGo = new double[lanes];
+        heldTo = new double[lanes];
+        java.util.Arrays.fill(holding, -1);
+    }
+
+    /** Leaves out the notes of the other side's turns. */
+    public static Part turns(Song s, Part p, int side) {
+        Part o = new Part(p.id, p.name, p.instrument).lanes(p.lanes);
+        for (Note n : p.notes) if (Math.floorMod((int) Math.floor(s.beatAt(n.time() + 1) / 16), 2) == side) o.notes.add(n);
+        return o;
+    }
+
+    public boolean waiting(int i) { return state[i] == WAITING; }
+    public boolean missed(int i) { return state[i] == MISSED; }
+    public boolean held(int lane) { return holding[lane] >= 0; }
+    public boolean holds(int i) { return holding[notes.get(i).lane()] == i; }
+    public double accuracy() { return seen == 0 ? 1 : worth / seen; }
+    public int first() { return first; }
+    public boolean done(double t) { return first >= notes.size() && java.util.Arrays.stream(holding).allMatch(h -> h < 0); }
+    public boolean full() { return seen > 0 && counts[4] == 0; }
+    public String grade() {
+        double a = accuracy() * 100;
+        return seen == 0 ? "-" : counts[4] == 0 && a >= 99.5 ? "S+" : a >= 95 ? "S" : a >= 88 ? "A" : a >= 78 ? "B" : a >= 65 ? "C" : a >= 50 ? "D" : "F";
+    }
+
+    /** A key went down. Returns the note it hit, or -1 (nothing there: that's allowed and costs nothing). */
+    public int press(int lane, double t) {
+        if (lane < 0 || lane >= lanes) return -1;
+        if (holding[lane] >= 0 && letGo[lane] >= 0) { letGo[lane] = -1; return -1; } // caught the hold again in time
+        for (int i = first; i < notes.size() && notes.get(i).time() <= t + LATE; i++) {
+            Note n = notes.get(i);
+            if (state[i] != WAITING || n.lane() != lane || n.time() < t - LATE) continue;
+            double off = t - n.time(), a = Math.abs(off);
+            offBy += off;
+            offCount++;
+            hit(i, a <= WINDOWS[0] ? Judge.SICK : a <= WINDOWS[1] ? Judge.GOOD : a <= WINDOWS[2] ? Judge.OK : Judge.BAD);
+            return i;
+        }
+        return -1;
+    }
+
+    public Judge last = Judge.SICK;
+    /** Hits a note with a given result (also used for bots and for showing what others did). */
+    public void hit(int i, Judge j) {
+        if (i < 0 || i >= state.length || state[i] != WAITING) return;
+        Note n = notes.get(i);
+        state[i] = HIT;
+        last = j;
+        counts[j.ordinal()]++;
+        seen++;
+        worth += j.worth;
+        score += j.points + Math.min(combo, 100);
+        best = Math.max(best, ++combo);
+        health = Math.min(1, health + new double[]{.023, .015, .004, -.01}[j.ordinal()]);
+        if (n.length() > 0) { holding[n.lane()] = i; letGo[n.lane()] = -1; heldTo[n.lane()] = n.time(); }
+        advance();
+    }
+
+    public void miss(int i) {
+        if (i < 0 || i >= state.length || state[i] != WAITING) return;
+        state[i] = MISSED;
+        last = Judge.MISS;
+        counts[4]++;
+        seen++;
+        combo = 0;
+        health = Math.max(0, health - .045);
+        advance();
+    }
+
+    public void release(int lane, double t) { if (lane >= 0 && lane < lanes && holding[lane] >= 0 && letGo[lane] < 0) letGo[lane] = Math.max(0, t); }
+
+    /** Lets time pass. Returns the notes that were missed just now. */
+    public List<Integer> update(double t) { return update(t, LATE); }
+    /** patience = how long after its time a note counts as missed (longer for players whose hits come over the network) */
+    public List<Integer> update(double t, double patience) {
+        List<Integer> out = List.of();
+        for (int i = first; i < notes.size() && notes.get(i).time() < t - patience; i++) if (state[i] == WAITING) { if (out.isEmpty()) out = new ArrayList<>(); out.add(i); }
+        for (int i : out) miss(i);
+        for (int l = 0; l < lanes; l++) {
+            int h = holding[l];
+            if (h < 0) continue;
+            double end = notes.get(h).end(), to = Math.min(t, end);
+            if (letGo[l] >= 0 && t - letGo[l] > 180 && letGo[l] < end - 150) { holding[l] = -1; if (combo > 0) combo = 0; health = Math.max(0, health - .02); continue; }
+            if (to > heldTo[l]) {
+                int was = (int) (heldTo[l] / 10), now = (int) (to / 10);
+                score += (now - was) * 2;
+                health = Math.min(1, health + (now - was) * .00045);
+                heldTo[l] = to;
+            }
+            if (t >= end) holding[l] = -1;
+        }
+        return out;
+    }
+
+    private void advance() { while (first < state.length && state[first] != WAITING) first++; }
+}

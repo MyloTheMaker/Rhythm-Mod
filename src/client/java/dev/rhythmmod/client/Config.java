@@ -1,0 +1,40 @@
+package dev.rhythmmod.client;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.rhythmmod.RhythmMod;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** This player's settings: config/rhythmmod/settings.json */
+public final class Config {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    public static Config now = new Config();
+
+    public String skin = "arrow", hatLook = "lanes", instrument = "microphone", diff = "normal";
+    public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true;
+    public double speed = 1, volume = .8, delay = 0, cover = .45;
+    public int hatPort = 36505;
+    /** keys for 4, 5, ... 9 lanes */
+    public int[][] keys = {{68, 70, 74, 75}, {68, 70, 32, 74, 75}, {83, 68, 70, 74, 75, 76}, {83, 68, 70, 32, 74, 75, 76}, {65, 83, 68, 70, 74, 75, 76, 59}, {65, 83, 68, 70, 32, 74, 75, 76, 59}};
+
+    public static Path dir() { return FabricLoader.getInstance().getConfigDir().resolve("rhythmmod"); }
+    public static void load() {
+        try {
+            Path p = dir().resolve("settings.json");
+            if (Files.exists(p)) { Config c = GSON.fromJson(Files.readString(p), Config.class); if (c != null) now = c; }
+        } catch (Exception e) { RhythmMod.LOG.warn("Couldn't read the settings, using the defaults: {}", e.toString()); }
+        int[][] d = new Config().keys;
+        if (now.keys == null || now.keys.length != d.length) now.keys = d;
+        for (int i = 0; i < d.length; i++) if (now.keys[i] == null || now.keys[i].length != d[i].length) now.keys[i] = d[i];
+        if (now.skin == null) now.skin = "arrow";
+        if (now.hatLook == null) now.hatLook = "lanes";
+        if (!RhythmMod.INSTRUMENTS.containsKey(now.instrument)) now.instrument = "microphone";
+        if (now.diff == null) now.diff = "normal";
+    }
+    public static void save() {
+        try { Files.createDirectories(dir()); Files.writeString(dir().resolve("settings.json"), GSON.toJson(now)); } catch (Exception e) { RhythmMod.LOG.warn("Couldn't save the settings: {}", e.toString()); }
+    }
+    public int[] keysFor(int lanes) { return keys[Math.max(4, Math.min(9, lanes)) - 4]; }
+}

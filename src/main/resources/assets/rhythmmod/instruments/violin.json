@@ -1,0 +1,31 @@
+{
+  "attach": "body",
+  "position": [
+    -5.2,
+    0.8,
+    -5.5
+  ],
+  "rotation": [
+    4,
+    28,
+    14
+  ],
+  "scale": 0.95,
+  "program": 40,
+  "props": [
+    {
+      "model": "rhythmmod:prop/bow",
+      "attach": "right_hand",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        70,
+        0
+      ]
+    }
+  ]
+}

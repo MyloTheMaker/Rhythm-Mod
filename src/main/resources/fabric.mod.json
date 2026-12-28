@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "rhythmmod",
+  "version": "${version}",
+  "name": "Rhythm Mod",
+  "description": "A rhythm game inside Minecraft: 24 instruments with their own moves, a stage camera, solo songs, battles and bands, and song import from Friday Night Funkin', Deltarune, osu!, StepMania, Clone Hero, MIDI, note block songs or any audio file.",
+  "authors": ["MyloTheMaker"],
+  "license": "All Rights Reserved",
+  "icon": "assets/rhythmmod/icon.png",
+  "environment": "*",
+  "entrypoints": { "main": ["dev.rhythmmod.RhythmMod"], "client": ["dev.rhythmmod.client.RhythmClient"] },
+  "mixins": [{ "config": "rhythmmod.client.mixins.json", "environment": "client" }],
+  "depends": { "fabricloader": ">=0.16.0", "fabric-api": "*", "minecraft": "1.21.1", "java": ">=21" },
+  "suggests": { "chaossuper": "*", "herovr": "*", "deltaitems": "*" }
+}

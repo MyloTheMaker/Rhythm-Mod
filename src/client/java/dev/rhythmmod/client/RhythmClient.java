@@ -1,0 +1,71 @@
+package dev.rhythmmod.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.rhythmmod.Chunk;
+import dev.rhythmmod.Msg;
+import dev.rhythmmod.RhythmMod;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManager;
+import org.lwjgl.glfw.GLFW;
+
+public final class RhythmClient implements ClientModInitializer {
+    @Override public void onInitializeClient() {
+        Config.load();
+        // backslash: free in ChaosSuper, HeroVR and DeltaItems
+        KeyMapping menu = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.rhythmmod.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH, "key.categories.rhythmmod"));
+        RhythmMod.openMenu = (instrument, stage) -> {
+            if (instrument != null) Config.now.instrument = instrument;
+            Minecraft.getInstance().setScreen(Session.lobby != null && !Session.lobby.getString("mode").equals("solo") ? new LobbyScreen() : new SongScreen(stage, false));
+        };
+        ClientPlayNetworking.registerGlobalReceiver(Msg.TYPE, (m, c) -> Session.receive(m));
+        ClientPlayNetworking.registerGlobalReceiver(Chunk.TYPE, (m, c) -> Session.chunk(m));
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Session.lobby = null; Session.stop(); Performers.clear(); }));
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            while (menu.consumeClick()) RhythmMod.openMenu.open(null, null);
+            Session.tick();
+            if (Demo.ON) Demo.tick(mc);
+        });
+        WorldRenderEvents.START.register(c -> { Session.frame(); HatLink.draw(); });
+        HudRenderCallback.EVENT.register((g, d) -> audience(g));
+
+        List<ResourceLocation> props = new ArrayList<>();
+        for (String p : new String[]{"bow", "drumstick", "mallet", "maraca"}) props.add(RhythmMod.id("prop/" + p));
+        ModelLoadingPlugin.register(c -> c.addModels(props));
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) helper.register(new InstrumentLayer(r)); });
+        ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
+            @Override public ResourceLocation getFabricId() { return RhythmMod.id("animations"); }
+            @Override public void onResourceManagerReload(ResourceManager m) { Anim.clear(); }
+        });
+        Library.start();
+        if (Config.now.hat) HatLink.set(true);
+    }
+
+    /** What people who are watching see: the song and the scores, out of the way. */
+    private static void audience(GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!Session.watching || Session.song == null || !Session.on || mc.options.hideGui) return;
+        int y = 8;
+        g.drawString(mc.font, "♪ " + Session.song.title, 8, y, 0xFFFFFFFF, true);
+        for (Session.Player p : Session.players.values()) { y += 11; g.drawString(mc.font, p.name + "  " + String.format("%,d", p.score) + (p.combo > 9 ? "  x" + p.combo : ""), 8, y, Session.mode.equals("battle") ? p.side == 0 ? 0xFFC8FFB8 : 0xFFFFB8B8 : 0xFFD8D8E8, true); }
+        String l = Session.song.lyricAt(Session.time());
+        if (!l.isEmpty()) g.drawCenteredString(mc.font, l, g.guiWidth() / 2, g.guiHeight() - 72, 0xFFFFFFFF);
+    }
+}

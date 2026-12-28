@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "rhythmmod:block/stage"
+    },
+    "facing=east": {
+      "model": "rhythmmod:block/stage",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "rhythmmod:block/stage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "rhythmmod:block/stage",
+      "y": 270
+    }
+  }
+}

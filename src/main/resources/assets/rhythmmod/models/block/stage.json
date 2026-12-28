@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "rhythmmod:block/stage_front",
+    "side": "rhythmmod:block/stage_side",
+    "top": "rhythmmod:block/stage_top"
+  }
+}

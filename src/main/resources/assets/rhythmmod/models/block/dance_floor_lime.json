@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "rhythmmod:block/dance_floor_lime"
+  }
+}

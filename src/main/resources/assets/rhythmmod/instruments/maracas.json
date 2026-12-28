@@ -1,0 +1,31 @@
+{
+  "attach": "right_hand",
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "rotation": [
+    -35,
+    0,
+    0
+  ],
+  "scale": 1,
+  "program": 115,
+  "props": [
+    {
+      "model": "rhythmmod:prop/maraca",
+      "attach": "left_hand",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        -35,
+        0,
+        0
+      ]
+    }
+  ]
+}

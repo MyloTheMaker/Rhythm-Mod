@@ -1,0 +1,47 @@
+plugins { id 'fabric-loom' version '1.13-SNAPSHOT' }
+
+version = mod_version
+group = 'dev.rhythmmod'
+base { archivesName = 'rhythmmod' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories { mavenCentral() }
+
+loom {
+    // the server never sees client code: anything that mixes them up fails to compile
+    splitEnvironmentSourceSets()
+    mods { rhythmmod { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+    mixin { useLegacyMixinAp = false }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    // audio formats the game can't read by itself, packed into the mod: MP3 (LGPL), FLAC (Apache/BSD), Opus (BSD)
+    implementation(include('javazoom:jlayer:1.0.1')) { transitive = false }
+    implementation(include('org.jflac:jflac-codec:1.5.2')) { transitive = false }
+    implementation(include('io.github.jaredmdobson:concentus:1.0.2')) { transitive = false }
+}
+
+processResources {
+    inputs.property 'version', version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.release = 21; options.compilerArgs += ['-Xmaxerrs', '400'] }
+
+// the importers, chart maker, synth and scoring, checked without the game
+tasks.register('songTests', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.rhythmmod.song.SongTests'
+}
+check.dependsOn 'songTests'
+
+// the jar people install, in the real game, together with whatever is in run/mods
+tasks.register('packedClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    useXVFB = false
+    runDir = file('run')
+    if (project.hasProperty('demo')) { jvmArgs.add '-Drhythmmod.demo=true'; programArgs.addAll '--username', 'Tester', '--quickPlaySingleplayer', 'solo', '--width', '1280', '--height', '720' }
+}

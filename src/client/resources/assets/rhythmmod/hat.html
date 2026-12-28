@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Rhythm Mod hat link</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#14121f;color:#f2f0ff;font:16px/1.5 system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+main{width:min(560px,100%)}h1{font-size:26px;margin:0 0 4px}p{color:#b8b3d6;margin:6px 0}canvas{width:100%;background:#0a0912;border-radius:10px;padding:12px;margin:18px 0;image-rendering:pixelated}
+button{font:inherit;font-weight:600;padding:12px 20px;border:0;border-radius:10px;background:#ff4fa3;color:#1b0b16;cursor:pointer}button.soft{background:#2c2748;color:#f2f0ff}button:disabled{opacity:.5;cursor:default}button:focus-visible{outline:3px solid #35d6ff;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}#state{font-weight:600;color:#74e84a;min-height:1.5em}label{color:#b8b3d6}small{color:#7f79a3;display:block;margin-top:26px}
+</style></head><body><main>
+<h1>Rhythm Mod hat link</h1><p>Turn your hat on, close the Magic Display and Hat Lights apps, then connect. Keep this page open while you play.</p>
+<canvas id="c" width="36" height="5"></canvas><p id="state">Waiting for the game...</p>
+<div class="row"><button id="go">Connect hat</button><button id="any" class="soft">Can't find it?</button>
+<label>Rows <button id="up" class="soft" aria-label="Move the picture up">&uarr;</button> <button id="dn" class="soft" aria-label="Move the picture down">&darr;</button></label></div>
+<small>Bluetooth protocol: BryanGEP/casco-led (MIT, &copy; 2026 Bryan Gael Esquivel P&eacute;rez) and Liberated Bread (Apache 2.0). Not made by the Magic Display company.</small></main>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('state').textContent=t,sleep=t=>new Promise(r=>setTimeout(r,t));
+const mem={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let W=36,H=5,cols=Array(W).fill(0),es=null,dev=null,ch={},live=false,nudge=mem.get('nudge5',3),prev=[];
+// ---- pictures from the game
+function listen(hat){es?.close();es=new EventSource(`/events?w=${W}&h=${H}&hat=${hat?1:0}`);
+ es.onmessage=e=>{const d=e.data;if(d.length>=W*8)cols=Array.from({length:W},(_,x)=>parseInt(d.substr(x*8,8),16)>>>0);paint();if(!live&&!dev)say('Linked to the game. Now connect your hat.')};
+ es.onerror=()=>{if(!live)say('The game isn\'t answering. Is Minecraft running, with LED hat switched on in the settings?')}}
+function paint(){const c=$('c'),k=12;if(c.width!==W*k){c.width=W*k;c.height=H*k}const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);for(let x=0;x<W;x++)for(let y=0;y<H;y++){g.fillStyle=cols[x]>>>(31-y)&1?'#ff4fa3':'#1d1930';g.beginPath();g.arc(x*k+k/2,y*k+k/2,k*.38,0,7);g.fill()}}
+// ---- the hat: every packet is 16 bytes, AES-128-ECB (CBC with a zero IV, one block at a time)
+const KEY=Uint8Array.from('34522a5b7a6e492c08090a9d8d2a23f8'.match(/../g),h=>parseInt(h,16)),Z=new Uint8Array(16),ID=n=>`d44bc439-abfd-45a2-b575-9254161296${n}`,SVC='0000fee9-0000-1000-8000-00805f9b34fb';
+let key;const getKey=()=>key??=crypto.subtle.importKey('raw',KEY,'AES-CBC',false,['encrypt','decrypt']);
+const ecb=async b=>{const p=new Uint8Array(16);p.set(b);return new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv:Z},await getKey(),p)).slice(0,16)};
+const unecb=async c=>{const pad=await ecb(c.map(v=>v^16)),two=new Uint8Array(32);two.set(c);two.set(pad,16);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv:Z},await getKey(),two))};
+let queue=Promise.resolve(),waits=[];
+function write(c,b,ack){const p=queue.then(async()=>{const d=await ecb(b);return ack||!c.properties.writeWithoutResponse?c.writeValueWithResponse(d):c.writeValueWithoutResponse(d)});queue=p.catch(()=>{});return p}
+const cmd=(t,...a)=>write(ch.cmd,Uint8Array.from([t.length+a.length,...[...t].map(c=>c.charCodeAt(0)),...a]),true);
+const wait=(p,ms)=>new Promise(r=>{const w={p,r};waits.push(w);setTimeout(()=>{waits=waits.filter(o=>o!==w);r(null)},ms)});
+async function note(e){const v=e.target.value,raw=new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice(0,16);if(raw.length<16)return;const b=await unecb(raw),t=String.fromCharCode(...b.slice(1,1+Math.min(15,b[0])));const w=waits.find(o=>t.startsWith(o.p));if(w){waits=waits.filter(o=>o!==w);w.r(t)}}
+const linked=()=>!!(dev?.gatt?.connected&&ch.cmd);
+async function connect(all,known){
+ try{dev=known||await navigator.bluetooth.requestDevice(all?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{namePrefix:'DSD-'},{services:[SVC]}],optionalServices:[SVC]});
+  say('Connecting...');if(!dev.bound){dev.bound=true;dev.addEventListener('gattserverdisconnected',lost)}
+  const s=await(await dev.gatt.connect()).getPrimaryService(SVC),c={};for(const[k,n]of[['cmd','00'],['note','01'],['live','0b']])c[k]=await s.getCharacteristic(ID(n));
+  await c.note.startNotifications();if(!c.note.bound){c.note.bound=true;c.note.addEventListener('characteristicvaluechanged',note)}
+  ch=c;const w=wait('STYPE',3000);await cmd('STYPE');const m=/(\d+)X(\d+)/.exec(await w||'');if(m){H=Math.min(16,+m[1]);W=+m[2]}
+  nudge=mem.get('nudge'+H,H===5?3:0);cols=Array(W).fill(0);listen(true);
+  await cmd('MODE',1);await sleep(200);await cmd('SMVEW',1);await sleep(1500);prev=Array(W).fill(-1);live=true;say(`Playing on ${dev.name||'your hat'}`);buttons();stream();return true
+ }catch(x){if(x.name==='NotFoundError'){dev=null;say('No hat picked.')}else{ch={};try{dev?.gatt?.disconnect()}catch{}if(!known){dev=null;say('Could not connect ('+x.message+'). Restart the hat and try again.')}}buttons();return false}}
+let bye=false,hunting=false;
+async function lost(){live=false;ch={};buttons();if(bye||hunting){return}hunting=true;for(let i=0;i<30&&!bye;i++){say('Lost the hat. Looking for it...');await sleep(2000+i*500);if(await connect(false,dev))break}hunting=false}
+// sends the column that's most out of date first, so the hat keeps up with the song
+const bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
+async function stream(){const late=Array(W).fill(0),sent=Array(W).fill(0),now=()=>performance.now();let fails=0,slow=0,n=0;
+ while(live&&linked()){const t=now(),want=cols.map(v=>(v>>>16)>>Math.min(nudge,16-H));for(let x=0;x<W;x++)if(want[x]===prev[x])late[x]=0;else if(!late[x])late[x]=t;
+  let best=-1,top=0;for(let x=0;x<W;x++)if(late[x]){const v=bits(want[x]^prev[x])+(t-late[x])/40;if(v>top){top=v;best=x}}
+  if(best<0){best=sent.indexOf(Math.min(...sent));if(t-sent[best]<500){await sleep(6);continue}}
+  try{await write(ch.live,Uint8Array.from([3,best,want[best]>>8&255,want[best]&255]),false);fails=0}catch(e){if(!linked()||++fails>20)break;slow=Math.min(30,slow+5);await sleep(20);continue}
+  prev[best]=want[best];sent[best]=now();late[best]=0;if(++n%200===0&&slow)slow--;await sleep(6+slow)}
+ }
+function buttons(){$('go').textContent=live?'Disconnect':'Connect hat';$('any').hidden=live}
+$('go').onclick=async()=>{if(linked()){bye=true;live=false;await sleep(60);await cmd('SMVEW',0).catch(()=>{});dev.gatt.disconnect();dev=null;listen(false);say('Disconnected.')}else{bye=false;connect(false)}buttons()};
+$('any').onclick=()=>{bye=false;connect(true)};
+const move=d=>{nudge=Math.max(0,Math.min(11,nudge+d));mem.set('nudge'+H,nudge);prev.fill(-1)};$('up').onclick=()=>move(-1);$('dn').onclick=()=>move(1);
+if(!navigator.bluetooth){$('go').disabled=$('any').disabled=true;listen(false);es.onmessage=null;say('This browser can\'t use Bluetooth. Open this page in Chrome or Edge.')}else listen(false);
+addEventListener('beforeunload',()=>{bye=true;try{dev?.gatt?.disconnect()}catch{}});paint();
+</script></body></html>

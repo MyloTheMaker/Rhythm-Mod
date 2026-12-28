@@ -1,0 +1,16 @@
+{
+  "attach": "right_hand",
+  "position": [
+    0,
+    0,
+    0
+  ],
+  "rotation": [
+    -40,
+    0,
+    90
+  ],
+  "scale": 1,
+  "program": 115,
+  "props": []
+}

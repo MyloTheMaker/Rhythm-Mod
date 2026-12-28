@@ -1,0 +1,37 @@
+package dev.rhythmmod.song.imports;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Finds every song in a bundle. Each format looks for its own files and says which it used, so audio lying beside a chart isn't imported twice. */
+public final class Importer {
+    /** charts already taken by a format */
+    interface Format { void read(Bundle b, java.util.Set<String> taken, List<Draft> out, List<String> problems) throws Exception; }
+
+    public static final class Result {
+        public final List<Draft> songs = new ArrayList<>();
+        public final List<String> problems = new ArrayList<>();
+        /** audio that no chart asked for: these get a chart made from what they sound like */
+        public final List<String> looseAudio = new ArrayList<>();
+    }
+
+    private static final Format[] FORMATS = {Own::read, Fnf::read, Deltarune::read, Osu::read, StepMania::read, CloneHero::read, Midi::read, NoteBlock::read, Others::read};
+
+    public static Result read(Bundle b) {
+        Result r = new Result();
+        java.util.Set<String> taken = new java.util.HashSet<>();
+        for (Format f : FORMATS) {
+            try { f.read(b, taken, r.songs, r.problems); } catch (Exception e) { r.problems.add(e.getMessage() == null ? e.toString() : e.getMessage()); }
+        }
+        r.songs.removeIf(d -> { if (d.song.tidy()) return false; r.problems.add(d.song.title + ": no notes in it"); return true; });
+        if (r.songs.isEmpty()) for (String n : b.charts()) if (Bundle.audio(n)) r.looseAudio.add(n);
+        return r;
+    }
+
+    /** Runs one file through a reader; a broken file is reported and skipped. */
+    interface One { void read() throws Exception; }
+    static void attempt(String file, List<String> problems, One one) {
+        try { one.read(); } catch (Exception | StackOverflowError e) { problems.add(Bundle.base(file) + ": " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage())); }
+    }
+    private Importer() {}
+}
