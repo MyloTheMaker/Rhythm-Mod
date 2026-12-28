@@ -8,10 +8,17 @@ import net.minecraft.client.Screenshot;
 final class Demo {
     static final boolean ON = Boolean.getBoolean("rhythmmod.demo");
     private static final Object[][] SHOWS = {{"Block Battle", "hard", "player", "microphone"}, {"First Steps", "expert", "drums", "drum_kit"}, {"Overtime Groove", "expert", "synth", "keytar"}, {"First Steps", "hard", "guitar", "electric_guitar"}, {"First Steps", "hard", "strings", "violin"}};
-    private static int ticks, show = -1, at;
+    private static int ticks, show = -1, at, waited;
 
     static void tick(Minecraft mc) {
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.level == null) {
+            // "this world uses experimental settings": yes, that's fine
+            if (mc.screen != null && ++waited % 40 == 0) {
+                RhythmMod.LOG.info("DEMO waiting at {}", mc.screen.getTitle().getString());
+                for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.Button b && (b.getMessage().getString().startsWith("I know") || b.getMessage().getString().equals("Proceed") || b.getMessage().getString().equals("Yes"))) { b.onPress(); return; }
+            }
+            return;
+        }
         ticks++;
         if (ticks == 60) { mc.setScreen(new SongScreen(null, false)); }
         if (ticks == 110) shot(mc, "menu");

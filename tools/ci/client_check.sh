@@ -1,6 +1,6 @@
 #!/bin/bash
 # Plays by itself in the real game, without a screen, next to ChaosSuper and HeroVR, and takes pictures. Run by hand: Actions > client-check.
-export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:99
+export LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:99 ALSOFT_DRIVERS=null
 Xvfb :99 -screen 0 1280x720x24 >/dev/null 2>&1 & sleep 2
 rm -rf run/saves; mkdir -p run/mods run/saves run/config/rhythmmod/import srv/mods
 cd srv
