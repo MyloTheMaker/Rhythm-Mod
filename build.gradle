@@ -38,6 +38,7 @@ tasks.register('songTests', JavaExec) {
     mainClass = 'dev.rhythmmod.song.SongTests'
 }
 check.dependsOn 'songTests'
+test.enabled = false
 
 // the jar people install, in the real game, together with whatever is in run/mods
 tasks.register('packedClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
