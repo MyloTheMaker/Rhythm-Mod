@@ -60,6 +60,8 @@ public final class Session {
     public static CompoundTag lobby;
     /** a menu closed the group's screen on purpose */
     private static String asked = "";
+    /** the group whose screen has been opened already */
+    private static int shown = -1;
     private static byte[][] coming;
     private static int got;
     public static double download = -1;
@@ -98,10 +100,10 @@ public final class Session {
         CompoundTag t = m.tag();
         switch (m.kind()) {
             case "lobby" -> {
-                boolean fresh = lobby == null;
+                boolean fresh = shown != t.getInt("id");
                 lobby = t;
                 fetch();
-                if (!t.getString("mode").equals("solo") && fresh && !(mc().screen instanceof LobbyScreen) && !on) mc().setScreen(new LobbyScreen());
+                if (!t.getString("mode").equals("solo") && fresh && !on) { shown = t.getInt("id"); if (!(mc().screen instanceof LobbyScreen)) mc().setScreen(new LobbyScreen()); }
                 if (mc().screen instanceof LobbyScreen s) s.refresh();
             }
             case "closed" -> { lobby = null; if (mc().screen instanceof LobbyScreen) mc().setScreen(null); if (!over) stop(); }
@@ -426,7 +428,7 @@ public final class Session {
 
     /** Twenty times a second. */
     static void tick() {
-        if (mc().level == null) { if (song != null || lobby != null) { lobby = null; stop(); } Performers.clear(); return; }
+        if (mc().level == null) { shown = -1; asked = ""; if (song != null || lobby != null) { lobby = null; stop(); } Performers.clear(); return; }
         if (on) {
             if (me != null && !local && canTalk() && !(hits.isEmpty() && downs.isEmpty() && ups.isEmpty())) {
                 Msg m = Msg.of("hits").with("score", me.score).with("combo", me.combo).with("health", me.health).with("acc", me.acc);
