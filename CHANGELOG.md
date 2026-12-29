@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.1]
 
 - Fixed characters covering the text in the dialogue
 - Fixed the sound delay getting stuck on odd numbers like 1 ms: it goes back to 0 now
