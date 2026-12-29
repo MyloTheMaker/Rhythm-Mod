@@ -24,7 +24,8 @@ public final class Level {
     /** how many tiles; the planets stand on tile i from time[i] on */
     public final int n;
     public final double[] time, bpm, x, y, exit, turn, radius;
-    public final boolean[] cw, mid;
+    /** auto = the game plays this one by itself */
+    public final boolean[] cw, mid, auto;
     /** 1 = twirl, 2 = faster, 3 = slower, 4 = checkpoint, 5 = hold */
     public final int[] icon;
     /** how long a tile is held (ms), 0 = a tap */
@@ -48,7 +49,14 @@ public final class Level {
     private static double turnOf(double a) { return ((a % 360) + 360) % 360; }
 
     public static double[] angles(JsonObject o) {
-        if (o.has("angleData")) { JsonArray a = arr(o, "angleData"); double[] d = new double[a.size()]; for (int i = 0; i < d.length; i++) d[i] = num(a.get(i), 0); return d; }
+        if (o.has("angleData")) { JsonArray a = arr(o, "angleData"); double[] d = new double[a.size()]; double was = 0;
+            for (int i = 0; i < d.length; i++) {
+                double v = num(a.get(i), 0);
+                // corners of five and seven sided shapes are saved as a number that means "so much further than the last one"
+                d[i] = v == 555 ? turnOf(was + 72) : v == 666 ? turnOf(was - 72) : v == 777 ? turnOf(was + 52) : v == 888 ? turnOf(was - 52) : v;
+                was = v == 999 ? turnOf(was + 180) : d[i];
+            }
+            return d; }
         String path = str(o, "pathData", ""), way = "RpJEToUqGQHWLxNZFVDYBCMA", more = "56789hjty";
         double[] by = {72, -72, 52, -52, -30, 120, -120, 60, 300}, d = new double[path.length()];
         double last = 0;
@@ -69,7 +77,7 @@ public final class Level {
         double[] ang = angles(o);
         n = ang.length + 1;
         time = new double[n]; bpm = new double[n]; x = new double[n]; y = new double[n]; exit = new double[n]; turn = new double[n]; hold = new double[n]; radius = new double[n];
-        cw = new boolean[n]; mid = new boolean[n]; icon = new int[n];
+        cw = new boolean[n]; mid = new boolean[n]; auto = new boolean[n]; icon = new int[n];
         List<List<JsonObject>> acts = new ArrayList<>();
         for (int i = 0; i < n; i++) acts.add(null);
         for (JsonElement e : arr(o, "actions")) { JsonObject a = obj(e); int f = (int) num(a, "floor", 0); if (f < 0 || f >= n || !yes(a, "active", true)) continue; if (acts.get(f) == null) acts.set(f, new ArrayList<>()); acts.get(f).add(a); }
@@ -81,15 +89,21 @@ public final class Level {
         Arrays.fill(baseO, 1);
 
         double b = Math.max(1, num(settings, "bpm", 100)), ms = num(settings, "offset", 0), dir = 0, px = 0, py = 0, size = 1, rot = 0, sc = 1, op = 1;
-        boolean right = true;
+        boolean right = true, alone = false;
         int planets = 2;
         for (int i = 0; i < n; i++) {
-            double pause = 0, held = 0;
+            double pause = 0, held = 0, came = turnOf(dir + 180), leaves = i < n - 1 ? ang[i] : dir;
+            boolean hop = leaves == 999, hopped = i > 0 && mid[i - 1];
+            double plain = hop ? 0 : turnOf(came - leaves);
+            if (plain < .001 && !hop) plain = 360;
+            List<JsonObject> speeds = new ArrayList<>();
             for (JsonObject a : acts.get(i)) switch (str(a, "eventType", "")) {
                 case "Twirl" -> { right = !right; icon[i] = 1; }
-                case "SetSpeed" -> { double was = b; b = str(a, "speedType", "Bpm").equals("Multiplier") ? b * num(a, "bpmMultiplier", 1) : num(a, "beatsPerMinute", b); if (!(b > 0)) b = was; if (icon[i] != 1 && Math.abs(b - was) > was * .02) icon[i] = b > was ? 2 : 3; }
-                case "Pause", "FreeRoam" -> pause += Math.max(0, num(a, "duration", 0));
-                case "Hold" -> { held = Math.max(0, num(a, "duration", 0)) * 2; pause += held; if (icon[i] == 0) icon[i] = 5; held = Math.max(held, .001); }
+                case "SetSpeed" -> speeds.add(a);
+                case "Pause" -> { if (!hop) pause += Math.max(0, num(a, "duration", 0)); }
+                case "FreeRoam" -> { int d = (int) num(a, "duration", 0); if (d >= 2) pause += Math.max(plain / 180, d - plain / 180); }
+                case "AutoPlayTiles" -> alone = yes(a, "enabled", false);
+                case "Hold" -> { held = Math.max(0, (int) num(a, "duration", 0)) * 2; pause += held; if (icon[i] == 0) icon[i] = 5; held = Math.max(held, .001); }
                 case "Checkpoint" -> { if (icon[i] == 0) icon[i] = 4; }
                 case "ScaleRadius" -> size = Math.max(.05, num(a, "scale", 100) / 100);
                 case "MultiPlanet" -> planets = str(a, "planets", "2").startsWith("3") || str(a, "planets", "").startsWith("Three") ? 3 : 2;
@@ -106,22 +120,44 @@ public final class Level {
                 }
                 default -> { }
             }
+            auto[i] = alone;
+            double here = b;
+            if (!speeds.isEmpty()) {
+                double was = b, arc = hop ? 360 : turnOf((right ? 1 : -1) * (came - leaves));
+                if (arc < .06) arc = 360;
+                // a tile can change its speed on the way: what counts is how long all of it takes
+                speeds.sort(Comparator.comparingDouble(a -> num(a, "angleOffset", 0)));
+                double took = num(speeds.get(0), "angleOffset", 0) / 180 * 60000 / b;
+                boolean within = false;
+                for (int k = 0; k < speeds.size(); ) {
+                    double at = num(speeds.get(k), "angleOffset", 0);
+                    int e = k;
+                    for (; e < speeds.size() && num(speeds.get(e), "angleOffset", 0) == at; e++) { JsonObject a = speeds.get(e); double v = str(a, "speedType", "Bpm").equals("Multiplier") ? b * num(a, "bpmMultiplier", 1) : num(a, "beatsPerMinute", b); if (v > 0) b = v; }
+                    double till = e < speeds.size() ? num(speeds.get(e), "angleOffset", 0) : arc;
+                    if (till == 0) till = arc;
+                    took += (till - at) / 180 * 60000 / b;
+                    within |= at > 0 && at <= arc;
+                    k = e;
+                }
+                here = within && took > 0 ? 60000 / took * (arc / 180) : b;
+                if (icon[i] != 1 && Math.abs(b - was) > was * .02) icon[i] = b > was ? 2 : 3;
+            }
             if (baseR[i] == 0) baseR[i] = rot;
             if (baseS[i] == 1) baseS[i] = sc;
             if (baseO[i] == 1) baseO[i] = op;
-            x[i] = px; y[i] = py; bpm[i] = b; cw[i] = right; radius[i] = size;
+            x[i] = px; y[i] = py; bpm[i] = here; cw[i] = right; radius[i] = size;
             if (i == n - 1) { time[i] = ms; exit[i] = dir; turn[i] = right ? -360 : 360; break; }
             double next = ang[i], go;
             if (next == 999) { mid[i] = true; dir = turnOf(dir + 180); go = 0; } // hop straight back
             else {
                 go = turnOf((right ? 1 : -1) * (dir + 180 - next));
-                if (planets == 3) go = turnOf(go - 60);
+                if (planets == 3 && !hopped) go = turnOf(go - 60);
                 if (go < .001) go = 360;
                 dir = next;
             }
             double beats = go / 180 + pause;
-            if (i == 0) { time[0] = ms - beats * 60000 / b; time[1] = ms; } else { time[i] = ms; ms += beats * 60000 / b; }
-            if (held > 0) hold[i] = beats * 60000 / b;
+            if (i == 0) { time[0] = ms - beats * 60000 / here; time[1] = ms; } else { time[i] = ms; ms += beats * 60000 / here; }
+            if (held > 0) hold[i] = beats * 60000 / here;
             exit[i] = dir;
             turn[i] = (right ? -1 : 1) * (go + pause * 180);
             px += Math.cos(Math.toRadians(dir)) * size; py += Math.sin(Math.toRadians(dir)) * size;

@@ -14,7 +14,14 @@ final class J {
         if (end >= 0) s = s.substring(0, end + 1);
         JsonReader r = new JsonReader(new StringReader(s));
         r.setLenient(true);
-        JsonElement e = JsonParser.parseReader(r);
+        JsonElement e;
+        try { e = JsonParser.parseReader(r); } catch (com.google.gson.JsonParseException x) { return loose(s); }
+        if (!e.isJsonObject()) throw new IllegalArgumentException("not a chart");
+        return e.getAsJsonObject();
+    }
+    /** For files with commas missing or to spare. */
+    static JsonObject loose(String s) {
+        JsonElement e = Loose.parse(s);
         if (!e.isJsonObject()) throw new IllegalArgumentException("not a chart");
         return e.getAsJsonObject();
     }

@@ -359,7 +359,7 @@ final class Arcade {
 
     private static void adofai(Bundle b, String n, Map<String, Draft> songs) throws Exception {
         if (Bundle.base(n).equalsIgnoreCase("backup.adofai") && b.only == null) return;
-        JsonObject o = J.parse(b.text(n).replaceAll(",(\\s*[}\\]])", "$1")), s = J.obj(o, "settings");
+        JsonObject o = J.loose(b.text(n)), s = J.obj(o, "settings");
         dev.rhythmmod.song.Level l = new dev.rhythmmod.song.Level(o);
         if (l.n < 3) return;
         double pitch = Math.max(1, J.num(s, "pitch", 100)) / 100;
@@ -372,6 +372,7 @@ final class Arcade {
         for (int i = 1; i < l.n; i++) {
             if (l.bpm[i] != was) d.song.timing.add(new double[]{l.time[i], was = l.bpm[i]});
             if (l.time[i] <= l.time[i - 1] && i > 1) continue; // the hop of a midspin isn't pressed
+            if (l.auto[i]) continue;
             // the way the path goes picks the lane, but never the same one twice in a hurry
             int way = (int) Math.round((((l.exit[i] % 360) + 360) % 360) / 90) % 4, lane = new int[]{3, 2, 0, 1}[way];
             if (l.time[i] - l.time[i - 1] < 260) for (int k = 0; k < 4 && (lane == last[0] || l.time[i] - l.time[i - 1] < 110 && lane == last[1]); k++) lane = (lane + 1) % 4;

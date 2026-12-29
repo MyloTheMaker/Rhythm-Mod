@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed ADOFAI levels that couldn't be imported. Many real ones have commas missing or too many of them, and the mod gave up on those
+- Fixed tracks that drifted away from the music: speed changes half way through a tile, three planets after a midspin, free roam, and five and seven sided corners
+- Tiles that the original game plays by itself aren't notes any more
+- **ADOFAI songs you already have keep their old track. Import them again to get the right one**
+
 ## [1.4.1]
 
 - Fixed characters covering the text in the dialogue

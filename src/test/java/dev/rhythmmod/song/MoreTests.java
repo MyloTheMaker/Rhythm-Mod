@@ -57,6 +57,7 @@ final class MoreTests {
         if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
     }
 
+    static Level path(String angles, String actions) { return new Level(com.google.gson.JsonParser.parseString("{\"angleData\":[" + angles + "],\"settings\":{\"bpm\":120},\"actions\":[" + actions + "]}").getAsJsonObject()); }
     static void level() throws Exception {
         String j = "{\"angleData\":[0,0,90,999,0,0,0,0,0,0],\"settings\":{\"song\":\"L\",\"songFilename\":\"a.ogg\",\"bpm\":120,\"offset\":1000,\"pitch\":100,\"trackColor\":\"ff0000\",\"trackColorType\":\"Stripes\",\"secondaryTrackColor\":\"00ff00\",\"backgroundColor\":\"102030\",\"bgImage\":\"bg.jpg\",\"relativeTo\":\"Player\",\"zoom\":150,\"trackAnimation\":\"Fade\",\"beatsAhead\":2},"
             + "\"actions\":[{\"floor\":2,\"eventType\":\"MoveTrack\",\"startTile\":[0,\"ThisTile\"],\"endTile\":[1,\"ThisTile\"],\"duration\":2,\"positionOffset\":[null,3],\"opacity\":50,\"ease\":\"Linear\",\"angleOffset\":0},"
@@ -89,6 +90,14 @@ final class MoreTests {
         l.at(0);
         ok(star.get(Level.Deco.X) == 1 && l.filter("VHS") == 0 && l.tileY(2) == 0, "going back puts everything back");
         same(new Level(com.google.gson.JsonParser.parseString("{\"pathData\":\"RRU!R5\"}").getAsJsonObject()).n, 7, "older levels");
+        Draft messy = one(of("lv", "main.adofai", "\uFEFF{\"angleData\": [0, 0, 90, 0,],,\n\"settings\": {\"requiredMods\": [],,\n\"song\": \"A\nB\", \"bpm\": 120, \"offset\": 10,}\n\"actions\": [{\"floor\": 1, \"eventType\": \"Twirl\"}{\"floor\": 2, \"eventType\": \"Twirl\"},]\n\"decorations\": [\n]\n}\n", "a.ogg", "x"));
+        ok(messy != null && messy.level.getAsJsonArray("actions").size() == 2 && messy.song.charts.get("original").parts.get("player").notes.size() == 4, "levels with commas too many and too few");
+        Level t = path("0,0,0,0", "{\"floor\":1,\"eventType\":\"SetSpeed\",\"speedType\":\"Multiplier\",\"bpmMultiplier\":2,\"angleOffset\":90}");
+        same(t.time[2] - t.time[1], 750 * .5 + 0, "a speed change half way through a tile"); same(t.time[3] - t.time[2], 250, "and what comes after it");
+        same(path("0,555,555,555,555,0", "").y[5], 0, "a pentagon closes"); same(path("0,555,555,555,555,0", "").x[5], 1 - 1, "and ends where it began");
+        t = path("0,0,999,0,0", "{\"floor\":1,\"eventType\":\"MultiPlanet\",\"planets\":\"ThreePlanets\"}");
+        same(t.time[2] - t.time[1], 1000 / 3., "three planets"); same(t.time[3] - t.time[2], 0, "a midspin with three");
+        t = path("0,0,0", "{\"floor\":1,\"eventType\":\"FreeRoam\",\"duration\":4}"); same(t.time[2] - t.time[1], 2000, "a free roam lasts what it says");
         var pic = new java.awt.image.BufferedImage(3000, 1500, java.awt.image.BufferedImage.TYPE_INT_RGB);
         var out = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(pic, "jpg", out);
