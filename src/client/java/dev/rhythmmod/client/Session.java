@@ -267,7 +267,7 @@ public final class Session {
         pictures(e, s, gen);
         Scene.Raw[] raw = {null};
         boolean looks = me != null && !backwards && Scene.wanted(e, s);
-        CompletableFuture.supplyAsync(() -> { if (looks) raw[0] = Scene.read(e.folder()); return tracks(e, s, backwards); }).whenComplete((tracks, err) -> mc().execute(() -> {
+        CompletableFuture.supplyAsync(() -> { if (looks) raw[0] = Scene.read(e); return tracks(e, s, backwards); }).whenComplete((tracks, err) -> mc().execute(() -> {
             if (gen != generation) { if (raw[0] != null) raw[0].close(); return; }
             if (raw[0] != null && me != null) { me.scene = scene = new Scene(raw[0]); }
             loading = false;

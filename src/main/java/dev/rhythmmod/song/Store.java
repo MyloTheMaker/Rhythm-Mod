@@ -80,11 +80,14 @@ public final class Store {
     }
 
     /** Saves a song from the editor: next to the one it was made from, or in its place. */
-    public static Path keep(Song s, Path from, Path songs, boolean replace) throws IOException {
+    public static Path keep(Song s, Path from, Path songs, boolean replace) throws IOException { return keep(s, from, songs, replace, null); }
+    /** level = its track and what goes with it, or null to leave that as it is */
+    public static Path keep(Song s, Path from, Path songs, boolean replace, com.google.gson.JsonObject level) throws IOException {
         Files.createDirectories(songs);
         Path tmp = Files.createTempDirectory(songs, ".new");
         try {
             if (from != null) try (Stream<Path> l = Files.list(from)) { for (Path p : l.toList()) if (!p.getFileName().toString().equals(JSON) && Files.isRegularFile(p)) Files.copy(p, tmp.resolve(p.getFileName().toString())); }
+            if (level != null) Files.writeString(tmp.resolve(LEVEL), level.toString());
             Files.writeString(tmp.resolve(JSON), s.toJson().toString());
             load(tmp);
             String name = s.title.replaceAll("[^\\p{L}\\p{N} _.()'-]", "").replaceAll("^[. ]+|[. ]+$", "");

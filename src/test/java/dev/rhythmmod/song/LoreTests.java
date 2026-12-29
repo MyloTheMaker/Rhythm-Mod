@@ -34,9 +34,9 @@ final class LoreTests {
         ok(t.faces.size() == 2 && t.face(new Talk.Line("vee", "mad", "")).equals("a.png") && t.face(new Talk.Line("Vee", "sad", "")).equals("b.png") && t.onRight("You") && t.onRight("pico") && !t.onRight("Vee"), "faces and sides " + t.faces);
         Talk u = Talk.parse(t.text());
         ok(u.text().equals(t.text()) && lines(u.before).equals(lines(t.before)), "writes what it reads");
-        for (String n : new String[]{"warm_up", "backstage", "spotlight", "loose_wires", "channel_surfing", "glitch_in_the_system", "power_cut", "follow_me", "daybreak"}) {
+        for (String n : new String[]{"warm_up", "backstage", "spotlight", "loose_wires", "channel_surfing", "glitch_in_the_system", "power_cut", "follow_me", "daybreak", "small_steps", "turn_around", "out_of_orbit"}) {
             Talk x = Talk.parse(Files.readString(Path.of(Files.isDirectory(Path.of("src/main/resources")) ? "src/main/resources/assets/rhythmmod/songs" : "/home/claude/rhythm-mod/src/main/resources/assets/rhythmmod/songs", n + ".dialogue.txt")));
-            ok(x.before.size() >= 4 && x.before.stream().allMatch(l -> l.who().matches("|Vee|You|Virus|Mirror You|Juno|Moth")), "our story " + n + " " + lines(x.before));
+            ok(x.before.size() >= 4 && x.before.stream().allMatch(l -> l.who().matches("|Vee|You|Virus|Mirror You|Juno|Moth|Cinder|Brook")), "our story " + n + " " + lines(x.before));
         }
         // Psych
         Draft d = one("mods/m/data/tale/tale.json", CHART, "mods/m/songs/tale/Inst.ogg", "x",

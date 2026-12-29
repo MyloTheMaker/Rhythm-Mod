@@ -23,6 +23,9 @@ public final class Level {
 
     /** how many tiles; the planets stand on tile i from time[i] on */
     public final int n;
+    /** three = a third planet comes along */
+    public final boolean[] three;
+    private final double[] lead;
     public final double[] time, bpm, x, y, exit, turn, radius;
     /** auto = the game plays this one by itself */
     public final boolean[] cw, mid, auto;
@@ -77,7 +80,7 @@ public final class Level {
         double[] ang = angles(o);
         n = ang.length + 1;
         time = new double[n]; bpm = new double[n]; x = new double[n]; y = new double[n]; exit = new double[n]; turn = new double[n]; hold = new double[n]; radius = new double[n];
-        cw = new boolean[n]; mid = new boolean[n]; auto = new boolean[n]; icon = new int[n];
+        cw = new boolean[n]; mid = new boolean[n]; auto = new boolean[n]; three = new boolean[n]; lead = new double[n]; icon = new int[n];
         List<List<JsonObject>> acts = new ArrayList<>();
         for (int i = 0; i < n; i++) acts.add(null);
         for (JsonElement e : arr(o, "actions")) { JsonObject a = obj(e); int f = (int) num(a, "floor", 0); if (f < 0 || f >= n || !yes(a, "active", true)) continue; if (acts.get(f) == null) acts.set(f, new ArrayList<>()); acts.get(f).add(a); }
@@ -120,7 +123,7 @@ public final class Level {
                 }
                 default -> { }
             }
-            auto[i] = alone;
+            auto[i] = alone; three[i] = planets == 3;
             double here = b;
             if (!speeds.isEmpty()) {
                 double was = b, arc = hop ? 360 : turnOf((right ? 1 : -1) * (came - leaves));
@@ -151,7 +154,7 @@ public final class Level {
             if (next == 999) { mid[i] = true; dir = turnOf(dir + 180); go = 0; } // hop straight back
             else {
                 go = turnOf((right ? 1 : -1) * (dir + 180 - next));
-                if (planets == 3 && !hopped) go = turnOf(go - 60);
+                if (planets == 3 && !hopped) { go = turnOf(go - 60); lead[i] = right ? -60 : 60; }
                 if (go < .001) go = 360;
                 dir = next;
             }
@@ -159,7 +162,8 @@ public final class Level {
             if (i == 0) { time[0] = ms - beats * 60000 / here; time[1] = ms; } else { time[i] = ms; ms += beats * 60000 / here; }
             if (held > 0) hold[i] = beats * 60000 / here;
             exit[i] = dir;
-            turn[i] = (right ? -1 : 1) * (go + pause * 180);
+            // whole turns more while it waits, so that it still lands on the next tile
+            turn[i] = (right ? -1 : 1) * (go + Math.round(pause / 2) * 360);
             px += Math.cos(Math.toRadians(dir)) * size; py += Math.sin(Math.toRadians(dir)) * size;
         }
 
@@ -454,7 +458,7 @@ public final class Level {
         int i = on(t);
         double in = i == 0 ? 180 : mid[i - 1] ? exit[i - 1] + 180 : exit[i - 1] + 180;
         double len = i + 1 < n ? time[i + 1] - time[i] : 60000 / bpm[i] * 2;
-        return in + (len <= 0 ? 0 : turn[i] * (t - time[i]) / len);
+        return in + lead[i] + (len <= 0 ? 0 : turn[i] * (t - time[i]) / len);
     }
     public double planetSize(int k) { return planet.v[k]; }
 

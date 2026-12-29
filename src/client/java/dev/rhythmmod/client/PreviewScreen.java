@@ -30,7 +30,7 @@ public class PreviewScreen extends Screen {
         this.from = from; entry = e; this.diff = diff; this.part = part; this.rate = rate;
         song = Twists.apply(e.song(), twists, true);
         Scene.Raw[] raw = {null};
-        CompletableFuture.supplyAsync(() -> { if (!twists.contains("backwards") && Scene.wanted(e, song)) raw[0] = Scene.read(e.folder()); return Session.tracks(e, song, twists.contains("backwards")); }).whenComplete((l, err) -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+        CompletableFuture.supplyAsync(() -> { if (!twists.contains("backwards") && Scene.wanted(e, song)) raw[0] = Scene.read(e); return Session.tracks(e, song, twists.contains("backwards")); }).whenComplete((l, err) -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
             if (closed) { if (raw[0] != null) raw[0].close(); return; }
             if (raw[0] != null) { scene = new Scene(raw[0]); p.scene = scene; }
             if (err != null) problem = "The music can't be played";

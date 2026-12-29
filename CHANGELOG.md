@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- Week 4: Out of Orbit, with three new songs that are levels like in A Dance of Fire and Ice, story included. One button, and a road that bends, speeds up, turns upside down and ends with three planets
+- The charter is here: Edit in Freeplay. Click notes in, or press Listen and tap along, add events, try it from any spot, save it and share it as one file
+- It makes tracks too. Press Track in the charter: your notes become a road, and you change it tile by tile or tap a new one to the music. Tiles can have cameras, filters, flashes, colours, text and pictures
+- Your own weeks: songs with the same week name end up together in the Weeks menu
+- New song, Blank Page: half of it has no notes. You write them
+- Levels with three planets look right: the third planet is there, and they land where they should
+
 ## [1.4.2]
 
 - Fixed ADOFAI levels showing up as plain songs, without their track and visuals. Many real levels have commas missing or too many of them: the mod gave up on the level and only charted the music. Now it reads them, and if it ever can't, it says so

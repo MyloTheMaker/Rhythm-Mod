@@ -21,7 +21,8 @@ public class WeekScreen extends Screen implements Pad.Spots {
     private static final Map<String, Object[]> OURS = Map.of(
         "Week 1: Soundcheck", new Object[]{"The show is tonight and nobody else turned up. Learn the special notes as you go", Highway.CYAN},
         "Week 2: System Failure", new Object[]{"The screen is on. It isn't plugged in", Highway.RED},
-        "Week 3: Lights Out", new Object[]{"The whole street lost its power. Keep playing and you can see", 0xFFB347});
+        "Week 3: Lights Out", new Object[]{"The whole street lost its power. Keep playing and you can see", 0xFFB347},
+        "Week 4: Out of Orbit", new Object[]{"Two planets in a shoebox. They walk, you press when a foot comes down", 0xFF7A4A});
     private static String chosen = "", diff = "normal";
     private final Screen from;
     private List<Wk> weeks = List.of();

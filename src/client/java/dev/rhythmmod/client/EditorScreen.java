@@ -24,7 +24,9 @@ import org.lwjgl.glfw.GLFW;
 public class EditorScreen extends Screen {
     static final String ID = "rhythmmod-editor";
     /** where to go back to after trying a chart out */
-    static EditorScreen back;
+    static Screen back;
+    /** the level that goes with a track */
+    static final String TRACK = "track";
 
     private static final int[] SNAPS = {1, 2, 3, 4, 6, 8, 12, 16};
     private static final String[] KINDS = {"Normal", "Mine", "Death", "Must-hit", "Heal", "Gold", "Boomerang", "Ghost", "Lane change", "Other pose", "No pose"};
@@ -47,6 +49,10 @@ public class EditorScreen extends Screen {
     private final Screen from;
     private Library.Entry entry;
     private final Editing ed;
+    /** the track and its looks, when it has one; changed = it has to be written down */
+    private com.google.gson.JsonObject road;
+    private boolean laid;
+    private String week;
     private List<SongPlayer.Track> tracks;
     private SongPlayer sound;
     private float[] wave = {};
@@ -71,6 +77,8 @@ public class EditorScreen extends Screen {
         entry = e;
         ed = new Editing(e.song(), diff, part);
         title = e.song().title; artist = e.song().artist;
+        week = e.folder() == null ? "" : e.song().pack;
+        if (e.song().scene) road = Scene.source(e);
         pickEvent(event);
         CompletableFuture.supplyAsync(() -> { List<SongPlayer.Track> l = Session.tracks(e, e.song(), false); wave = wave(l, e.song().length); return l; }).whenComplete((l, err) -> Minecraft.getInstance().execute(() -> { tracks = l == null ? List.of() : l; say(err != null ? "The music can't be played" : "Click to put a note. Drag it down to make it long. F1 shows all the keys."); if (minecraft != null && minecraft.screen == this) open(); }));
     }
@@ -129,6 +137,11 @@ public class EditorScreen extends Screen {
         if ((double) e[5] > 0) { addRenderableWidget(new Ui.Pick(rx, y, rw, (String) e[6], () -> number(a), d -> a = step(a, d * (double) e[5], e[1].equals("spin") || e[1].equals("tilt") ? -90 : 0, 90))); y += h; }
         if ((double) e[8] > 0) { addRenderableWidget(new Ui.Pick(rx, y, rw, (String) e[9], () -> number(b), d -> b = step(b, d * (double) e[8], 0, 60))); y += h; }
 
+        EditBox k = addRenderableWidget(new EditBox(font, rx + 1, y + 2, rw - 46, h - 3, Component.literal("Week"))); k.setMaxLength(60); k.setHint(Component.literal("Week (optional)")); k.setValue(week); k.setResponder(v -> { week = v; ed.dirty = true; });
+        k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Songs with the same week name end up together in the Weeks menu")));
+        addRenderableWidget(new Ui.Flat(rx + rw - 40, y + 1, 40, h - 2, "No. " + Math.max(1, song().order), () -> { song().order = Math.max(1, song().order) % 12 + 1; ed.dirty = true; rebuildWidgets(); }).tip("Which song of the week it is")); y += h + 4;
+        addRenderableWidget(new Ui.Flat(rx, y, rw, h, road == null ? "Make a track..." : "Track...", () -> minecraft.setScreen(new TrackScreen(this, tracks))).accent(0xFF8A4A).enabled(tracks != null).tip("A road like in A Dance of Fire and Ice, made from these notes. Then change it tile by tile, and add cameras, filters and pictures.")); y += h;
+
         int by = height - 22;
         addRenderableWidget(new Ui.Flat(6, by, 62, 18, playing ? "Pause" : "Listen", this::play).accent(Highway.LIME).on(playing).tip("Space"));
         addRenderableWidget(new Ui.Flat(72, by, 62, 18, "Try it", this::test).accent(Highway.PINK).on(true).tip("Play your chart from here. Enter does the same."));
@@ -151,25 +164,47 @@ public class EditorScreen extends Screen {
         if (playing) play();
         s.id = ID;
         Library.testing = new Library.Entry(s, entry.folder(), false);
+        Scene.trying = road;
         back = this;
         Session.start = Math.max(0, at);
         Session.playSolo(Library.testing, ed.diff, s.charts.get(ed.diff).parts.containsKey(ed.part) ? ed.part : s.charts.get(ed.diff).parts.keySet().iterator().next(), Config.now.instrument, 1, false, null);
     }
+    /** What the track editor made: its tiles are the notes of a level of their own. */
+    void take(com.google.gson.JsonObject level, com.google.gson.JsonObject files) {
+        dev.rhythmmod.song.Level l = new dev.rhythmmod.song.Level(level);
+        road = new com.google.gson.JsonObject();
+        road.add("files", files); road.add("level", level);
+        String to = song().charts.containsKey("original") ? "original" : TRACK, part = ed.part;
+        if (!ed.diff.equals(to)) if (song().charts.containsKey(to)) ed.diff = to; else { ed.add(to, false); ed.diff = to; }
+        ed.part = part;
+        ed.part();
+        ed.mark();
+        List<Note> n = dev.rhythmmod.song.Track.notes(l, ed.part().id, "", "").notes;
+        ed.notes().clear();
+        ed.notes().addAll(n);
+        song().scene = true;
+        ed.dirty = laid = true;
+        say("The track is the level \"" + to + "\" now");
+    }
+    void test(double from) { double was = at; at = from; test(); at = was; }
+    com.google.gson.JsonObject road() { return road; }
+    Library.Entry entry() { return entry; }
     private void save(Runnable then) {
         Song s = done();
         if (s == null) return;
         boolean mine = entry.folder() != null && song().source.equals(Library.MINE);
         s.source = Library.MINE;
-        s.pack = "";
+        s.pack = week.trim();
+        s.order = Math.max(1, s.order);
         // what came with the mod or from somebody else stays the way it is: this becomes a song of its own
         if (!mine && s.title.equals(entry.song().title)) s.title += " (my chart)";
         say("Saving...");
-        Library.keep(s, entry.folder(), mine, (e, err) -> {
+        Library.keep(s, entry.folder(), mine, laid || entry.folder() == null ? road : null, (e, err) -> {
             if (e == null) { say("It couldn't be saved: " + err); return; }
             entry = e;
             song().source = Library.MINE;
             title = e.song().title;
-            ed.dirty = false;
+            ed.dirty = laid = false;
             say("Saved as " + title);
             if (minecraft != null && minecraft.screen == this) rebuildWidgets();
             if (then != null) then.run();

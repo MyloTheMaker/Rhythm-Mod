@@ -1,0 +1,29 @@
+It's almost nine. Somebody ordered pizza. Cinder is sitting on one amp, and Brook is sitting on the other one.
+Moth: They have to go back tonight. The tide is being weird, it was on the radio.
+Brook: I'll go when she says sorry.
+Cinder: For what?
+Brook: You know for what.
+Cinder: I don't! It's been four billion years, you have to be more specific!
+Vee: Can't somebody just go in the middle?
+Brook: There isn't a middle. There's one who walks and one who stands still.
+You: What if there were three?
+Cinder: ...Huh.
+Brook: With three, nobody's first.
+Moth: You should do it! You're good at it now.
+You: I was joking.
+Virus: too late, i'm recording
+Cinder: Same as before, one button. It gets a bit weird up there, so keep looking at the road.
+
+== after the song ==
+Brook: It was me. In the ice age. I stepped on YOUR foot, and I've been mad at you about it ever since.
+Cinder: I know. It was my foot.
+Brook: Why didn't you say something?
+Cinder: You seemed really sure.
+Moth: I can drop you off on my way. I kept the shoebox.
+Brook: We'll walk.
+Vee: Same time next week?
+Cinder: It takes us a month to get round. So, every fourth Thursday?
+
+@face Virus = virus.png
+@face Virus [happy] = virus_happy.png
+@face Virus [sad] = virus_sad.png

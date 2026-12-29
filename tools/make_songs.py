@@ -418,4 +418,106 @@ def identity_crisis():
     for i, k in enumerate((1, 8, 3, 9, 4, 12, 5, 10)): turn(k, 1, [(A + B)[i]], [('walk', 'sync')[i % 2]], 'eight', 'four', 1560 + i, 1)
     s.cue(at - .6, 'style', ''); s.cue(at, 'overlay', 'fire', 0, 0); s.cue(at, 'flash', 'FFFFFF', .6); s.cue(at, 'kiai', '', 0); s.cue(at + .5, 'text', 'Oh. This one.', 2.4); s.cue(at, 'pose', 'hey', who='player')
     ending(s, at, ((you, 69), (bs, 33)), dr); return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis()], sys.stdout)
+
+# ---- Week 4: songs with a road under them, like A Dance of Fire and Ice. The road itself is laid by Track.java from the player's notes
+W4 = 'Week 4: Out of Orbit'
+class Road:
+    """what happens along the road, by beat; DemoSongs.java finds the tile for it"""
+    def __init__(r, s, **settings): r.d = dict(settings=settings, speed=[], three=[], hop=[], events=[], decorations=[]); s.d['level'] = r.d; r.r = random.Random(7)
+    def ev(r, beat, type, **k): r.d['events'].append([beat, type, k])
+    def say(r, beat, text, up=1.7, color='ffffff', size=130, turn=0): r.d['decorations'].append([beat, 'AddText', dict(decText=text, position=[0, up], relativeTo='Tile', rotation=turn, scale=[size, size], color=color, opacity=100, depth=-1, tag='words')])
+    def pic(r, beat, image, x, y, size=100, rel='Tile', **k): r.d['decorations'].append([beat, 'AddDecoration', dict(dict(decorationImage=image, position=[x, y], relativeTo=rel, scale=[size, size], color='ffffff', opacity=100, depth=5, tag=image.split('.')[0]), **k)])
+    def sky(r, a, b, image, every, size, colors, depth=9):
+        """things beside the road, now above it and now below"""
+        n = 0; q = a
+        while q < b: r.pic(q, image, r.r.uniform(-1, 1), (1 if n % 2 else -1) * r.r.uniform(2.4, 5.5), r.r.randint(*size), rotation=r.r.randint(0, 90), color=colors[n % len(colors)], opacity=r.r.randint(45, 90), depth=depth); n += 1; q += every
+    def cam(r, beat, zoom, beats=1, ease='OutCubic', rotation=0, **k): r.ev(beat, 'MoveCamera', duration=beats, zoom=zoom, rotation=rotation, ease=ease, angleOffset=0, **k)
+    def bump(r, a, b, zoom, every=4):
+        q = a
+        while q < b: r.cam(q, zoom - 14, 0); r.ev(q, 'MoveCamera', duration=1, zoom=zoom, ease='OutQuad', angleOffset=1); q += every
+    def paint(r, beat, a, b, type='Stripes', style='Standard', pulse='None', length=10, sec=2): r.ev(beat, 'ColorTrack', trackColorType=type, trackColor=a, secondaryTrackColor=b, trackColorAnimDuration=sec, trackColorPulse=pulse, trackPulseLength=length, trackStyle=style)
+    def look(r, beat, filter, much, beats=0, on=True): r.ev(beat, 'SetFilter', filter=filter, enabled='Enabled' if on else 'Disabled', intensity=much, disableOthers='Disabled', duration=beats, ease='Linear', angleOffset=0)
+    def flash(r, beat, color, much=70, beats=1, plane='Background'): r.ev(beat, 'Flash', duration=beats, plane=plane, startColor=color, startOpacity=much, endColor=color, endOpacity=0, ease='Linear', angleOffset=0)
+    def back(r, beat, color, image='', tint='ffffff'): r.ev(beat, 'CustomBackground', color=color, bgImage=image, imageColor=tint, parallax=[100, 100], bgDisplayMode='FitToScreen', unscaledSize=100, angleOffset=0)
+
+def small_steps():
+    """one button, one step; corners are shorter"""
+    s = Song('Small Steps', 106, MAJ, 7)
+    you, them = s.track('Player', 'hand_bells', 9), s.track('Opponent', 'acoustic_guitar', 25)
+    bs, dr, pd = s.track('Bass', 'double_bass', 32), s.track('Drums', 'cajon', 0, True), s.track('Backing', 'harp', 88)
+    A, B, C = ['G', 'D', 'Em', 'C'], ['C', 'D', 'G', 'Em'], ['Em', 'C', 'G', 'D']
+    s.cue(0, 'npc', 'Cinder', who='opponent'); drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['G', 'D'], 55); at = 8
+    r = Road(s, trackColorType='Stripes', trackColor='ffb36b', secondaryTrackColor='ff8a4a', trackStyle='Standard', trackAnimation='Grow', beatsAhead=7, trackDisappearAnimation='Fade', beatsBehind=5, backgroundColor='141030', bgImage='dusk.png', bgImageColor='ffffff', bgDisplayMode='FitToScreen', relativeTo='Player', zoom=135)
+    secs = [(A, ['calm', 'calm', 'calm', 'calm'], 'hat'), (A, ['calm', 'walk', 'calm', 'hold'], 'rock'), (B, ['walk', 'calm', 'walk', 'calm'], 'rock'), (C, ['walk', 'walk', 'walk', 'hold'], 'rock'), (A, ['run', 'calm', 'run', 'walk'], 'four'), (B, ['sync', 'walk', 'sync', 'hold'], 'four'), (A, ['run', 'walk', 'run', 'walk'], 'four'), (C, ['walk', 'run', 'walk', 'hold'], 'rock')]
+    o = []
+    for n, (ch, rh, d) in enumerate(secs):
+        m = melody(s, 2000 + n, ch, rh, 67, 86, 74); o.append(at); play(s, you, at, m, 0, .85); play(s, them, at, [(b, 1.8, p - 12) for b, l, p in m if b % 2 == 0], 0, .55)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 4 else 'eight'); pads(s, pd, at, ch, 55, ((0, 1.9), (2, 1.9)), .35); at += 16
+    r.say(o[0], 'press when it lands'); r.say(o[0] + 8, 'any key'); r.pic(o[0] + 12, 'cinder.png', 0, -1.9, 100, depth=-2); r.say(o[0] + 13, "see? that's a step", -1.9, 'ffd0a0', 100)
+    r.say(o[1] + 4, 'corners are shorter', 1.9); r.pic(o[2] + 3, 'brook.png', 0, 2.3, 100, depth=-2); r.say(o[2] + 6, "you're rushing", 2.3, 'a0d0ff', 100); r.pic(o[2] + 11, 'cinder.png', 0, -2.2, 100, depth=-2); r.say(o[2] + 14, 'am not', -2.2, 'ffd0a0', 100)
+    r.sky(o[0], at, 'star.png', 3, (18, 45), ['ffe9a8', 'ffffff', 'a8c8ff']); r.pic(0, 'moon.png', 2.6, 1.5, 100, 'Camera', depth=30, parallax=[100, 100])
+    r.cam(o[1], 150, 4, 'InOutSine'); r.paint(o[2], '7db8ff', '4a8cf0'); r.paint(o[3], 'ffb36b', '7db8ff'); r.cam(o[3], 120, 4, 'InOutSine', -6); r.cam(o[4], 150, 2, 'OutCubic', 0); r.flash(o[4], 'ffe0b0', 45, 2); r.paint(o[4], 'ffb36b', '7db8ff', 'Glow', pulse='Forward', length=8)
+    r.bump(o[4], o[7], 150); r.cam(o[7], 210, 12, 'InOutSine'); r.ev(o[7], 'MoveDecorations', duration=8, tag='star', rotationOffset=180, scale=[60, 60], ease='InOutSine', angleOffset=0); r.say(at, 'home', 1.8)
+    s.cue(o[4], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 79), (them, 55), (bs, 31)), dr); return week(s, W4, 1)
+
+def turn_around():
+    """swirls turn you round; red goes faster, blue goes slower"""
+    s = Song('Turn Around', 126, MIN, 9)
+    you, them = s.track('Player', 'keytar', 81), s.track('Opponent', 'flute', 73)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'piano', 89)
+    A, B, C = ['Am', 'F', 'C', 'G'], ['F', 'G', 'Am', 'E'], ['Dm', 'Am', 'F', 'E']
+    s.cue(0, 'npc', 'Brook', who='opponent'); drums(s, dr, 0, 2, 'break'); bass(s, bs, 0, ['Am', 'Am'], 'root'); at = 8
+    r = Road(s, trackColorType='Single', trackColor='6fb4ff', secondaryTrackColor='ffffff', trackStyle='Neon', trackAnimation='Fade', beatsAhead=8, trackDisappearAnimation='Shrink', beatsBehind=3, backgroundColor='06101f', bgImage='deep.png', bgImageColor='ffffff', bgDisplayMode='FitToScreen', relativeTo='Player', zoom=150)
+    secs = [(A, ['walk', 'calm', 'walk', 'calm'], 'four'), (A, ['run', 'walk', 'run', 'hold'], 'four'), (B, ['run', 'run', 'run', 'walk'], 'break'), (C, ['calm', 'hold', 'calm', 'hold'], 'hat'), (C, ['walk', 'sync', 'walk', 'calm'], 'rock'), (A, ['gallop', 'run', 'gallop', 'walk'], 'four'), (B, ['run', 'gallop', 'run', 'run'], 'four'), (A, ['sync', 'run', 'sync', 'run'], 'break'), (A, ['run', 'gallop', 'run', 'hold'], 'four')]
+    o = []
+    for n, (ch, rh, d) in enumerate(secs):
+        m = melody(s, 2100 + n, ch, rh, 64, 84, 72); o.append(at); play(s, you, at, m, 0, .85); play(s, them, at, melody(s, 2140 + n, ch, ['long', 'hold'] * 2, 60, 76, 67), 0, .5)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n in (0, 3) else 'eight'); pads(s, pd, at, ch, 57, ((0, 1.8), (2.5, 1.2)), .3); at += 16
+    r.d['speed'] = [[o[2], 2], [o[3], .5], [o[4], 1], [o[6], 2], [o[7], 1]]
+    r.say(o[0] + 3, 'a swirl: we turn round', 2.2, 'c8a0ff', 110); r.pic(o[0] + 11, 'brook.png', 0, 2.2, 100, depth=-2); r.say(o[1] + 2, 'same button though', -2.2, 'a0d0ff', 100)
+    r.say(o[2] - 3, 'red: faster', 2.4, 'ff6a6a', 140); r.say(o[3], 'blue: slower', 2, '6aa8ff', 140); r.say(o[3] + 9, 'nice, right?', -2, 'a0d0ff', 100); r.pic(o[4] + 4, 'cinder.png', 0, 2.4, 100, depth=-2); r.say(o[4] + 7, 'boring', 2.4, 'ffd0a0', 100)
+    r.sky(o[0], at, 'ring.png', 5, (30, 90), ['3a78d0', '7a5ad8', '2ab8c8']); r.sky(o[2], at, 'star.png', 4, (14, 30), ['ffffff', 'a8c8ff'])
+    r.paint(o[2], 'ff5a5a', 'ffb0a0', 'Glow', 'Neon', 'Forward', 12, 1); r.flash(o[2], 'ff5a5a', 50, 2); r.cam(o[2], 185, 2); r.look(o[2], 'Aberration', 45); r.look(o[3] - .5, 'Aberration', 0, 0, False)
+    r.cam(o[3], 105, 4, 'InOutSine', 8); r.paint(o[3], '4a7ad0', '8ab8ff', 'Single', 'NeonLight'); r.look(o[3], 'Grayscale', 60, 2); r.look(o[4], 'Grayscale', 0, 0, False); r.cam(o[4], 150, 4, 'InOutSine', 0); r.paint(o[4], '6fd8c8', 'ffffff', 'Glow', 'Neon', 'Forward', 6)
+    r.cam(o[5], 160, 14, 'InOutSine', 180); r.say(o[5] - 2, 'hold on', 2, 'ffffff', 140); r.cam(o[6], 190, 8, 'InOutSine', 360); r.paint(o[6], 'ff5a5a', '6fb4ff', 'Rainbow', 'Neon', 'Forward', 20, 2); r.flash(o[6], 'ffffff', 60, 2)
+    r.ev(o[7], 'MoveCamera', duration=0, rotation=0, zoom=160, ease='Linear', angleOffset=0); r.bump(o[7], at, 160, 4); r.paint(o[7], 'ffb36b', '6fb4ff', 'Stripes', 'Neon'); r.look(o[7], 'Bloom', 0)
+    s.cue(o[6], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 76), (them, 69), (bs, 33)), dr); return week(s, W4, 2)
+
+def out_of_orbit():
+    """three planets, midspins, and everything a road can do"""
+    s = Song('Out of Orbit', 150, MIN, 4)
+    you, them = s.track('Player', 'launchpad', 80), s.track('Opponent', 'violin', 48)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'synth_stack', 90)
+    A, B, C = ['Em', 'C', 'G', 'D'], ['C', 'D', 'Em', 'Bm'], ['Am', 'Em', 'C', 'B7']
+    s.cue(0, 'npc', 'Cinder', who='opponent'); pads(s, pd, 0, ['Em', 'Em'], 52); drums(s, dr, 4, 1, 'hat'); at = 8
+    r = Road(s, trackColorType='Stripes', trackColor='ff8a5a', secondaryTrackColor='5aa0ff', trackStyle='Neon', trackAnimation='Assemble', beatsAhead=7, trackDisappearAnimation='Scatter', beatsBehind=3, backgroundColor='0a0618', bgImage='space.png', bgImageColor='ffffff', bgDisplayMode='FitToScreen', relativeTo='Player', zoom=150)
+    secs = [(A, ['calm', 'walk', 'calm', 'walk'], 'hat'), (A, ['walk', 'run', 'walk', 'run'], 'four'), (B, ['sync', 'run', 'sync', 'hold'], 'break'), (C, ['calm', 'calm', 'walk', 'hold'], 'hat'), (C, ['walk', 'calm', 'walk', 'walk'], 'rock'), (A, ['run', 'walk', 'run', 'walk'], 'four'), (B, ['gallop', 'run', 'gallop', 'walk'], 'four'), (A, ['run', 'sync', 'run', 'fast'], 'break'), (C, ['long', 'long', 'long', 'hold'], 'hat'), (A, ['run', 'gallop', 'run', 'gallop'], 'four'), (B, ['run', 'fast', 'run', 'hold'], 'four')]
+    o = []
+    for n, (ch, rh, d) in enumerate(secs):
+        m = melody(s, 2200 + n, ch, rh, 64, 85, 73); o.append(at); play(s, you, at, m, 0, .85); play(s, them, at, melody(s, 2240 + n, ch, ['long' if n in (3, 8) else 'calm', 'hold'] * 2, 60, 78, 67), 0, .5)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'long' if n in (3, 8) else 'eight'); pads(s, pd, at, ch, 55, ((0, 1.8), (2.5, 1.2)), .3); at += 16
+        if n % 3 == 1: s.cue(at, 'singer', ('Brook', 'Cinder', 'Moth')[n // 3 % 3], who='opponent')
+    r.d['three'] = [[o[4], o[7]], [o[9], at]]; r.d['hop'] = [o[2] + q for q in (0, 4, 8)] + [o[7] + q for q in (0, 2, 4, 8, 10)]
+    r.say(o[0] + 2, "keep looking at the road", 2); r.say(o[3] + 6, "with three, nobody's first", 1.9, 'c8ffd0', 120); r.say(o[4] - 2, 'jump in!', 2, 'c8ffd0', 150); r.pic(o[4] + 4, 'cinder.png', -1, 2.6, 100, depth=-2); r.pic(o[4] + 4, 'brook.png', 1, 2.6, 100, depth=-2)
+    r.sky(o[0], at, 'star.png', 2.5, (12, 40), ['ffffff', 'ffb0a0', 'a0c8ff', 'b0ffc8']); r.sky(o[1], at, 'planet.png', 11, (60, 170), ['c86a4a', '4a78c8', '4ac878', 'a86ad8'], 14)
+    r.cam(o[0], 125, 2); r.bump(o[1], o[2], 150); r.flash(o[1], 'ffffff', 40, 1); r.cam(o[2], 165, 2, 'OutCubic', -8); r.look(o[2], 'Aberration', 50); r.cam(o[2] + 8, 165, 2, 'OutCubic', 8); r.look(o[3], 'Aberration', 0, 0, False)
+    r.cam(o[3], 100, 6, 'InOutSine', 0); r.paint(o[3], '34d86a', 'a0ffc0', 'Glow', 'NeonLight', 'Forward', 8, 2); r.look(o[3], 'Rain', 40)
+    r.look(o[4], 'Rain', 0, 0, False); r.flash(o[4], '80ffb0', 70, 2); r.cam(o[4], 170, 2); r.paint(o[4], '34d86a', 'ffffff', 'Rainbow', 'Neon', 'Forward', 16, 2); r.ev(o[4], 'Bloom', enabled='Enabled', threshold=45, intensity=60, color='ffffff', duration=2, ease='Linear', angleOffset=0)
+    r.bump(o[5], o[6], 175); r.cam(o[6], 200, 8, 'InOutSine', -20); r.cam(o[6] + 8, 175, 8, 'InOutSine', 0); r.back(o[7], '180410', 'space.png', 'ff9ab0'); r.look(o[7], 'Fisheye', 55, 2); r.look(o[7] + 12, 'VHS', 60); r.look(o[8], 'VHS', 0, 0, False); r.look(o[8], 'Fisheye', 50, 0, False); r.ev(o[7], 'ShakeScreen', duration=4, strength=60, intensity=100, fadeOut='Enabled', angleOffset=0)
+    r.back(o[8], '0a0618', 'space.png'); r.cam(o[8], 420, 15, 'InOutSine', 0); r.paint(o[8], 'ffffff', 'b0c8ff', 'Glow', 'NeonLight', 'None', 10, 3); r.say(o[8] + 4, 'look how far we came', 5, 'ffffff', 420)
+    r.flash(o[9], 'ffffff', 90, 2, 'Foreground'); r.cam(o[9], 165, 1); r.paint(o[9], 'ff8a5a', '5aa0ff', 'Rainbow', 'Neon', 'Forward', 24, 1.5); r.bump(o[9] + 4, at, 170); r.ev(o[10], 'ScalePlanets', duration=4, targetPlanet='Both', scale=140, ease='OutBack', angleOffset=0); r.cam(at, 260, 6, 'OutCubic'); r.say(at, 'every fourth thursday', 2.6, 'ffffff', 160)
+    s.cue(o[4], 'kiai', '', 1); s.cue(o[8], 'kiai', '', 0); s.cue(o[9], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 76), (them, 71), (bs, 28)), dr); return week(s, W4, 3)
+
+def blank_page():
+    """for the chart editor: half of it has no notes yet"""
+    s = Song('Blank Page', 108, MAJ, 5)
+    you, them = s.track('Player', 'piano', 4), s.track('Guitar', 'acoustic_guitar', 25)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 33), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'violin', 48)
+    A, B = ['F', 'C', 'Dm', 'Bb'], ['Bb', 'C', 'Am', 'Dm']
+    drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['F', 'C'], 60); at = 8
+    for n, (ch, rh, d) in enumerate([(A, ['calm', 'walk', 'calm', 'hold'], 'rock'), (B, ['walk', 'calm', 'walk', 'hold'], 'rock'), (A, ['walk', 'sync', 'walk', 'hold'], 'four'), (B, ['run', 'walk', 'sync', 'hold'], 'four'), (A, ['walk', 'run', 'walk', 'run'], 'four'), (B, ['sync', 'walk', 'run', 'hold'], 'rock')]):
+        m = melody(s, 2300 + n, ch, rh, 65, 84, 72); play(s, you, at, m); play(s, them, at, melody(s, 2340 + n, ch, ['hold', 'calm'] * 2, 53, 70, 60), 0, .5)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 2 else 'eight'); pads(s, pd, at, ch, 60, ((0, 3.6),), .3); at += 16
+    s.cue(1, 'text', "I didn't get very far with this one", 3.2); s.cue(39, 'text', "That's all I've got. The rest is yours", 4); s.cue(56, 'text', 'Freeplay, then Edit. It keeps the music and you put in the notes', 5.5); s.cue(84, 'text', 'Listen, and tap your keys along. It writes them down', 5)
+    s.d['blank'] = [40, at + 8]; ending(s, at, ((you, 77), (them, 53), (bs, 29)), dr); return s.d
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page()], sys.stdout)

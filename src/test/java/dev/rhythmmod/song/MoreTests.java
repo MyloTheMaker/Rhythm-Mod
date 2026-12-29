@@ -24,7 +24,7 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); editing(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); track(); editing(); }
 
     private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
 
@@ -57,6 +57,37 @@ final class MoreTests {
         if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
     }
 
+    static void track() throws Exception {
+        java.util.Random r = new java.util.Random(3);
+        Song s = new Song(); s.title = "T"; s.timing.add(new double[]{200, 130}); s.timing.add(new double[]{20000, 97});
+        Part p = new Part("player", "P", "piano");
+        double b = 0;
+        for (int i = 0; i < 400; i++) { double g = new double[]{.25, .5, .5, .5, 1, 1, .75, 2, 1 / 3., 4}[r.nextInt(10)], t = Twists.time(s, b), len = g > 2 && r.nextBoolean() ? Twists.time(s, b + g - .5) - t : 0; p.notes.add(new Note(t, r.nextInt(4), len, -1)); b += g; }
+        for (int k = 0; k < 4; k++) {
+            int how = k;
+            Track.Plan plan = new Track.Plan(t -> how == 1 && t > 9000 ? 2 : 1, t -> how == 2 && t > 5000 && t < 30000, t -> how == 3 && (int) (t / 100) % 5 == 0);
+            Level l = new Level(Track.lay(s, Track.beats(p), plan));
+            Part q = Track.notes(l, "player", "P", "piano");
+            double worst = 0;
+            for (int i = 0; i < Math.min(q.notes.size(), p.notes.size()); i++) worst = Math.max(worst, Math.abs(q.notes.get(i).time() - p.notes.get(i).time()));
+            ok(q.notes.size() == p.notes.size() && worst < .5, "a path for the notes, kind " + k + ": " + q.notes.size() + ", off by " + worst);
+            int bad = 0; for (int i = 0; i + 1 < l.n; i++) { if (l.mid[i]) continue; double a = Math.toRadians(l.angle(l.time[i + 1] - 1e-6)); if (Math.hypot(l.x[i] + Math.cos(a) - l.x[i + 1], l.y[i] + Math.sin(a) - l.y[i + 1]) > .01) bad++; }
+            same(bad, 0, "the planets land on it");
+        }
+        Track t = new Track(Track.lay(s, Track.beats(p), Track.Plan.PLAIN));
+        double[] was = t.now.time.clone();
+        t.toggle(20, "Twirl");
+        ok(java.util.stream.IntStream.range(0, was.length).allMatch(i -> Math.abs(was[i] - t.now.time[i]) < .5) && t.now.cw[25] != new Level(Track.lay(s, Track.beats(p), Track.Plan.PLAIN)).cw[25], "a twirl mirrors the rest and keeps the time");
+        ok(t.undo() && t.redo() && t.undo(), "undo");
+        int n = t.now.n, i0 = 10; while (t.events(i0).stream().anyMatch(x -> x.get("eventType").getAsString().matches("Pause|Hold")) || t.now.mid[i0 - 1]) i0++;
+        int at = t.addBeats(i0, .5);
+        ok(at == i0 + 1 && t.now.n == n + 1 && Math.abs(t.now.time[at] - t.now.time[i0] - 30000 / t.now.bpm[i0]) < .01, "a new tile of half a beat");
+        t.remove(at); ok(t.now.n == n && Math.abs(t.now.time[50] - was[50]) < .01, "and away again");
+        double len = t.now.time[41] - t.now.time[40]; t.swing(40, 45); ok(Math.abs(t.now.time[41] - t.now.time[40] - len) > 1 && Math.abs((t.now.time[60] - t.now.time[41]) - (was[60] - was[41])) < .5, "swinging the rest changes one tile");
+        t.put(Track.event(30, "Flash")); double when = t.now.time[30];
+        List<double[]> half = new java.util.ArrayList<>(Track.beats(p)); half.removeIf(x -> r.nextInt(4) == 0);
+        t.again(s, half); JsonOne: for (var e : t.actions()) if (e.getAsJsonObject().get("eventType").getAsString().equals("Flash")) { ok(Math.abs(t.now.time[e.getAsJsonObject().get("floor").getAsInt()] - when) < 2500, "events stay where they were"); break JsonOne; }
+    }
     static Level path(String angles, String actions) { return new Level(com.google.gson.JsonParser.parseString("{\"angleData\":[" + angles + "],\"settings\":{\"bpm\":120},\"actions\":[" + actions + "]}").getAsJsonObject()); }
     static void level() throws Exception {
         String j = "{\"angleData\":[0,0,90,999,0,0,0,0,0,0],\"settings\":{\"song\":\"L\",\"songFilename\":\"a.ogg\",\"bpm\":120,\"offset\":1000,\"pitch\":100,\"trackColor\":\"ff0000\",\"trackColorType\":\"Stripes\",\"secondaryTrackColor\":\"00ff00\",\"backgroundColor\":\"102030\",\"bgImage\":\"bg.jpg\",\"relativeTo\":\"Player\",\"zoom\":150,\"trackAnimation\":\"Fade\",\"beatsAhead\":2},"

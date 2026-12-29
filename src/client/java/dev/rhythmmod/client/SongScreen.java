@@ -42,7 +42,7 @@ public class SongScreen extends Screen implements Pad.Spots {
     /** levels from A Dance of Fire and Ice start with the version they really are */
     private static String level = "original";
     private boolean level() { Library.Entry e = entry(); return e != null && e.song().scene; }
-    private String diff() { List<String> d = diffs(); if (level() && d.contains(level)) return level; return d.isEmpty() ? "" : d.contains(Config.now.diff) ? Config.now.diff : d.get(Math.min(1, d.size() - 1)); }
+    private String diff() { List<String> d = diffs(); if (level() && d.contains(level)) return level; if (level() && d.contains(EditorScreen.TRACK)) return EditorScreen.TRACK; return d.isEmpty() ? "" : d.contains(Config.now.diff) ? Config.now.diff : d.get(Math.min(1, d.size() - 1)); }
     private Chart chart() { Library.Entry e = entry(); return e == null ? null : e.song().charts.get(diff()); }
     private Part part() { Chart c = chart(); return c == null ? null : c.parts.getOrDefault(part, c.parts.values().iterator().next()); }
 
@@ -64,10 +64,11 @@ public class SongScreen extends Screen implements Pad.Spots {
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Play as", () -> { Part p = part(); return p == null ? "-" : p.name + " (" + p.notes.size() + ")"; }, d -> { Chart c = chart(); if (c != null) { List<String> l = List.copyOf(c.parts.keySet()); part = l.get(Ui.wrap(l.indexOf(part().id) + d, l.size())); suit(); } })
                 .tip("Whose notes you play. The number is how many there are.")); y += h;
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Song speed", () -> String.format(Locale.ROOT, "%.2fx", rate), d -> rate = Math.max(.5, Math.min(2, Math.round((rate + d * .05) * 20) / 20.0))).tip("Slow it down to practice, or speed it up.")); y += h + 2;
-            int q = (rightW - 8) / 3, tw = Config.now.twists.size();
+            int q = (rightW - 12) / 4, tw = Config.now.twists.size();
             addRenderableWidget(new Ui.Flat(right, y, q, 16, level() && Config.now.scene > 0 ? "Original" : Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK).tip(level() && Config.now.scene > 0 ? "This one looks the way it does in A Dance of Fire and Ice. Settings > ADOFAI levels changes that." : "Game style: play it like a different rhythm game. There are " + Styles.Style.values().length + "."));
             addRenderableWidget(new Ui.Flat(right + q + 4, y, q, 16, "Twists" + (tw > 0 ? " " + tw : ""), () -> minecraft.setScreen(new TwistScreen(this))).accent(Highway.GOLD).on(tw > 0).tip("Mirror, mines, backwards, hidden and more: changes for songs you know too well"));
-            addRenderableWidget(new Ui.Flat(right + (q + 4) * 2, y, q, 16, "Preview", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new PreviewScreen(this, e, diff(), part().id, rate)); }).accent(Highway.CYAN).tip("Watch it play itself first")); y += 19;
+            addRenderableWidget(new Ui.Flat(right + (q + 4) * 2, y, q, 16, "Preview", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new PreviewScreen(this, e, diff(), part().id, rate)); }).accent(Highway.CYAN).tip("Watch it play itself first"));
+            addRenderableWidget(new Ui.Flat(right + (q + 4) * 3, y, rightW - (q + 4) * 3, 16, "Edit", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new EditorScreen(this, e, diff(), part().id)); }).accent(Highway.LIME).tip("The charter: change this song's notes, make a new level for it, or lay a track like the ones of A Dance of Fire and Ice. To chart a song of your own, drop its music onto this menu first.")); y += 19;
             addRenderableWidget(new InstrumentPicker(right, y, rightW, height - 90 - y, () -> Config.now.instrument, i -> { Config.now.instrument = i; Config.save(); }));
         }
         int by = height - 28, bw = (rightW - 4) / 2;

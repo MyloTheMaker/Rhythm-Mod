@@ -175,6 +175,33 @@ def tv(name, case, glow, face, king=False):
                 for k in range(s.r.randrange(1, 4)):
                     if x + k < w: s.px(p, side, x + k, y, c)
     return s
+def planet(name, rock, glow, hair, cloth, scarf, boots):
+    """Cinder and Brook: the same kid twice, once warm and once cold"""
+    s = Skin(name, True); dark = D(rock, .62)
+    for p in ('head', 'body', 'rarm', 'larm', 'rleg', 'lleg'): s.fill(p, rock, rough=.09)
+    s.fill('head', hair, 0, 7, ('top',), .12); s.fill('head', hair, 0, 5, ('back',), .12)
+    for side in ('left', 'right'): s.fill('head', hair, 0, 3, (side,), .12)
+    s.art('head', 'front', 0, 0, ['hhhhhhhh', 'hhHhhHhh', 'h.hh.h.h', '........', '.we..ew.', '........', '..mmmm..', '........'], dict(h=hair, H=D(hair, 1.25), w=WHITE, e=INK, m=dark))
+    for x, y in ((0, 5), (6, 6), (7, 3)): s.px('head', 'front', x, y, glow)
+    # craters, and light in the cracks
+    for p in ('rarm', 'larm'):
+        for side in ('front', 'right', 'left', 'back'): s.px(p, side, s.r.randrange(3), s.r.randrange(8, 12), dark); s.px(p, side, s.r.randrange(3), s.r.randrange(8, 12), glow)
+    for side in ('front', 'left', 'right', 'back'): # hair that stands up
+        for x in range(8):
+            for y in range(2):
+                if (x + y) % 2 == 0: s.px('hat', side, x, y, D(hair, s.r.uniform(.95, 1.25)))
+    for x in range(8):
+        for z in range(8):
+            if s.r.random() < .55: s.px('hat', 'top', x, z, D(hair, s.r.uniform(.95, 1.3)))
+    s.fill('body', cloth); s.arms(cloth, rock, 7)
+    for p in ('rarm', 'larm'): s.ring(p, 7, D(cloth, .7)); s.ring(p, 2, scarf)
+    s.art('body', 'front', 1, 4, ['.ggg..', 'g...g.', 'g.o.gg', 'g...g.', '.ggg..'], dict(g=glow, o=WHITE)); s.ring('body', 11, D(cloth, .7))
+    for side in ('front', 'left', 'right', 'back'): # a scarf
+        for x in range(s.rect('jacket', side)[2]):
+            for y in (0, 1): s.px('jacket', side, x, y, scarf if (x + y) % 3 else D(scarf, .8))
+    for y in range(2, 7): s.px('jacket', 'back', 5, y, scarf); s.px('jacket', 'back', 6, y, D(scarf, .8))
+    s.legs(D(cloth, .5), boots, WHITE, 8)
+    return s
 def bot():
     s = Skin('bot'); plate, dark, cyan, pink = (206, 212, 226), (70, 76, 98), (80, 230, 255), (255, 90, 190)
     for p in ('head', 'body', 'rarm', 'larm', 'rleg', 'lleg'): s.fill(p, plate, rough=.02)
@@ -186,7 +213,7 @@ def bot():
     for p in ('rarm', 'larm', 'rleg', 'lleg'): s.ring(p, 0, dark); s.ring(p, 5, dark); s.ring(p, 6, D(dark, .7)); s.fill(p, dark, 10, 11, ('front', 'left', 'right', 'back', 'bottom'))
     s.ring('rarm', 3, cyan); s.ring('larm', 3, pink); s.ring('rleg', 8, pink); s.ring('lleg', 8, cyan)
     return s
-ALL = [vee(), nova(), echo(), juno(), moth(), tv('virus', (104, 80, 124), (255, 92, 120), ['kkkkkk', 'gkkkkg', 'gkkkkg', 'kkkkkk', 'kggggk']), tv('glitch_king', (196, 150, 48), (180, 92, 255), ['gkkkkg', 'ggkkgg', 'kkkkkd', 'dkkkkk', 'gkggkg'], True), bot()]
+ALL = [vee(), nova(), echo(), juno(), moth(), planet('cinder', (186, 92, 66), (255, 196, 70), (255, 120, 40), (120, 34, 44), (255, 214, 120), (70, 36, 40)), planet('brook', (128, 174, 214), (190, 250, 255), (226, 244, 255), (38, 70, 140), (150, 230, 240), (32, 44, 80)), tv('virus', (104, 80, 124), (255, 92, 120), ['kkkkkk', 'gkkkkg', 'gkkkkg', 'kkkkkk', 'kggggk']), tv('glitch_king', (196, 150, 48), (180, 92, 255), ['gkkkkg', 'ggkkgg', 'kkkkkd', 'dkkkkk', 'gkggkg'], True), bot()]
 def show(s, back):
     o = Image.new('RGBA', (16, 32), (0, 0, 0, 0)); a = 3 if s.slim else 4; side = 'back' if back else 'front'
     at = {'head': (4, 0), 'body': (4, 8), 'rarm': (4 - a, 8), 'larm': (12, 8), 'rleg': (4, 20), 'lleg': (8, 20)}

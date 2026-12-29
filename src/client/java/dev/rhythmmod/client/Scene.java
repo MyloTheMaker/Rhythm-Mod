@@ -43,19 +43,36 @@ final class Scene {
     /** the note on each tile, for whoever plays it (-1 = none) */
     private final Map<Run, int[]> notes = new WeakHashMap<>();
 
-    static boolean wanted(Library.Entry e, dev.rhythmmod.song.Song s) { return Config.now.scene > 0 && s.scene && e.folder() != null && Files.isRegularFile(e.folder().resolve(Store.LEVEL)); }
+    /** what the editor is trying out */
+    static JsonObject trying;
+    static boolean wanted(Library.Entry e, dev.rhythmmod.song.Song s) { return Config.now.scene > 0 && s.scene && (EditorScreen.ID.equals(e.song().id) ? trying != null : e.folder() == null || Files.isRegularFile(e.folder().resolve(Store.LEVEL))); }
+    /** The level that belongs to a song, with the list of its pictures: beside it, or in the mod. Null when it has none. */
+    static JsonObject source(Library.Entry e) {
+        if (EditorScreen.ID.equals(e.song().id)) return trying;
+        try {
+            if (e.folder() != null) { Path f = e.folder().resolve(Store.LEVEL); return Files.isRegularFile(f) ? JsonParser.parseString(Files.readString(f)).getAsJsonObject() : null; }
+            try (var in = Scene.class.getResourceAsStream("/assets/rhythmmod/songs/" + Stories.slug(e) + ".level.json")) { return in == null ? null : JsonParser.parseString(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject(); }
+        } catch (Exception x) { RhythmMod.LOG.warn("The level of {} can't be read: {}", e.song().title, x.toString()); return null; }
+    }
+    /** pictures that come with the mod */
+    static final String[] OURS = {"star", "ring", "planet", "moon", "cinder", "brook"};
+    private static java.io.InputStream picture(Path folder, String f) throws java.io.IOException {
+        if (!f.startsWith("builtin/")) return f.matches("look\\d+\\.png") && folder != null ? Files.newInputStream(folder.resolve(f)) : null;
+        return f.matches("builtin/[a-z_]+") ? Scene.class.getResourceAsStream("/assets/rhythmmod/textures/level/" + f.substring(8) + ".png") : null;
+    }
 
     /** Away from the game's thread. Null when there's nothing to show. */
-    static Raw read(Path folder) {
+    static Raw read(Library.Entry e0) { return read(source(e0), e0.folder()); }
+    static Raw read(JsonObject o, Path folder) {
+        if (o == null) return null;
         Raw r = new Raw();
         try {
-            JsonObject o = JsonParser.parseString(Files.readString(folder.resolve(Store.LEVEL))).getAsJsonObject();
             r.level = new Level(o.getAsJsonObject("level"));
             long all = 0;
-            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("files").entrySet()) {
+            if (o.has("files")) for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("files").entrySet()) {
                 String[] f = e.getValue().getAsString().split(":");
-                if (!f[0].matches("look\\d+\\.png") || all > 900L << 20) continue;
-                try (var in = Files.newInputStream(folder.resolve(f[0]))) { NativeImage i = NativeImage.read(in); all += 4L * i.getWidth() * i.getHeight(); r.images.put(e.getKey(), i); if (f.length > 1) r.scale.put(e.getKey(), Double.parseDouble(f[1])); }
+                if (all > 900L << 20) continue;
+                try (var in = picture(folder, f[0])) { if (in == null) continue; NativeImage i = NativeImage.read(in); all += 4L * i.getWidth() * i.getHeight(); r.images.put(e.getKey(), i); if (f.length > 1) r.scale.put(e.getKey(), Double.parseDouble(f[1])); }
                 catch (Exception x) { RhythmMod.LOG.warn("Skipped the picture {}: {}", e.getKey(), x.toString()); }
             }
             return r;
@@ -73,6 +90,13 @@ final class Scene {
         });
         r.images.clear();
     }
+    /** The same pictures with a changed level, for the track editor. The old one is no good any more. */
+    Scene(Level l, Scene old) { level = l; looks.putAll(old.looks); old.looks.clear(); }
+    /** Where to look from instead of the level's own camera (x, y, zoom), for the track editor: then every tile shows, whether it's its time or not. */
+    double[] eye;
+    double[] at(int i) { return new double[]{sx(level.tileX(i), level.tileY(i)), sy(level.tileX(i), level.tileY(i)), unit}; }
+    /** a spot on the screen as a place in the level */
+    double[] spot(double x, double y) { double a = (x - midX) / unit, b = -(y - midY) / unit; return new double[]{camX + a * cos - b * sin, camY + a * sin + b * cos}; }
     void close() { for (Look l : looks.values()) Minecraft.getInstance().getTextureManager().release(l.at); looks.clear(); }
 
     private int[] notes(Run r) {
@@ -99,7 +123,7 @@ final class Scene {
         this.g = g;
         pen = Styles.pen(g);
         level.at(t);
-        double[] c = level.camera(t);
+        double[] c = eye != null ? new double[]{eye[0], eye[1], 0, eye[2]} : level.camera(t);
         double w = x1 - x0, h = y1 - y0;
         boolean calm = Config.now.effects < 2;
         midX = (x0 + x1) / 2; midY = (y0 + y1) / 2; camX = c[0]; camY = c[1]; spin = Config.now.effects == 0 ? 0 : c[2];
@@ -112,6 +136,7 @@ final class Scene {
         // who is standing: they take turns, but a hop doesn't count
         int swaps = on; for (int i = 0; i < on; i++) if (level.mid[i]) swaps++;
         double[][] planets = swaps % 2 == 0 ? new double[][]{{ax, ay}, {bx, by}} : new double[][]{{bx, by}, {ax, ay}};
+        if (level.three[on]) { double c3 = an + (level.cw[on] ? 1 : -1) * Math.PI / 3; planets = new double[][]{planets[0], planets[1], {ax + Math.cos(c3) * r, ay + Math.sin(c3) * r}}; }
         decorations(false, planets, x0, y0, x1, y1);
         if (!calm) flash(0, t, x0, y0, x1, y1);
         tiles(p, t, on, x0, y0, x1, y1);
@@ -232,7 +257,7 @@ final class Scene {
             double wx = level.tileX(i), wy = level.tileY(i), x = sx(wx, wy), y = sy(wx, wy);
             boolean moving = level.comes[0] != null; // always true: those on their way in may start from further off
             if (x < x0 - pad * 6 || x > x1 + pad * 6 || y < y0 - pad * 6 || y > y1 + pad * 6 || !moving) continue;
-            double[] c = level.coming(i, t);
+            double[] c = eye != null ? new double[]{0, 0, 0, 1, 1} : level.coming(i, t);
             if (c == null) continue;
             if (c[0] != 0 || c[1] != 0) { x = sx(wx + c[0], wy + c[1]); y = sy(wx + c[0], wy + c[1]); }
             double u = unit * level.radius[i] * c[3] * Math.abs(level.tileW(i)), a = c[4];
@@ -285,7 +310,7 @@ final class Scene {
     }
 
     private void planets(double t, int on, double[][] at) {
-        int[][] cols = {{0xFF4A1E, 0xFFC27A}, {0x2C8BFF, 0xB8EAFF}};
+        int[][] cols = {{0xFF4A1E, 0xFFC27A}, {0x2C8BFF, 0xB8EAFF}, {0x34D86A, 0xC8FFD0}};
         double r = unit * .22;
         Glow.begin(g);
         for (int k = 26; k > 0; k--) { // a tail for whoever is flying
@@ -297,9 +322,9 @@ final class Scene {
             int w = (swaps & 1) == 0 ? 1 : 0;
             Glow.spot(sx(wx, wy), sy(wx, wy), r * (.4 + 1.1 * f) * level.planetSize(w), cols[w][0], .42 * f);
         }
-        for (int k = 0; k < 2; k++) Glow.spot(sx(at[k][0], at[k][1]), sy(at[k][0], at[k][1]), r * 2.5 * level.planetSize(k), cols[k][0], .7);
+        for (int k = 0; k < at.length; k++) Glow.spot(sx(at[k][0], at[k][1]), sy(at[k][0], at[k][1]), r * 2.5 * level.planetSize(k & 1), cols[k][0], .7);
         Glow.end();
-        for (int k = 0; k < 2; k++) { double x = sx(at[k][0], at[k][1]), y = sy(at[k][0], at[k][1]), q = r * level.planetSize(k); pen.oval(x, y, q, q, 0xFF000000 | cols[k][1], 0xFF000000 | cols[k][0]); }
+        for (int k = 0; k < at.length; k++) { double x = sx(at[k][0], at[k][1]), y = sy(at[k][0], at[k][1]), q = r * level.planetSize(k & 1); pen.oval(x, y, q, q, 0xFF000000 | cols[k][1], 0xFF000000 | cols[k][0]); }
     }
 
     // ---------------------------------------------------------------- filters: over the whole picture, by the graphics card

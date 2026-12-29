@@ -364,23 +364,10 @@ final class Arcade {
         if (l.n < 3) throw new java.io.IOException("the level is empty");
         double pitch = Math.max(1, J.num(s, "pitch", 100)) / 100;
         Draft d = song(songs, n, "A Dance of Fire and Ice");
-        d.song.timing.add(new double[]{l.time[1], l.bpm[0]});
         SynthTrack taps = new SynthTrack(); // easier versions are spread over the lanes by the chart maker: the game itself has one button
-        Part all = new Part("player", "Player", "launchpad");
-        double was = l.bpm[0];
-        int[] last = {-1, -1};
-        for (int i = 1; i < l.n; i++) {
-            if (l.bpm[i] != was) d.song.timing.add(new double[]{l.time[i], was = l.bpm[i]});
-            if (l.time[i] <= l.time[i - 1] && i > 1) continue; // the hop of a midspin isn't pressed
-            if (l.auto[i]) continue;
-            // the way the path goes picks the lane, but never the same one twice in a hurry
-            int way = (int) Math.round((((l.exit[i] % 360) + 360) % 360) / 90) % 4, lane = new int[]{3, 2, 0, 1}[way];
-            if (l.time[i] - l.time[i - 1] < 260) for (int k = 0; k < 4 && (lane == last[0] || l.time[i] - l.time[i - 1] < 110 && lane == last[1]); k++) lane = (lane + 1) % 4;
-            last[1] = last[0];
-            last[0] = lane;
-            all.notes.add(new Note(l.time[i], lane, l.hold[i], -1));
-            taps.notes.add(new double[]{l.time[i], Math.max(100, l.hold[i]), 60 + (int) (l.exit[i] / 15) % 12, .8});
-        }
+        dev.rhythmmod.song.Track.tempo(l, d.song.timing);
+        Part all = dev.rhythmmod.song.Track.notes(l, "player", "Player", "launchpad");
+        for (Note q : all.notes) taps.notes.add(new double[]{q.time(), Math.max(100, q.length()), 60 + (int) (l.exit[l.on(q.time() + .01)] / 15) % 12, .8});
         d.song.title = or(J.str(s, "song", ""), b.name).replaceAll("<[^>]*>", "");
         d.song.artist = J.str(s, "artist", "").replaceAll("<[^>]*>", "");
         String a = b.find(n, J.str(s, "songFilename", ""));

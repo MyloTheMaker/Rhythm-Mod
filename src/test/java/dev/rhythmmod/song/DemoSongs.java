@@ -69,13 +69,50 @@ public final class DemoSongs {
                 }
                 level++;
             }
+            if (o.has("blank")) for (Chart c : s.charts.values()) { var x = o.getAsJsonArray("blank"); c.parts.get("player").notes.removeIf(n -> n.time() > x.get(0).getAsDouble() * beat - 5 && n.time() < x.get(1).getAsDouble() * beat); }
+            JsonObject road = o.has("level") ? road(s, o.getAsJsonObject("level"), beat) : null;
             String id = s.title.toLowerCase().replace(' ', '_');
             Files.writeString(out.resolve(id + ".json"), s.toJson().toString());
+            if (road != null) Files.writeString(out.resolve(id + ".level.json"), road.toString());
             list.append(id).append('\n');
             System.out.printf("%s: %.0f s%n", s.title, s.length / 1000);
             s.charts.forEach((k, c) -> { StringBuilder b = new StringBuilder("  " + k); c.parts.values().forEach(p -> b.append("  ").append(p.id).append(' ').append(p.notes.size())); System.out.println(b); });
             if (a.length > 2) { short[] pcm = Synth.render(s.synth, s.length); java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(pcm.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN); for (short v : pcm) b.putShort(v); Files.write(Path.of(a[2], id + ".pcm"), b.array()); }
         }
         Files.writeString(out.resolve("list.txt"), list.toString().trim());
+    }
+
+    /** A road for the player's notes and what happens along it. Every tile of it is a note on hard. */
+    private static JsonObject road(Song s, JsonObject w, double beat) {
+        Part notes = new Part("player", "Player", s.charts.get("hard").parts.get("player").instrument);
+        for (SynthTrack t : s.synth) if ("player".equals(t.part)) for (double[] n : t.notes) if (notes.notes.isEmpty() || n[0] - notes.notes.get(notes.notes.size() - 1).time() > 30) notes.notes.add(new Note(n[0], 0, n[1] > beat * 2.4 ? n[1] : 0, -1));
+        var speed = w.getAsJsonArray("speed"); var three = w.getAsJsonArray("three"); var hop = w.getAsJsonArray("hop");
+        JsonObject level = Track.lay(s, Track.beats(notes), new Track.Plan(
+            t -> { double v = 1; for (JsonElement e : speed) if (t >= e.getAsJsonArray().get(0).getAsDouble() * beat - 5) v = e.getAsJsonArray().get(1).getAsDouble(); return v; },
+            t -> { for (JsonElement e : three) if (t >= e.getAsJsonArray().get(0).getAsDouble() * beat - 5 && t < e.getAsJsonArray().get(1).getAsDouble() * beat - 5) return true; return false; },
+            t -> { for (JsonElement e : hop) if (Math.abs(t - e.getAsDouble() * beat) < 5) return true; return false; }));
+        w.getAsJsonObject("settings").entrySet().forEach(e -> level.getAsJsonObject("settings").add(e.getKey(), e.getValue()));
+        Level l = new Level(level);
+        JsonObject files = new JsonObject();
+        for (String k : new String[]{"events", "decorations"}) for (JsonElement e : w.getAsJsonArray(k)) {
+            var x = e.getAsJsonArray();
+            double at = x.get(0).getAsDouble() * beat;
+            int f = at <= 0 ? 0 : Track.near(l, at);
+            JsonObject a = Track.event(f, x.get(1).getAsString());
+            x.get(2).getAsJsonObject().entrySet().forEach(q -> a.add(q.getKey(), q.getValue()));
+            // events happen on their beat even when no tile is there
+            if (k.equals("events") && f > 0) { double more = a.has("angleOffset") ? a.get("angleOffset").getAsDouble() : 0; a.addProperty("angleOffset", Math.rint((at - l.time[f]) / 60000 * l.bpm[f] * 180 + more)); if (a.has("duration")) a.addProperty("duration", a.get("duration").getAsDouble() * l.bpm[f] / s.bpmAt(0)); }
+            level.getAsJsonArray(k.equals("events") ? "actions" : k).add(a);
+        }
+        l = new Level(level);
+        for (String p : l.images()) files.addProperty(p, "builtin/" + p.replace(".png", ""));
+        s.charts.remove("expert");
+        Part all = Track.notes(l, "player", "Player", notes.instrument), was = s.charts.get("hard").parts.get("player");
+        was.notes.clear(); was.notes.addAll(all.notes);
+        s.scene = true;
+        s.tidy();
+        if (!l.missing().isEmpty()) System.out.println("  can't show " + l.missing());
+        JsonObject o = new JsonObject(); o.add("files", files); o.add("level", level);
+        return o;
     }
 }

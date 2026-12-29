@@ -47,12 +47,12 @@ public final class Library {
     static Entry testing;
     interface Then<T> { void go(T t, String problem); }
     /** Writes down a song from the editor. */
-    static void keep(Song s, Path from, boolean replace, Then<Entry> then) {
+    static void keep(Song s, Path from, boolean replace, com.google.gson.JsonObject level, Then<Entry> then) {
         String was = s.id;
         WORK.execute(() -> {
             Entry e = null;
             String err = null;
-            try { Path p = Store.keep(s, from, songs(), replace); e = new Entry(Store.load(p), p, false); synchronized (Library.class) { if (replace) ALL.remove(was); } put(e); newest = e.song.id; } catch (Exception x) { RhythmMod.LOG.warn("Saving {}", s.title, x); err = x.getMessage() == null ? x.toString() : x.getMessage(); }
+            try { Path p = Store.keep(s, from, songs(), replace, level); e = new Entry(Store.load(p), p, false); synchronized (Library.class) { if (replace) ALL.remove(was); } put(e); newest = e.song.id; } catch (Exception x) { RhythmMod.LOG.warn("Saving {}", s.title, x); err = x.getMessage() == null ? x.toString() : x.getMessage(); }
             Entry o = e;
             String m = err;
             net.minecraft.client.Minecraft.getInstance().execute(() -> then.go(o, m));

@@ -11,7 +11,7 @@ import java.util.Locale;
 
 /** Where the dialogue of a song is: beside it, or for the ones in the mod in config/rhythmmod/dialogue once somebody rewrote it. */
 final class Stories {
-    private static String slug(Library.Entry e) { return e.song().title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_"); }
+    static String slug(Library.Entry e) { return e.song().title.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_"); }
     static Path folder(Library.Entry e) { return e.folder() != null ? e.folder() : Config.dir().resolve("dialogue"); }
     private static Path file(Library.Entry e) { return folder(e).resolve(e.folder() != null ? Talk.FILE : slug(e) + ".txt"); }
     static String text(Library.Entry e) {
