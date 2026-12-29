@@ -325,11 +325,11 @@ final class Scene {
             g.flush();
             if (chain == null) { chain = new PostChain(mc.getTextureManager(), mc.getResourceManager(), main, RhythmMod.id("shaders/post/scene.json")); cw = 0; }
             if (cw != main.width || ch != main.height) chain.resize(cw = main.width, ch = main.height);
-            for (String s : new String[]{"Gray", "Sepia", "Invert", "Vhs", "Tv", "Dots", "Pixel", "Poster", "Glitch", "Waves", "Static", "Grain", "Blur", "Focus", "Fish", "Aber", "Edge", "Neon", "Night", "Funk", "Hexa", "Sharp", "Contrast"}) chain.setUniforms(s, (float) Math.max(-3, Math.min(3, k.getOrDefault(s, 0.0))));
-            chain.setUniforms("Bloom", (float) Math.min(4, bloom)); chain.setUniforms("BloomFrom", (float) level.threshold());
-            chain.setUniforms("BloomR", (level.bloomColor >> 16 & 255) / 255f); chain.setUniforms("BloomG", (level.bloomColor >> 8 & 255) / 255f); chain.setUniforms("BloomB", (level.bloomColor & 255) / 255f);
-            chain.setUniforms("TileX", (float) tile[0]); chain.setUniforms("TileY", (float) tile[1]); chain.setUniforms("ScrollX", (float) (roll[0] % 1)); chain.setUniforms("ScrollY", (float) (roll[1] % 1));
-            chain.setUniforms("Clock", (float) (t / 1000 % 600));
+            for (String s : new String[]{"Gray", "Sepia", "Invert", "Vhs", "Tv", "Dots", "Pixel", "Poster", "Glitch", "Waves", "Static", "Grain", "Blur", "Focus", "Fish", "Aber", "Edge", "Neon", "Night", "Funk", "Hexa", "Sharp", "Contrast"}) chain.setUniform(s, (float) Math.max(-3, Math.min(3, k.getOrDefault(s, 0.0))));
+            chain.setUniform("Bloom", (float) Math.min(4, bloom)); chain.setUniform("BloomFrom", (float) level.threshold());
+            chain.setUniform("BloomR", (level.bloomColor >> 16 & 255) / 255f); chain.setUniform("BloomG", (level.bloomColor >> 8 & 255) / 255f); chain.setUniform("BloomB", (level.bloomColor & 255) / 255f);
+            chain.setUniform("TileX", (float) tile[0]); chain.setUniform("TileY", (float) tile[1]); chain.setUniform("ScrollX", (float) (roll[0] % 1)); chain.setUniform("ScrollY", (float) (roll[1] % 1));
+            chain.setUniform("Clock", (float) (t / 1000 % 600));
             RenderSystem.disableBlend();
             RenderSystem.disableDepthTest();
             RenderSystem.resetTextureMatrix();
