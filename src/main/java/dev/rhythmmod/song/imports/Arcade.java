@@ -5,6 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.rhythmmod.song.Chart;
 import dev.rhythmmod.song.Charter;
+import dev.rhythmmod.song.Cue;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.SynthTrack;
@@ -105,7 +107,7 @@ final class Arcade {
             if (up.startsWith("#BRANCHSTART") || up.startsWith("#N") && up.length() == 2 || up.startsWith("#E") && up.length() == 2) { bar.add("skip"); continue; }
             if (up.equals("#M") || up.equals("#BRANCHEND")) { bar.remove("skip"); bar.remove("skip"); bar.remove("skip"); continue; }
             if (bar.contains("skip")) continue;
-            if (up.startsWith("#")) { cmds.add(cmds.stream().filter(x -> !x.startsWith("@")).count() + "|" + bar.stream().mapToInt(String::length).sum() + "|" + up); if (!up.startsWith("#BPMCHANGE") && !up.startsWith("#MEASURE") && !up.startsWith("#DELAY")) cmds.remove(cmds.size() - 1); continue; }
+            if (up.startsWith("#")) { cmds.add(cmds.stream().filter(x -> !x.startsWith("@")).count() + "|" + bar.stream().mapToInt(String::length).sum() + "|" + up); if (!up.startsWith("#BPMCHANGE") && !up.startsWith("#MEASURE") && !up.startsWith("#DELAY") && !up.startsWith("#GOGO")) cmds.remove(cmds.size() - 1); continue; }
             int comma = l.indexOf(',');
             bar.add((comma < 0 ? l : l.substring(0, comma)).replaceAll("[^0-9A-Ga-g]", ""));
             if (comma < 0) continue;
@@ -117,6 +119,7 @@ final class Arcade {
                     String c = cmds.get(ci++).split("\\|", 3)[2], v = c.substring(c.indexOf(' ') + 1).trim();
                     if (c.startsWith("#BPMCHANGE")) { bpm = Math.max(1, num(v, bpm)); if (d.song.charts.isEmpty()) d.song.timing.add(new double[]{ms, bpm}); }
                     else if (c.startsWith("#DELAY")) ms += num(v, 0) * 1000;
+                    else if (c.startsWith("#GOGO")) { if (d.song.charts.isEmpty()) d.song.cues.add(new Cue(ms, "kiai", c.startsWith("#GOGOSTART") ? 1 : 0, 0)); }
                     else { String[] f = v.split("/"); if (f.length == 2 && num(f[1], 0) > 0) measure = 4 * num(f[0], 4) / num(f[1], 4); }
                 }
                 if (i == len) break;
@@ -136,6 +139,7 @@ final class Arcade {
             cmds.clear();
         }
         d.song.title = or(head.get("TITLEEN"), or(head.get("TITLE"), b.name));
+        if (num(head.get("DEMOSTART"), 0) > 0) d.song.preview = num(head.get("DEMOSTART"), 0) * 1000;
         d.song.artist = or(head.get("SUBTITLE"), "").replaceFirst("^(--|\\+\\+)", "");
         String a = b.find(n, head.get("WAVE"));
         d.stem(a != null ? a : b.music(n), null);

@@ -1,6 +1,8 @@
 package dev.rhythmmod.song.imports;
 
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Cue;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import java.util.HashMap;
@@ -41,6 +43,10 @@ final class Osu {
             d.song.title = v.getOrDefault("TitleUnicode", "").isBlank() ? v.getOrDefault("Title", b.name) : v.get("TitleUnicode");
             d.song.artist = v.getOrDefault("ArtistUnicode", "").isBlank() ? v.getOrDefault("Artist", "") : v.get("ArtistUnicode");
             for (String[] t : times) if (t.length > 1 && Deltarune.num(t[1], 0) > 0) d.song.timing.add(new double[]{Deltarune.num(t[0], 0), 60000 / Deltarune.num(t[1], 500)});
+            double from = Deltarune.num(v.get("PreviewTime"), -1);
+            if (from > 0) d.song.preview = from;
+            boolean kiai = false;
+            for (String[] t : times) if (t.length > 7) { boolean k = ((int) Deltarune.num(t[7], 0) & 1) != 0; if (k != kiai) { d.song.cues.add(new Cue(Deltarune.num(t[0], 0), "kiai", k ? 1 : 0, 0)); kiai = k; } }
             d.stem(b.find(n, audio), null);
             if (d.song.stems.isEmpty()) d.notes.add(d.song.title + " needs its music (" + audio + ")");
         }

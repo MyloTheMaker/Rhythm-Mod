@@ -1,6 +1,8 @@
 package dev.rhythmmod.song.imports;
 
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Cue;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Tempo;
@@ -58,7 +60,14 @@ final class StepMania {
             if (type.startsWith("lights")) continue;
             Tempo t = tempo(c.containsKey("BPMS") ? c : head);
             double off = -Deltarune.num(c.getOrDefault("OFFSET", head.getOrDefault("OFFSET", "0")), 0) * 1000;
-            if (first) { t.write(d.song, off); first = false; }
+            if (first) {
+                t.write(d.song, off);
+                first = false;
+                double from = Deltarune.num(head.get("SAMPLESTART"), -1);
+                if (from > 0) d.song.preview = from * 1000;
+                for (String s : c.getOrDefault("SPEEDS", head.getOrDefault("SPEEDS", "")).split(",")) { String[] a = s.trim().split("="); if (a.length >= 2 && d.song.cues.size() < 400) { double len = a.length > 2 ? Deltarune.num(a[2], 0) : 0, at = Deltarune.num(a[0], 0); if (a.length > 3 && a[3].trim().equals("1")) len *= 1000; else len = t.ms(at + len) - t.ms(at); d.song.cues.add(new Cue(t.ms(at) + off, "speed", Math.max(.1, Math.min(6, Deltarune.num(a[1], 1))), Math.min(30, len / 1000))); } }
+                for (String s : head.getOrDefault("LABELS", c.getOrDefault("LABELS", "")).split(",")) { String[] a = s.trim().split("=", 2); if (a.length == 2 && !a[1].isBlank() && !a[1].equalsIgnoreCase("Song Start")) d.song.cues.add(new Cue(t.ms(Deltarune.num(a[0], 0)) + off, "section", "", a[1].trim(), 0, 0)); }
+            }
             String[] measures = c.getOrDefault("NOTES", c.getOrDefault("NOTES2", "")).split(",");
             Part p = null;
             double[] held = new double[32];
@@ -74,12 +83,14 @@ final class StepMania {
                         if (ch == '0') continue;
                         if (at == -1) at = t.ms(m * 4 + r * 4.0 / rows.size()) + off;
                         if (ch == '1' || ch == 'L') p.notes.add(new Note(at, l, 0, -1));
+                        else if (ch == 'M') p.notes.add(new Note(at, l, 0, -1, Kind.MINE));
                         else if (ch == '2' || ch == '4') held[l] = at;
                         else if (ch == '3' && held[l] != -1) { p.notes.add(new Note(held[l], l, at - held[l], -1)); held[l] = -1; }
                     }
                 }
             }
             if (p == null) continue;
+            if (d.song.cues.stream().allMatch(q -> !q.type().equals("speed") || q.a() == 1)) d.song.cues.removeIf(q -> q.type().equals("speed"));
             Chart ch = new Chart();
             ch.speed = 1.6;
             ch.add(p);

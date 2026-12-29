@@ -46,6 +46,19 @@ public final class Store {
                 s.file = (s.part == null ? "music" : s.part.replaceAll("[^A-Za-z0-9_]", "")) + (i++ == 0 ? "" : i) + "." + ext;
                 Files.write(tmp.resolve(s.file), data);
             }
+            // pictures that cues show; what's too big or can't be found is left out
+            java.util.Map<String, String> named = new java.util.HashMap<>();
+            for (String p : List.copyOf(d.song.pictures)) {
+                byte[] data = b.has(p) ? b.bytes(p) : new byte[0];
+                if (named.size() >= 40 || data.length < 8 || data.length > 6 << 20 || (data[0] & 255) != 0x89 || data[1] != 'P') continue;
+                String f = "picture" + named.size() + ".png";
+                Files.write(tmp.resolve(f), data);
+                named.put(p, f);
+            }
+            d.song.pictures.clear();
+            d.song.pictures.addAll(new java.util.TreeSet<>(named.values()));
+            d.song.cues.removeIf(q -> q.type().equals("picture") && !named.containsKey(q.text()) && !named.containsValue(q.text()));
+            d.song.cues.replaceAll(q -> q.type().equals("picture") && named.containsKey(q.text()) ? new Cue(q.time(), q.type(), q.who(), named.get(q.text()), q.a(), q.b()) : q);
             Files.writeString(tmp.resolve(JSON), d.song.toJson().toString());
             String id = id(tmp);
             // the same song again? keep the one that's there
@@ -65,6 +78,7 @@ public final class Store {
     public static Song load(Path folder) throws IOException {
         Song s = Song.fromJson(Files.readString(folder.resolve(JSON)));
         s.stems.removeIf(x -> !safe(x.file) || !Files.isRegularFile(folder.resolve(x.file)));
+        s.pictures.removeIf(x -> !safe(x) || !x.endsWith(".png") || !Files.isRegularFile(folder.resolve(x)));
         s.id = id(folder);
         return s;
     }

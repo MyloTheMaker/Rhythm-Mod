@@ -13,7 +13,7 @@ public final class Run {
     }
     public static final double[] WINDOWS = {45, 90, 130, 165};
     public static final double LATE = WINDOWS[3];
-    private static final byte WAITING = 0, HIT = 1, MISSED = 2;
+    private static final byte WAITING = 0, HIT = 1, MISSED = 2, PASSED = 3;
 
     public final List<Note> notes;
     public final int lanes;
@@ -24,6 +24,8 @@ public final class Run {
     private int first;
 
     public int score, combo, best, seen;
+    /** how many mines were hit */
+    public int ouch;
     public final int[] counts = new int[5];
     public double health = .5;
     private double worth;
@@ -56,6 +58,8 @@ public final class Run {
     }
 
     public boolean waiting(int i) { return state[i] == WAITING; }
+    /** gone, whether it was hit or rightly left alone */
+    public boolean passed(int i) { return state[i] == PASSED; }
     public boolean missed(int i) { return state[i] == MISSED; }
     public boolean held(int lane) { return holding[lane] >= 0; }
     public boolean holds(int i) { return holding[notes.get(i).lane()] == i; }
@@ -74,13 +78,15 @@ public final class Run {
         if (holding[lane] >= 0 && letGo[lane] >= 0) { letGo[lane] = -1; return -1; } // caught the hold again in time
         for (int i = first; i < notes.size() && notes.get(i).time() <= t + LATE; i++) {
             Note n = notes.get(i);
-            if (state[i] != WAITING || n.lane() != lane || n.time() < t - LATE) continue;
+            if (state[i] != WAITING || n.lane() != lane || n.time() < t - LATE || n.kind().avoid()) continue;
             double off = t - n.time(), a = Math.abs(off);
             offBy += off;
             offCount++;
             hit(i, a <= WINDOWS[0] ? Judge.SICK : a <= WINDOWS[1] ? Judge.GOOD : a <= WINDOWS[2] ? Judge.OK : Judge.BAD);
             return i;
         }
+        // nothing to hit there: a mine, then? You have to be quite close to set one off
+        for (int i = first; i < notes.size() && notes.get(i).time() <= t + 75; i++) if (state[i] == WAITING && notes.get(i).lane() == lane && notes.get(i).kind().avoid() && notes.get(i).time() > t - 75) { hit(i, Judge.BAD); return i; }
         return -1;
     }
 
@@ -89,6 +95,15 @@ public final class Run {
     public void hit(int i, Judge j) {
         if (i < 0 || i >= state.length || state[i] != WAITING) return;
         Note n = notes.get(i);
+        if (n.kind().avoid()) { // ouch
+            state[i] = HIT;
+            last = Judge.MISS;
+            ouch++;
+            combo = 0;
+            health = Math.max(0, health - (n.kind() == Kind.DEATH ? .75 : .2));
+            advance();
+            return;
+        }
         state[i] = HIT;
         last = j;
         counts[j.ordinal()]++;
@@ -97,19 +112,21 @@ public final class Run {
         score += (j.points + Math.min(combo, 100)) * (boosting(n.time()) ? 2 : 1);
         if (!boosting(n.time())) energy = Math.min(1, energy + (j == Judge.SICK ? .0125 : j == Judge.GOOD ? .008 : .002));
         best = Math.max(best, ++combo);
-        health = Math.min(1, health + new double[]{.023, .015, .004, -.01}[j.ordinal()]);
+        health = Math.min(1, health + new double[]{.023, .015, .004, -.01}[j.ordinal()] + (n.kind() == Kind.HEAL ? .2 : 0));
+        if (n.kind() == Kind.GOLD) { score += 500; if (!boosting(n.time())) energy = Math.min(1, energy + .06); }
         if (n.length() > 0) { holding[n.lane()] = i; letGo[n.lane()] = -1; heldTo[n.lane()] = n.time(); }
         advance();
     }
 
     public void miss(int i) {
         if (i < 0 || i >= state.length || state[i] != WAITING) return;
+        if (notes.get(i).kind().avoid()) { state[i] = PASSED; advance(); return; } // well done
         state[i] = MISSED;
         last = Judge.MISS;
         counts[4]++;
         seen++;
         combo = 0;
-        health = Math.max(0, health - .045);
+        health = Math.max(0, health - (notes.get(i).kind() == Kind.MUST ? .25 : .045));
         advance();
     }
 
@@ -120,6 +137,8 @@ public final class Run {
     /** patience = how long after its time a note counts as missed (longer for players whose hits come over the network) */
     public List<Integer> update(double t, double patience) {
         List<Integer> out = List.of();
+        for (int i = first; i < notes.size() && notes.get(i).time() < t - LATE; i++) if (state[i] == WAITING && notes.get(i).kind().avoid()) state[i] = PASSED;
+        advance();
         for (int i = first; i < notes.size() && notes.get(i).time() < t - patience; i++) if (state[i] == WAITING) { if (out.isEmpty()) out = new ArrayList<>(); out.add(i); }
         for (int i : out) miss(i);
         for (int l = 0; l < lanes; l++) {

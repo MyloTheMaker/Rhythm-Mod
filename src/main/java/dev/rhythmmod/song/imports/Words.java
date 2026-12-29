@@ -66,6 +66,7 @@ public final class Words {
         // a line that follows straight on doesn't need the gap before it cleared
         d.song.lyrics.sort(java.util.Comparator.comparingDouble(x -> (double) x[0]));
         for (int i = d.song.lyrics.size() - 2; i >= 0; i--) if (((String) d.song.lyrics.get(i)[1]).isEmpty() && (double) d.song.lyrics.get(i + 1)[0] - (double) d.song.lyrics.get(i)[0] < 400) d.song.lyrics.remove(i);
+        if (Deltarune.num(head.getOrDefault("PREVIEWSTART", "").replace(',', '.'), 0) > 0) d.song.preview = Deltarune.num(head.get("PREVIEWSTART").replace(',', '.'), 0) * 1000;
         while (bpm > 220) bpm /= 2;
         d.song.timing.add(new double[]{gap, Math.max(20, bpm)});
         d.song.title = head.getOrDefault("TITLE", b.name);

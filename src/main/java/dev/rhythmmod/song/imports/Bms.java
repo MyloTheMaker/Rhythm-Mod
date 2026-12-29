@@ -3,6 +3,7 @@ package dev.rhythmmod.song.imports;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Tempo;
@@ -92,6 +93,7 @@ final class Bms {
             char side = o.channel.charAt(0);
             int lane = dtx ? drum(o.channel) : keys.indexOf(plain(o.channel));
             boolean bgm = o.channel.equals("01") || dtx && (o.channel.compareTo("61") >= 0 && o.channel.compareTo("92") <= 0), key = !dtx && "12".indexOf(side) >= 0 || dtx && lane >= 0, ln = !dtx && "56".indexOf(side) >= 0;
+            if (!dtx && (side == 'D' || side == 'E')) { int l = keys.indexOf((side == 'D' ? "1" : "2") + o.channel.charAt(1)); if (l >= 0) p.notes.add(new Note(ms, l, 0, -1, Kind.MINE)); continue; }
             if (key && lane >= 0) {
                 if (!lnobj.isEmpty() && o.value.equals(lnobj) && lastNote.containsKey(lane)) { int at = lastNote.get(lane); Note x = p.notes.get(at); p.notes.set(at, new Note(x.time(), x.lane(), ms - x.time(), -1)); continue; }
                 lastNote.put(lane, p.notes.size());

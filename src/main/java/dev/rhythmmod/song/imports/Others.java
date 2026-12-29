@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Tempo;
@@ -53,6 +54,8 @@ final class Others {
         if (d.song.timing.isEmpty()) {
             d.song.title = head.getOrDefault("Title", b.name);
             d.song.artist = head.getOrDefault("Artist", "");
+            double from = Deltarune.num(head.get("SongPreviewTime"), -1);
+            if (from > 0) d.song.preview = from;
             for (Map<String, String> t : times) d.song.timing.add(new double[]{Deltarune.num(t.get("StartTime"), 0), Deltarune.num(t.get("Bpm"), 120)});
             d.stem(b.find(n, head.get("AudioFile")), null);
         }
@@ -99,6 +102,8 @@ final class Others {
         d.song.title = J.str(o, "_songName", J.str(J.obj(o, "song"), "title", b.name));
         d.song.artist = J.str(o, "_songAuthorName", J.str(J.obj(o, "song"), "author", ""));
         d.song.timing.add(new double[]{0, bpm});
+        double from = J.num(o, "_previewStartTime", J.num(J.obj(o, "audio"), "previewStartTime", -1));
+        if (from > 0) d.song.preview = from * 1000;
         String audio = b.find(n, J.str(o, "_songFilename", J.str(J.obj(o, "audio"), "songFilename", "song.egg")));
         d.stem(audio, null);
         if (audio == null) d.notes.add(d.song.title + " needs its music");
@@ -114,7 +119,8 @@ final class Others {
             if (f == null) continue;
             JsonObject c = J.parse(b.text(f));
             Part p = new Part("main", "Player", "launchpad");
-            for (JsonElement e : J.arr(c, "_notes")) { JsonObject x = J.obj(e); if (J.num(x, "_type", 0) <= 1) p.notes.add(new Note(J.num(x, "_time", 0) * beat, Math.max(0, Math.min(3, (int) J.num(x, "_lineIndex", 0))), 0, -1)); }
+            for (JsonElement e : J.arr(c, "_notes")) { JsonObject x = J.obj(e); int ty = (int) J.num(x, "_type", 0); if (ty <= 1 || ty == 3) p.notes.add(new Note(J.num(x, "_time", 0) * beat, Math.max(0, Math.min(3, (int) J.num(x, "_lineIndex", 0))), 0, -1, ty == 3 ? Kind.MINE : Kind.NORMAL)); }
+            for (JsonElement e : J.arr(c, "bombNotes")) { JsonObject x = J.obj(e); p.notes.add(new Note(J.num(x, "b", 0) * beat, Math.max(0, Math.min(3, (int) J.num(x, "x", 0))), 0, -1, Kind.MINE)); }
             JsonArray data = J.arr(c, "colorNotesData");
             for (JsonElement e : J.arr(c, "colorNotes")) {
                 JsonObject x = J.obj(e), y = data.isEmpty() ? x : J.obj(data.get(Math.max(0, Math.min(data.size() - 1, (int) J.num(x, "i", 0)))));

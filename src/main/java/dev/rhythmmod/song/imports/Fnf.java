@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Cue;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ final class Fnf {
 
     static void read(Bundle b, Set<String> taken, List<Draft> out, List<String> problems) {
         Map<String, Draft> songs = new LinkedHashMap<>();
+        Mods[] mod = {null}; // only for bundles with FNF charts in them
         for (String n : b.charts()) {
             if (!Bundle.ext(n).equals("json") || taken.contains(n)) continue;
             String base = Bundle.stem(Bundle.base(n)).toLowerCase(Locale.ROOT);
@@ -31,12 +34,15 @@ final class Fnf {
                 String t = b.text(n);
                 if (t.length() < 20 || !(t.contains("sectionNotes") || t.contains("\"scrollSpeed\"") || t.contains("strumLines"))) return;
                 JsonObject o = J.parse(t);
-                if (o.has("strumLines")) { if (codename(b, n, o, songs)) taken.add(n); }
-                else if (o.has("scrollSpeed") && o.get("notes") != null && o.get("notes").isJsonObject()) { base(b, n, o, songs); taken.add(n); }
-                else if (t.contains("sectionNotes") && legacy(b, n, o, songs)) taken.add(n);
+                if (mod[0] == null) mod[0] = new Mods(b);
+                Mods mods = mod[0];
+                if (o.has("strumLines")) { if (codename(b, n, o, songs, mods)) taken.add(n); }
+                else if (o.has("scrollSpeed") && o.get("notes") != null && o.get("notes").isJsonObject()) { base(b, n, o, songs, mods); taken.add(n); }
+                else if (t.contains("sectionNotes") && legacy(b, n, o, songs, mods)) taken.add(n);
             });
         }
         weeks(b, songs, problems);
+        for (Map.Entry<String, Draft> e : songs.entrySet()) if (mod[0] != null) scripts(b, e.getKey(), e.getValue(), mod[0], problems);
         for (Draft d : songs.values()) {
             LinkedHashMap<String, Chart> sorted = new LinkedHashMap<>();
             for (String k : DIFFS) if (d.song.charts.containsKey(k)) sorted.put(k, d.song.charts.remove(k));
@@ -115,7 +121,7 @@ final class Fnf {
     private static Part them() { return new Part(THEM, "Opponent", "microphone"); }
 
     /** {"song": {"notes": [{"sectionNotes": [[time, direction, hold]], "mustHitSection": true}]}} */
-    private static boolean legacy(Bundle b, String n, JsonObject o, Map<String, Draft> songs) {
+    private static boolean legacy(Bundle b, String n, JsonObject o, Map<String, Draft> songs, Mods mods) {
         JsonObject s = o.get("song") != null && o.get("song").isJsonObject() ? J.obj(o, "song") : o;
         if (J.arr(s, "notes").isEmpty()) return false;
         String format = J.str(s, "format", J.str(o, "format", ""));
@@ -140,6 +146,11 @@ final class Fnf {
         boolean first = d.song.timing.isEmpty();
         if (first) d.song.timing.add(new double[]{0, bpm});
         int side = -1;
+        List<Cue> cues = new ArrayList<>();
+        String p1 = Mods.name(J.str(s, "player1", "")), p2 = Mods.name(J.str(s, "player2", ""));
+        if (!p1.isBlank()) you.name = p1;
+        if (!p2.isBlank()) them.name = p2;
+        String[] sings = {null, null};
         for (JsonElement e : J.arr(s, "notes")) {
             JsonObject sec = J.obj(e);
             boolean must = J.yes(sec, "mustHitSection");
@@ -152,17 +163,24 @@ final class Fnf {
                 if (!ne.isJsonArray()) continue;
                 JsonArray a = ne.getAsJsonArray();
                 int dir = (int) J.num(a, 1, -1);
-                if (dir < 0) continue; // an event
+                if (dir < 0) { List<String> v = Mods.values(a); if (first && v.size() > 2) mods.event(J.num(a, 0, 0), v.get(2), v.subList(3, v.size()), cues); continue; } // an event
                 String type = a.size() > 3 && a.get(3).isJsonPrimitive() ? a.get(3).getAsString() : "";
-                if (bad(type)) continue;
+                Kind kind = mods.kind(type);
+                if (kind == Kind.NORMAL && J.yes(sec, "altAnim") && !must) kind = Kind.ALT;
                 boolean mine = direct ? dir < keys : must == (dir % (keys * 2) < keys);
-                (mine ? you : them).notes.add(new Note(J.num(a, 0, 0), dir % keys, J.num(a, 2, 0), -1));
+                // somebody else singing on the same track
+                String who = Mods.singer(type);
+                if (who == null && J.yes(sec, "gfSection") && dir % (keys * 2) < keys) who = "Girlfriend";
+                if (first && !kind.avoid() && !java.util.Objects.equals(who, sings[mine ? 0 : 1])) { sings[mine ? 0 : 1] = who; cues.add(new Cue(J.num(a, 0, 0) - 60, "singer", mine ? YOU : THEM, who == null ? "" : who, 0, 0)); }
+                (mine ? you : them).notes.add(new Note(J.num(a, 0, 0), dir % keys, J.num(a, 2, 0), -1, kind));
             }
             double beats = sec.has("sectionBeats") && J.num(sec, "sectionBeats", 4) > 0 ? J.num(sec, "sectionBeats", 4) : J.num(sec, "lengthInSteps", 16) / 4;
             t += beats * 60000 / bpm;
         }
         Chart c = new Chart();
         c.speed = speed(J.num(s, "speed", 1));
+        if (first) mods.psych(J.arr(s, "events"), cues);
+        if (first) Mods.finish(d.song, cues);
         if (!you.notes.isEmpty()) c.add(you);
         if (!them.notes.isEmpty()) c.add(them);
         d.song.charts.put(diff, c);
@@ -171,7 +189,7 @@ final class Fnf {
     }
 
     /** The current base game: notes per difficulty, song details in a second file. */
-    private static void base(Bundle b, String n, JsonObject o, Map<String, Draft> songs) throws Exception {
+    private static void base(Bundle b, String n, JsonObject o, Map<String, Draft> songs, Mods mods) throws Exception {
         String metaName = n.replaceFirst("(?i)-chart", "-metadata");
         JsonObject m = !metaName.equals(n) && b.has(metaName) ? J.parse(b.text(metaName)) : new JsonObject();
         String title = J.str(m, "songName", nice(Bundle.stem(Bundle.base(n)).replaceFirst("(?i)-chart.*", "")));
@@ -180,22 +198,27 @@ final class Fnf {
         d.song.title = variation.isEmpty() || title.toLowerCase(Locale.ROOT).contains(variation.toLowerCase(Locale.ROOT)) ? title : title + " (" + variation + ")";
         d.song.artist = J.str(m, "artist", "");
         for (JsonElement e : J.arr(m, "timeChanges")) d.song.timing.add(new double[]{J.num(J.obj(e), "t", 0), J.num(J.obj(e), "bpm", 120)});
+        List<Cue> cues = new ArrayList<>();
         for (JsonElement e : J.arr(o, "events")) {
             JsonObject ev = J.obj(e);
-            if (!J.str(ev, "e", "").equals("FocusCamera")) continue;
+            if (!J.str(ev, "e", "").equals("FocusCamera")) { mods.base(J.num(ev, "t", 0), J.str(ev, "e", ""), ev.get("v"), 15000 / d.song.bpmAt(J.num(ev, "t", 0)), cues); continue; }
             JsonElement v = ev.get("v");
             double who = v != null && v.isJsonObject() ? J.num(v.getAsJsonObject(), "char", 0) : J.num(v, 0);
             if (who == 0 || who == 1) d.song.focus.add(new double[]{J.num(ev, "t", 0), who});
         }
+        Mods.finish(d.song, cues);
+        JsonObject who = J.obj(J.obj(m, "playData"), "characters");
         JsonElement sp = o.get("scrollSpeed");
         for (Map.Entry<String, JsonElement> e : J.obj(o, "notes").entrySet()) {
             if (!e.getValue().isJsonArray()) continue;
             Part you = you(), them = them();
+            if (!J.str(who, "player", "").isEmpty()) you.name = Mods.name(J.str(who, "player", ""));
+            if (!J.str(who, "opponent", "").isEmpty()) them.name = Mods.name(J.str(who, "opponent", ""));
             for (JsonElement ne : e.getValue().getAsJsonArray()) {
                 JsonObject x = J.obj(ne);
                 int dir = (int) J.num(x, "d", -1);
-                if (dir < 0 || bad(J.str(x, "k", ""))) continue;
-                (dir % 8 < 4 ? you : them).notes.add(new Note(J.num(x, "t", 0), dir % 4, J.num(x, "l", 0), -1));
+                if (dir < 0) continue;
+                (dir % 8 < 4 ? you : them).notes.add(new Note(J.num(x, "t", 0), dir % 4, J.num(x, "l", 0), -1, mods.kind(J.str(x, "k", ""))));
             }
             Chart c = new Chart();
             c.speed = speed(sp != null && sp.isJsonObject() ? J.num(sp.getAsJsonObject(), e.getKey(), J.num(sp.getAsJsonObject(), "default", 1)) : J.num(sp, 1));
@@ -209,7 +232,7 @@ final class Fnf {
     }
 
     /** Codename Engine: songs/name/charts/hard.json, with songs/name/meta.json and songs/name/song/Inst.ogg */
-    private static boolean codename(Bundle b, String n, JsonObject o, Map<String, Draft> songs) throws Exception {
+    private static boolean codename(Bundle b, String n, JsonObject o, Map<String, Draft> songs, Mods mods) throws Exception {
         if (J.arr(o, "strumLines").isEmpty()) return false;
         String dir = Bundle.dir(n), root = dir.replaceFirst("(?i)charts/$", "");
         JsonObject m = J.obj(o, "meta");
@@ -219,12 +242,15 @@ final class Fnf {
         d.song.title = nice(title);
         if (d.song.timing.isEmpty()) {
             d.song.timing.add(new double[]{0, J.num(m, "bpm", 100)});
+            List<Cue> cues = new ArrayList<>();
             for (JsonElement e : J.arr(o, "events")) {
                 JsonObject ev = J.obj(e);
                 JsonArray p = J.arr(ev, "params");
                 if (J.str(ev, "name", "").equals("BPM Change")) d.song.timing.add(new double[]{J.num(ev, "time", 0), J.num(p, 0, 100)});
                 if (J.str(ev, "name", "").equals("Camera Movement") && J.num(p, 0, 9) <= 1) d.song.focus.add(new double[]{J.num(ev, "time", 0), J.num(p, 0, 0) == 0 ? 1 : 0});
+                mods.event(J.num(ev, "time", 0), J.str(ev, "name", ""), Mods.values(p), cues);
             }
+            Mods.finish(d.song, cues);
         }
         Chart c = new Chart();
         c.speed = speed(J.num(o, "scrollSpeed", 1));
@@ -237,8 +263,8 @@ final class Fnf {
                 JsonObject x = J.obj(ne);
                 JsonArray types = J.arr(o, "noteTypes");
                 int ty = (int) J.num(x, "type", 0);
-                if (ty > 0 && ty <= types.size() && types.get(ty - 1).isJsonPrimitive() && bad(types.get(ty - 1).getAsString())) continue;
-                p.notes.add(new Note(J.num(x, "time", 0), (int) J.num(x, "id", 0), J.num(x, "sLen", 0), -1));
+                Kind kind = ty > 0 && ty <= types.size() && types.get(ty - 1).isJsonPrimitive() ? mods.kind(types.get(ty - 1).getAsString()) : Kind.NORMAL;
+                p.notes.add(new Note(J.num(x, "time", 0), (int) J.num(x, "id", 0), J.num(x, "sLen", 0), -1, kind));
             }
         }
         d.song.charts.put(Bundle.stem(Bundle.base(n)).toLowerCase(Locale.ROOT), c);
@@ -279,12 +305,32 @@ final class Fnf {
     }
 
     private static void shift(Draft d, double ms) {
-        for (Chart c : d.song.charts.values()) for (Part p : c.parts.values()) p.notes.replaceAll(x -> new Note(x.time() + ms, x.lane(), x.length(), x.pitch()));
+        for (Chart c : d.song.charts.values()) for (Part p : c.parts.values()) p.notes.replaceAll(x -> x.at(x.time() + ms));
+        d.song.cues.replaceAll(c -> c.at(c.time() + ms));
         d.song.timing.forEach(t -> t[0] += ms);
         d.song.focus.forEach(t -> t[0] += ms);
     }
-    /** Notes you're meant to leave alone. */
-    private static boolean bad(String type) { String t = type.toLowerCase(Locale.ROOT); return t.contains("hurt") || t.contains("mine") || t.contains("death") || t.contains("kill") || t.contains("danger") || t.contains("poison") || t.contains("instakill"); }
+    /** events.json and scripts lying with a song. */
+    private static void scripts(Bundle b, String key, Draft d, Mods mods, List<String> problems) {
+        String home = key.replaceFirst("\\|.*$", ""), dir = home.endsWith("/") || home.isEmpty() ? home : Bundle.dir(home), folder = dir.isEmpty() ? "" : Bundle.plain(Bundle.base(dir.substring(0, dir.length() - 1))), title = Bundle.plain(d.song.title);
+        if (!d.song.charts.isEmpty()) mods.scroll = d.song.charts.values().iterator().next().speed;
+        List<Cue> cues = new ArrayList<>();
+        for (String n : b.names()) {
+            String low = n.toLowerCase(Locale.ROOT), at = Bundle.dir(n);
+            boolean here = !dir.isEmpty() && at.regionMatches(true, 0, dir, 0, dir.length());
+            if (!here && !at.isEmpty()) { String in = Bundle.plain(Bundle.base(at.substring(0, at.length() - 1))); here = in.equals(title) || !folder.isEmpty() && in.equals(folder); if (!here) for (String seg : at.split("/")) here |= low.contains("songs/") && Bundle.plain(seg).equals(folder.isEmpty() ? title : folder); }
+            if (dir.isEmpty() && at.isEmpty()) here = true;
+            if (!here) continue;
+            if (Bundle.base(low).equals("events.json")) Importer.attempt(n, problems, () -> { JsonObject o = J.parse(b.text(n)); JsonObject s = o.get("song") != null && o.get("song").isJsonObject() ? J.obj(o, "song") : o; mods.psych(J.arr(s, "events"), cues); for (JsonElement e : J.arr(s, "notes")) for (JsonElement x : J.arr(J.obj(e), "sectionNotes")) if (x.isJsonArray() && J.num(x.getAsJsonArray(), 1, 0) < 0) { List<String> v = Mods.values(x); if (v.size() > 2) mods.event(J.num(x.getAsJsonArray(), 0, 0), v.get(2), v.subList(3, v.size()), cues); } });
+            else if (low.endsWith(".lua") || low.endsWith(".hx") || low.endsWith(".hxc") || low.endsWith(".hscript")) Importer.attempt(n, problems, () -> mods.song(n, d.song, cues));
+        }
+        // the current base game keeps a song's script in scripts/songs, named after it
+        for (String n : b.names()) if (n.toLowerCase(Locale.ROOT).matches("(.*/)?scripts/songs/[^/]+\\.hxc?") && Bundle.plain(Bundle.stem(Bundle.base(n))).equals(title)) Importer.attempt(n, problems, () -> mods.song(n, d.song, cues));
+        Mods.finish(d.song, cues);
+        Mods.pictures(d.song);
+        long shown = d.song.cues.stream().filter(c -> !c.type().equals("section")).count();
+        if (shown > 0) d.notes.add(d.song.title + ": understood " + shown + " mod events" + (mods.unknown.isEmpty() ? "" : ", but not " + String.join(", ", mods.unknown.stream().limit(4).toList())));
+    }
     private static double speed(double s) { return Math.max(.5, Math.min(4, s <= 0 ? 1 : s)); }
     static String nice(String s) {
         StringBuilder o = new StringBuilder();

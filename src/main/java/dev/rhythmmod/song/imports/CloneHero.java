@@ -1,6 +1,8 @@
 package dev.rhythmmod.song.imports;
 
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Cue;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Tempo;
@@ -15,9 +17,9 @@ import java.util.Set;
 /** Clone Hero, YARG and Guitar Hero style songs: notes.chart or notes.mid, song.ini and an audio file per instrument. */
 final class CloneHero {
     private static final String[] DIFFS = {"easy", "medium", "hard", "expert"};
-    private record Kind(String id, String name, String instrument) {}
-    private static final Kind LEAD = new Kind("guitar", "Lead guitar", "electric_guitar"), RHYTHM = new Kind("rhythm", "Rhythm guitar", "acoustic_guitar"),
-        BASS = new Kind("bass", "Bass", "bass_guitar"), DRUMS = new Kind("drums", "Drums", "drum_kit"), KEYS = new Kind("keys", "Keys", "keytar");
+    private record Line(String id, String name, String instrument) {}
+    private static final Line LEAD = new Line("guitar", "Lead guitar", "electric_guitar"), RHYTHM = new Line("rhythm", "Rhythm guitar", "acoustic_guitar"),
+        BASS = new Line("bass", "Bass", "bass_guitar"), DRUMS = new Line("drums", "Drums", "drum_kit"), KEYS = new Line("keys", "Keys", "keytar");
 
     static void read(Bundle b, Set<String> taken, List<Draft> out, List<String> problems) {
         for (String n : b.charts()) {
@@ -33,7 +35,7 @@ final class CloneHero {
                     String[] a = l.split("=", 2);
                     if (a.length < 2 || a[1].isBlank()) continue;
                     String v = a[1].trim().replaceAll("<[^>]*>", "");
-                    switch (a[0].trim().toLowerCase(Locale.ROOT)) { case "name" -> d.song.title = v; case "artist" -> d.song.artist = v; default -> { } }
+                    switch (a[0].trim().toLowerCase(Locale.ROOT)) { case "name" -> d.song.title = v; case "artist" -> d.song.artist = v; case "preview_start_time" -> { if (Deltarune.num(v, 0) > 0) d.song.preview = Deltarune.num(v, 0); } default -> { } }
                 }
                 for (String a : b.audioIn(Bundle.dir(n))) {
                     String s = Bundle.stem(Bundle.base(a)).toLowerCase(Locale.ROOT).replaceAll("_\\d$", "");
@@ -46,7 +48,7 @@ final class CloneHero {
         }
     }
 
-    private static Part part(Song2 s, String diff, Kind k) { return s.get(diff).parts.computeIfAbsent(k.id, i -> new Part(k.id, k.name, k.instrument)).lanes(5); }
+    private static Part part(Song2 s, String diff, Line k) { return s.get(diff).parts.computeIfAbsent(k.id, i -> new Part(k.id, k.name, k.instrument)).lanes(5); }
     /** difficulties, made as they're needed */
     private record Song2(LinkedHashMap<String, Chart> m) { Chart get(String d) { return m.computeIfAbsent(d, k -> { Chart c = new Chart(); c.speed = 1.8; return c; }); } }
 
@@ -71,15 +73,19 @@ final class CloneHero {
         for (String[] a : secs.getOrDefault("Events", List.of())) {
             String v = a[1].replaceAll("^E\\s+\"?|\"$", "");
             if (v.startsWith("lyric ")) d.song.lyrics.add(new Object[]{t.ms(Deltarune.num(a[0], 0) / res) + off, v.substring(6)});
+            else if (v.startsWith("section ")) d.song.cues.add(new Cue(t.ms(Deltarune.num(a[0], 0) / res) + off, "section", "", v.substring(8).replaceFirst("^prc_", "").replace('_', ' ').trim(), 0, 0));
             else if (v.equals("phrase_end")) d.song.lyrics.add(new Object[]{t.ms(Deltarune.num(a[0], 0) / res) + off, "\n"});
         }
         join(d);
         Song2 s = new Song2(new LinkedHashMap<>());
-        Map<String, Kind> kinds = Map.of("Single", LEAD, "DoubleGuitar", RHYTHM, "DoubleRhythm", RHYTHM, "DoubleBass", BASS, "Drums", DRUMS, "Keyboard", KEYS);
+        Map<String, Line> kinds = Map.of("Single", LEAD, "DoubleGuitar", RHYTHM, "DoubleRhythm", RHYTHM, "DoubleBass", BASS, "Drums", DRUMS, "Keyboard", KEYS);
         for (String diff : DIFFS) for (var k : kinds.entrySet()) {
             List<String[]> rows = secs.get(Character.toUpperCase(diff.charAt(0)) + diff.substring(1) + k.getKey());
             if (rows == null) continue;
             boolean drums = k.getValue() == DRUMS;
+            // star power phrases: their notes are the golden ones
+            List<double[]> stars = new ArrayList<>();
+            for (String[] a : rows) { String[] v = a[1].split("\\s+"); if (v[0].equals("S") && v.length > 2 && v[1].equals("2")) stars.add(new double[]{Deltarune.num(a[0], 0), Deltarune.num(a[0], 0) + Deltarune.num(v[2], 0)}); }
             for (String[] a : rows) {
                 String[] v = a[1].split("\\s+");
                 if (!v[0].equals("N") || v.length < 3) continue;
@@ -87,7 +93,7 @@ final class CloneHero {
                 if (f == 7 && !drums) f = 2; // an open strum
                 if (f > 4) { if (drums && f == 5) f = 4; else continue; }
                 double at = Deltarune.num(a[0], 0) / res, len = Deltarune.num(v[2], 0) / res, ms = t.ms(at) + off;
-                part(s, diff, k.getValue()).notes.add(new Note(ms, f, len > 0 && !drums ? t.ms(at + len) + off - ms : 0, -1));
+                part(s, diff, k.getValue()).notes.add(new Note(ms, f, len > 0 && !drums ? t.ms(at + len) + off - ms : 0, -1, stars.stream().anyMatch(q -> Deltarune.num(a[0], 0) >= q[0] && Deltarune.num(a[0], 0) < q[1]) ? Kind.GOLD : Kind.NORMAL));
             }
         }
         done(s, d);
@@ -97,21 +103,23 @@ final class CloneHero {
     private static boolean midi(Bundle b, String n, Draft d) throws Exception {
         MidiFile f = new MidiFile(b.bytes(n));
         Song2 s = new Song2(new LinkedHashMap<>());
-        Map<String, Kind> kinds = new HashMap<>(Map.of("PART GUITAR", LEAD, "T1 GEMS", LEAD, "PART RHYTHM", RHYTHM, "PART GUITAR COOP", RHYTHM, "PART BASS", BASS, "PART DRUMS", DRUMS, "PART KEYS", KEYS));
+        Map<String, Line> kinds = new HashMap<>(Map.of("PART GUITAR", LEAD, "T1 GEMS", LEAD, "PART RHYTHM", RHYTHM, "PART GUITAR COOP", RHYTHM, "PART BASS", BASS, "PART DRUMS", DRUMS, "PART KEYS", KEYS));
         boolean any = false;
         for (MidiFile.Track tr : f.tracks) {
-            Kind k = kinds.get(tr.name.toUpperCase(Locale.ROOT));
+            Line k = kinds.get(tr.name.toUpperCase(Locale.ROOT));
             if (tr.name.equalsIgnoreCase("PART VOCALS")) {
                 for (Object[] x : tr.texts) if (!((String) x[1]).startsWith("[")) d.song.lyrics.add(new Object[]{f.tempo.ms((double) x[0]), x[1]});
                 for (MidiFile.Key key : tr.all()) if (key.pitch() == 105) d.song.lyrics.add(new Object[]{f.tempo.ms(key.end()), "\n"});
             }
+            if (tr.name.equalsIgnoreCase("EVENTS")) for (Object[] x : tr.texts) { String v = ((String) x[1]).replaceAll("[\\[\\]]", "").trim(); if (v.startsWith("section ") || v.startsWith("prc_")) d.song.cues.add(new Cue(f.tempo.ms((double) x[0]), "section", "", v.replaceFirst("^section ", "").replaceFirst("^prc_", "").replace('_', ' ').trim(), 0, 0)); }
             if (k == null) continue;
             any = true;
+            List<MidiFile.Key> stars = tr.all().stream().filter(q -> q.pitch() == 116).toList();
             for (MidiFile.Key key : tr.all()) for (int i = 0; i < 4; i++) {
                 int fret = key.pitch() - (60 + i * 12);
                 if (fret < 0 || fret > 4) continue;
                 double ms = f.tempo.ms(key.start()), len = key.end() - key.start();
-                part(s, DIFFS[i], k).notes.add(new Note(ms, fret, len > .34 && k != DRUMS ? f.tempo.ms(key.end()) - ms : 0, -1));
+                part(s, DIFFS[i], k).notes.add(new Note(ms, fret, len > .34 && k != DRUMS ? f.tempo.ms(key.end()) - ms : 0, -1, stars.stream().anyMatch(q -> key.start() >= q.start() - .01 && key.start() < q.end()) ? Kind.GOLD : Kind.NORMAL));
             }
         }
         if (!any) return false;

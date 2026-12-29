@@ -11,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Tempo;
@@ -101,7 +102,7 @@ final class Games {
                     String at = m.group(1);
                     int button = at.matches("\\d") ? Integer.parseInt(at) : at.length() > 1 ? at.charAt(1) - '0' : 1;
                     double len = m.group(2).contains("h") && m.group(3) != null ? length(m.group(3), bpm) : 0;
-                    p.notes.add(new Note(ms, ring(button), len, -1));
+                    p.notes.add(new Note(ms, ring(button), len, -1, m.group(2).contains("b") ? Kind.GOLD : Kind.NORMAL));
                 }
                 ms += step;
             }
@@ -143,7 +144,7 @@ final class Games {
             } else {
                 if (!k.matches("TAP|CHR|FLK|MNE|HLD|HXD|SLD|SLC|SXD|SXC") || k.equals("MNE")) continue;
                 double mid = num(a[3], 0) + num(a.length > 4 ? a[4] : "", 4) / 2, len = k.startsWith("H") || k.startsWith("S") ? num(a.length > 5 ? a[5] : "", 0) / res * 4 : 0;
-                p.notes.add(new Note(at, lane4(mid / 4), len > 0 ? t.ms(beat + len) - at : 0, -1));
+                p.notes.add(new Note(at, lane4(mid / 4), len > 0 ? t.ms(beat + len) - at : 0, -1, k.equals("CHR") ? Kind.GOLD : Kind.NORMAL));
             }
         }
         String s = Bundle.stem(Bundle.base(n));

@@ -30,6 +30,12 @@ public final class Song {
     public final List<double[]> focus = new ArrayList<>();
     public final LinkedHashMap<String, Chart> charts = new LinkedHashMap<>();
     public final List<Stem> stems = new ArrayList<>();
+    /** what happens besides the notes */
+    public final List<Cue> cues = new ArrayList<>();
+    /** pictures that cues show: name in the song's folder. Kept on this computer, never sent on */
+    public final List<String> pictures = new ArrayList<>();
+    /** where a preview starts (ms), -1 = work it out */
+    public double preview = -1;
     public final List<SynthTrack> synth = new ArrayList<>();
 
     public double bpmAt(double ms) {
@@ -57,6 +63,23 @@ public final class Song {
         return side;
     }
 
+    /** Where to start when somebody only wants to hear a bit: what the song says, or its busiest quarter of a minute. */
+    public double previewAt() {
+        if (preview >= 0 && preview < length - 3000) return preview;
+        for (Cue c : cues) if (c.type().equals("kiai") && c.a() > 0) return Math.max(0, c.time());
+        List<Double> at = new ArrayList<>();
+        for (Chart c : charts.values()) for (Part p : c.parts.values()) for (Note n : p.notes) at.add(n.time());
+        at.sort(null);
+        double best = Math.max(0, length * .3);
+        int most = -1;
+        for (int i = 0, j = 0; i < at.size(); i++) {
+            while (j < at.size() && at.get(j) < at.get(i) + 15000) j++;
+            if (at.get(i) < length * .15 || at.get(i) > length * .75) continue;
+            if (j - i > most * 1.05) { most = j - i; best = at.get(i); }
+        }
+        return Math.max(0, best - 200);
+    }
+
     public String lyricAt(double ms) {
         String s = "";
         for (Object[] l : lyrics) { if ((double) l[0] > ms) break; s = (String) l[1]; }
@@ -70,6 +93,9 @@ public final class Song {
         if (timing.isEmpty()) timing.add(new double[]{0, 120});
         lyrics.sort(java.util.Comparator.comparingDouble(l -> (double) l[0]));
         focus.sort(java.util.Comparator.comparingDouble(f -> f[0]));
+        cues.removeIf(c -> c == null || !Double.isFinite(c.time()) || !Double.isFinite(c.a()) || !Double.isFinite(c.b()) || c.type() == null || c.who() == null || c.text() == null);
+        cues.sort(java.util.Comparator.comparingDouble(Cue::time));
+        if (cues.size() > 6000) cues.subList(6000, cues.size()).clear();
         double end = 0;
         for (Chart c : charts.values()) {
             c.parts.values().forEach(Part::tidy);
@@ -105,6 +131,9 @@ public final class Song {
         o.add("timing", a);
         if (!lyrics.isEmpty()) { a = new JsonArray(); for (Object[] l : lyrics) a.add(row(round((double) l[0]), l[1])); o.add("lyrics", a); }
         if (!focus.isEmpty()) { a = new JsonArray(); for (double[] f : focus) a.add(row(round(f[0]), f[1])); o.add("focus", a); }
+        if (preview >= 0) o.addProperty("preview", round(preview));
+        if (!cues.isEmpty()) { a = new JsonArray(); for (Cue c : cues) a.add(row(round(c.time()), c.type(), c.who(), c.text(), Math.round(c.a() * 1000) / 1000.0, Math.round(c.b() * 1000) / 1000.0)); o.add("cues", a); }
+        if (!pictures.isEmpty()) { a = new JsonArray(); for (String p : pictures) a.add(p); o.add("pictures", a); }
         a = new JsonArray();
         for (Stem s : stems) { JsonObject j = new JsonObject(); j.addProperty("file", s.file); if (s.part != null) j.addProperty("part", s.part); a.add(j); }
         o.add("audio", a);
@@ -133,7 +162,7 @@ public final class Song {
                 pj.addProperty("instrument", p.instrument);
                 pj.addProperty("lanes", p.lanes);
                 JsonArray n = new JsonArray();
-                for (Note x : p.notes) n.add(x.pitch() >= 0 ? row(round(x.time()), x.lane(), round(x.length()), x.pitch()) : row(round(x.time()), x.lane(), round(x.length())));
+                for (Note x : p.notes) n.add(x.kind() != Kind.NORMAL ? row(round(x.time()), x.lane(), round(x.length()), x.pitch(), x.kind().ordinal()) : x.pitch() >= 0 ? row(round(x.time()), x.lane(), round(x.length()), x.pitch()) : row(round(x.time()), x.lane(), round(x.length())));
                 pj.add("notes", n);
                 ps.add(p.id, pj);
             }
@@ -160,6 +189,9 @@ public final class Song {
         if (o.has("timing")) for (JsonElement e : o.getAsJsonArray("timing")) s.timing.add(new double[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsDouble()});
         if (o.has("lyrics")) for (JsonElement e : o.getAsJsonArray("lyrics")) s.lyrics.add(new Object[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsString()});
         if (o.has("focus")) for (JsonElement e : o.getAsJsonArray("focus")) s.focus.add(new double[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsDouble()});
+        s.preview = num(o, "preview", -1);
+        if (o.has("cues")) for (JsonElement e : o.getAsJsonArray("cues")) { JsonArray x = e.getAsJsonArray(); if (x.size() >= 6) s.cues.add(new Cue(x.get(0).getAsDouble(), x.get(1).getAsString(), x.get(2).getAsString(), x.get(3).getAsString(), x.get(4).getAsDouble(), x.get(5).getAsDouble())); }
+        if (o.has("pictures")) for (JsonElement e : o.getAsJsonArray("pictures")) s.pictures.add(e.getAsString());
         if (o.has("audio")) for (JsonElement e : o.getAsJsonArray("audio")) s.stems.add(new Stem(str(e.getAsJsonObject(), "file", ""), str(e.getAsJsonObject(), "part", null)));
         if (o.has("synth")) for (JsonElement e : o.getAsJsonArray("synth")) {
             JsonObject j = e.getAsJsonObject();
@@ -183,7 +215,7 @@ public final class Song {
                 p.lanes = (int) num(pj, "lanes", 4);
                 for (JsonElement n : pj.getAsJsonArray("notes")) {
                     JsonArray x = n.getAsJsonArray();
-                    p.notes.add(new Note(x.get(0).getAsDouble(), x.get(1).getAsInt(), x.size() > 2 ? x.get(2).getAsDouble() : 0, x.size() > 3 ? x.get(3).getAsInt() : -1));
+                    p.notes.add(new Note(x.get(0).getAsDouble(), x.get(1).getAsInt(), x.size() > 2 ? x.get(2).getAsDouble() : 0, x.size() > 3 ? x.get(3).getAsInt() : -1, x.size() > 4 ? Kind.of(x.get(4).getAsInt()) : Kind.NORMAL));
                 }
                 c.add(p);
             }

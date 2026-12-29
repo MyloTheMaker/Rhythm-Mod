@@ -24,7 +24,74 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); }
+
+    private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
+
+    static void mods() throws Exception {
+        byte[] png = new byte[64];
+        System.arraycopy(new byte[]{(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10}, 0, png, 0, 8);
+        // 120 bpm: a beat is 500 ms, a step 125 ms
+        String chart = "{\"song\":{\"song\":\"Mad\",\"bpm\":120,\"speed\":2,\"player1\":\"bf\",\"player2\":\"tricky-clown\",\"events\":[[1000,[[\"Change Character\",\"dad\",\"tricky-demon\"],[\"Screen Shake\",\"0.5, 0.02\",\"\"]]],[2000,[[\"Hell Burst\",\"\",\"\"],[\"Flash Camera\",\"0.7\",\"0xFFFF0000\"],[\"Zorp Quux\",\"\",\"\"]]],[2500,[[\"Change Scroll Speed\",\"1.5\",\"2\"],[\"Show Picture\",\"scary\",\"1\"]]]],"
+            + "\"notes\":[{\"mustHitSection\":true,\"sectionNotes\":[[0,0,0],[250,1,0,\"Hurt Note\"],[500,2,0,\"Fire Halo\"],[750,3,0,\"Life Up\"],[1000,0,0,\"Bullet_Note\"],[1250,5,0,\"Pico Sing\"],[1500,6,0,\"\"],[1750,1,0,\"Weird\"]]}]}}";
+        Bundle b = of("mad", "data/mad/mad.json", chart, "songs/mad/Inst.ogg", "x", "images/scary.png", png, "images/ui/frame.png", png,
+            "custom_notetypes/Weird.lua", "function onCreate()\n for i=0,getProperty('unspawnNotes.length')-1 do\n if getPropertyFromGroup('unspawnNotes', i, 'noteType') == 'Weird' then\n setPropertyFromGroup('unspawnNotes', i, 'ignoreNote', true); -- leave it\n setPropertyFromGroup('unspawnNotes', i, 'missHealth', '1.5');\n end end end",
+            "custom_events/Hell Burst.lua", "function onEvent(name, value1, value2)\n if name == 'Hell Burst' then cameraShake('game', 0.03, 1.2) end end",
+            "data/mad/script.lua", "local x = 1\nfunction onCreate()\n makeLuaSprite('frame', 'ui/frame', 0, 0)\n setObjectCamera('frame', 'hud')\n makeLuaSprite('sky', 'scary', 0, 0)\nend\nfunction onStepHit()\n if curStep == 64 then\n  cameraFlash('hud', 'FFFFFF', 0.8, true)\n  addLuaSprite('frame', true)\n  addLuaSprite('sky', false)\n end\n if curStep == 80 or curStep == 96 then\n  triggerEvent('Add Camera Zoom', '0.05', '')\n  doTweenAlpha('a', 'camHUD', 0, 1.5, 'linear')\n end\nend\nfunction onBeatHit()\n if curBeat == 40 then setProperty('defaultCamZoom', 1.3) setProperty('songSpeed', 3) end\nend");
+        Draft d = one(b);
+        if (d == null) return;
+        List<Note> me = notes(d, "normal", "player");
+        ok(me.stream().map(n -> n.kind().name()).toList().toString().equals("[NORMAL, MINE, DEATH, HEAL, MUST, DEATH]"), "note types " + me);
+        String c = cues(d.song);
+        for (String want : new String[]{"1000 singer opponent Tricky Demon", "1000 shake 0.5 0.8", "2000 shake 1.2 1.2", "2000 flash FF0000 0.7", "2500 speed 1.5 2.0", "2500 picture images/scary.png 1.0 1.0", "1190 singer opponent Pico", "1440 singer opponent 0.0", "8000 flash FFFFFF 0.8", "8000 picture images/ui/frame.png 0.0 1.0", "10000 zoom 0.2", "12000 zoom 0.2", "10000 hud 0.0 1.5", "20000 zoomto 1.3", "20000 speed 1.5"}) ok(c.contains(want), "mod event: " + want + " in " + c);
+        ok(!c.contains("8000 picture images/scary"), "scenery isn't an overlay");
+        ok(d.notes.toString().contains("Zorp Quux"), "what wasn't understood is said: " + d.notes);
+        ok(d.song.charts.get("normal").parts.get("opponent").name.equals("Tricky Clown"), "names of singers");
+        Path dir = Files.createTempDirectory("mods");
+        Song s = Store.load(Store.save(d, b, dir, null));
+        ok(s.pictures.size() == 2 && s.cues.stream().filter(q -> q.type().equals("picture")).allMatch(q -> q.text().matches("picture\\d\\.png")) && s.cues.size() == d.song.cues.size(), "pictures are kept " + s.pictures);
+        ok(s.charts.get("normal").parts.get("player").notes.get(2).kind() == Kind.DEATH, "note types are kept");
+        Store.delete(dir);
+        d = one(of("vs", "x-chart.json", "{\"scrollSpeed\":{\"default\":1},\"events\":[{\"t\":500,\"e\":\"ZoomCamera\",\"v\":{\"zoom\":1.2,\"duration\":8,\"ease\":\"linear\"}},{\"t\":800,\"e\":\"PlayAnimation\",\"v\":{\"target\":\"bf\",\"anim\":\"hey\",\"force\":true}}],\"notes\":{\"hard\":[{\"t\":0,\"d\":0,\"k\":\"alt\"},{\"t\":400,\"d\":1}]}}", "x-metadata.json", "{\"songName\":\"X\",\"timeChanges\":[{\"t\":0,\"bpm\":120}],\"playData\":{\"characters\":{\"player\":\"pico\"}}}", "Inst.ogg", "x",
+            "scripts/songs/x.hxc", "class X extends Song { function onStepHit(e) { switch (e.step) { case 32: camHUD.flash(0xFFFFFFFF, 0.5); case 48, 64: FlxG.camera.shake(0.02, 0.3); } } }"));
+        if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
+    }
+
+    static void special() {
+        Part p = new Part("main", "P", "piano");
+        p.notes.add(new Note(1000, 0, 0, -1, Kind.MINE)); p.notes.add(new Note(1000, 1, 0, -1)); p.notes.add(new Note(2000, 0, 0, -1, Kind.GOLD)); p.notes.add(new Note(3000, 0, 0, -1, Kind.MINE)); p.notes.add(new Note(3010, 0, 0, -1));
+        p.tidy();
+        ok(p.notes.size() == 4, "a mine under a note goes away " + p.notes);
+        Run r = new Run(p);
+        ok(r.press(1, 1000) >= 0 && r.press(0, 900) < 0 && r.ouch == 0, "mines need a near hit");
+        r.update(1500);
+        ok(r.counts[4] == 0 && r.combo == 1 && r.seen == 1, "leaving a mine alone is right");
+        int was = r.score;
+        r.press(0, 2000);
+        ok(r.score - was == 350 + 1 + 500, "gold pays " + (r.score - was));
+        r = new Run(p);
+        double h = r.health;
+        r.press(0, 1010);
+        ok(r.ouch == 1 && r.health < h && r.combo == 0, "a mine hurts");
+        d = one(of("sm", "a.sm", "#TITLE:Mine;#MUSIC:a.ogg;#OFFSET:0;#BPMS:0=120;#SAMPLESTART:12.5;#NOTES:\ndance-single:\n:\nHard:\n5:\n0:\n1M00\n0100\n0010\n0001\n;", "a.ogg", "x"));
+        if (d != null) { ok(notes(d, "hard", "main").stream().filter(n -> n.kind() == Kind.MINE).count() == 1, "stepmania mines"); ok(d.song.previewAt() < d.song.length, "a preview past the end is ignored"); same(d.song.preview, 12500, "stepmania preview"); }
+        d = one(of("ch", "notes.chart", "[Song]\n{\n  Resolution = 192\n}\n[SyncTrack]\n{\n  0 = B 120000\n}\n[Events]\n{\n  768 = E \"section Big_Solo\"\n}\n[ExpertSingle]\n{\n  0 = N 0 0\n  192 = S 2 200\n  192 = N 1 0\n  384 = N 2 0\n  768 = N 3 0\n}\n", "song.ogg", "x"));
+        if (d != null) { ok(notes(d, "expert", "guitar").stream().map(n -> n.kind().name()).toList().toString().equals("[NORMAL, GOLD, GOLD, NORMAL]"), "star power " + notes(d, "expert", "guitar")); ok(cues(d.song).contains("2000 section Big Solo"), "sections " + cues(d.song)); }
+        // twists
+        Song s = new Song();
+        s.title = "T"; s.timing.add(new double[]{0, 120});
+        Part q = new Part("player", "P", "piano");
+        for (int i = 0; i < 200; i++) q.notes.add(new Note(i * 500, i % 4, i % 10 == 0 ? 400 : 0, -1));
+        Chart c = new Chart(); c.add(q); s.charts.put("hard", c); s.tidy();
+        java.util.function.Function<String, List<Note>> t = k -> Twists.apply(s, java.util.Set.of(k), true).charts.get("hard").parts.get("player").notes;
+        ok(t.apply("mirror").get(1).lane() == 2 && s.charts.get("hard").parts.get("player").notes.get(1).lane() == 1, "mirror, and the song itself stays as it was");
+        ok(t.apply("mines").stream().anyMatch(n -> n.kind() == Kind.MINE) && t.apply("mines").equals(t.apply("mines")), "the same mines every time");
+        ok(t.apply("special").stream().filter(n -> n.kind() != Kind.NORMAL).count() > 15, "special notes");
+        Note last = t.apply("backwards").get(0);
+        same(last.time(), s.length - 199 * 500, "backwards");
+        ok(Twists.apply(s, java.util.Set.of("party"), false).cues.size() > 5 && Twists.apply(s, java.util.Set.of("mirror"), false) == s, "a show for everybody, other notes only alone");
+    }
+    private static Draft d;
 
     static void overdrive() {
         Part p = new Part("main", "P", "piano");

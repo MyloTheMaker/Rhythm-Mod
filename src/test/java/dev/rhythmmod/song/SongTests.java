@@ -42,7 +42,7 @@ public final class SongTests {
         if (d != null) {
             ok(d.song.title.equals("Test Song"), "title " + d.song.title);
             ok(d.song.charts.keySet().toString().equals("[normal, hard]"), "difficulties " + d.song.charts.keySet());
-            ok(notes(d, "hard", "opponent").size() == 2 && notes(d, "hard", "player").size() == 2, "sides " + d.song.toJson());
+            ok(notes(d, "hard", "opponent").size() == 2 && notes(d, "hard", "player").size() == 3 && notes(d, "hard", "player").get(2).kind() == Kind.MINE, "sides " + d.song.toJson());
             same(notes(d, "hard", "player").get(0).time(), 400, "their section, my note");
             ok(notes(d, "hard", "opponent").get(1).lane() == 2, "my section, their note");
             same(d.song.timing.get(1)[0], 1600, "tempo change"); ok(d.song.timing.get(1)[1] == 100, "new tempo");
@@ -111,7 +111,7 @@ public final class SongTests {
         if (d != null) {
             List<Note> n = notes(d, "hard", "main");
             same(n.get(0).time(), 500, "sm offset"); same(n.get(2).time(), 1500, "sm row"); same(n.get(2).length(), 1000, "sm hold");
-            same(n.get(3).time(), 500 + 2000 + 750 + 1000, "sm tempo change and stop"); ok(n.size() == 4, "sm mines left out");
+            ok(n.get(3).kind() == Kind.MINE, "sm mines"); same(n.get(4).time(), 500 + 2000 + 750 + 1000, "sm tempo change and stop"); ok(n.size() == 5, "sm count");
         }
         b = new Bundle("qua");
         b.add("q.qua", "AudioFile: a.mp3\nMode: Keys7\nTitle: 'Q: one'\nArtist: C\nDifficultyName: Hard\nTimingPoints:\n- StartTime: 0\n  Bpm: 170\nHitObjects:\n- StartTime: 100\n  Lane: 7\n  KeySounds: []\n- StartTime: 500\n  Lane: 1\n  EndTime: 900\n"); b.add("a.mp3", "x");
@@ -125,7 +125,7 @@ public final class SongTests {
         b.add("Info.dat", "{\"_songName\":\"Saber\",\"_songAuthorName\":\"D\",\"_beatsPerMinute\":120,\"_songFilename\":\"song.egg\",\"_difficultyBeatmapSets\":[{\"_beatmapCharacteristicName\":\"Standard\",\"_difficultyBeatmaps\":[{\"_difficulty\":\"Easy\",\"_beatmapFilename\":\"E.dat\"},{\"_difficulty\":\"ExpertPlus\",\"_beatmapFilename\":\"X.dat\"}]}]}");
         b.add("E.dat", "{\"_notes\":[{\"_time\":4,\"_lineIndex\":2,\"_type\":1},{\"_time\":5,\"_lineIndex\":2,\"_type\":3}]}"); b.add("X.dat", "{\"version\":\"3.3.0\",\"colorNotes\":[{\"b\":2,\"x\":1},{\"b\":3,\"x\":3}]}"); b.add("song.egg", "x");
         d = one(b);
-        if (d != null) { same(notes(d, "easy", "main").get(0).time(), 2000, "beat saber"); ok(notes(d, "easy", "main").size() == 1 && notes(d, "expert+", "main").size() == 2, "beat saber v3"); }
+        if (d != null) { same(notes(d, "easy", "main").get(0).time(), 2000, "beat saber"); ok(notes(d, "easy", "main").size() == 2 && notes(d, "easy", "main").get(1).kind() == Kind.MINE && notes(d, "expert+", "main").size() == 2, "beat saber v3"); }
     }
 
     static void hero() {
