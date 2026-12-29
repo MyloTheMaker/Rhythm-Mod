@@ -133,7 +133,7 @@ public final class Library {
                 d.stem(use, null);
                 String lrc = Bundle.stem(a) + ".lrc";
                 if (b.has(lrc)) dev.rhythmmod.song.imports.Words.lrc(d.song, b.text(lrc));
-                if (r.looseAudio.size() > 1) { d.song.pack = b.name; d.song.order = n; }
+                if (r.looseAudio.size() > 1 && !b.name.equals("import")) { d.song.pack = b.name; d.song.order = n; }
                 if (!d.song.tidy()) { news("Couldn't find a beat in " + Bundle.base(a)); continue; }
                 Path f = Store.save(d, b, songs(), Pcm::convert);
                 load(f, false);

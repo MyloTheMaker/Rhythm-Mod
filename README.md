@@ -1,8 +1,8 @@
 # Rhythm Mod
 
-A rhythm game inside Minecraft 1.21.1 (Fabric): 24 instruments with their own moves, a stage camera, solo songs, battles and bands, and songs imported from almost anywhere.
+A rhythm game inside Minecraft 1.21.1 (Fabric): 50 instruments with their own moves, a stage camera, solo songs, battles and bands, and songs imported from almost anywhere.
 
-Needs Fabric API. To play together, put it on the server and on every client. On a server without it you can still play alone. Works next to ChaosSuper, HeroVR and DeltaItems, and needs none of them.
+Needs Fabric API. To play together, put it on the server and on every client. On a server without it you can still play alone. Made to sit next to ChaosSuper, HeroVR and DeltaItems, and needs none of them.
 
 ## Playing
 
@@ -14,11 +14,28 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 - Others join from the message in chat, the **Join** button or `/rhythm join <number>`. `/rhythm watch <number>` is for the audience, who hear the song too. Players who don't have the song get it from the host.
 - With a Rhythm Stage, the band stands behind the block and faces the way it faces.
 
+- **Weeks:** songs from an FNF week or a pack are grouped in the list. **Play from here on** plays the rest of the week in a row with one total score.
+
 If hits feel off, play a song and look at the results: the mod measures how early or late you were and can set the delay for you (Bluetooth headphones need this).
+
+## Your own poses
+
+Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
+
+## Finding songs in the game
+
+Song menu > **Find songs** searches and downloads without leaving the game:
+
+- **FNF** and **Deltarune** mods from GameBanana (Deltarune mods only work if they have rhythm charts inside)
+- **Clone Hero** charts from Chorus Encore
+- **Beat Saber** maps from BeatSaver
+- **MIDI** files from BitMidi
+
+**More sites** has links to osu!, Note Block World, StepMania Online, Etterna, Quaver, BMS Search and others. Most of those need an account, so they open in your web browser; drop what you download onto the song menu. The mod only contacts a site when you open its tab.
 
 ## Importing songs
 
-Drop files, folders or zips onto the song menu, or put them into `config/rhythmmod/import` and open the menu.
+Drop files, folders or archives onto the song menu, or put them into `config/rhythmmod/import` and open the menu. Archives can be `.zip`, `.7z`, `.rar` or `.tar` (also `.gz`, `.bz2`, `.xz`), with more archives inside. A whole FNF mod with all its weeks is fine as one file.
 
 | From | Files |
 |---|---|
@@ -27,10 +44,14 @@ Drop files, folders or zips onto the song menu, or put them into `config/rhythmm
 | MIDI | `.mid`, `.midi`, `.kar`: every channel becomes a part of the band |
 | Minecraft | Note Block Studio `.nbs` |
 | osu! | `.osz`, `.osu`, all modes |
-| Others | StepMania/Etterna `.sm` `.ssc`, Clone Hero/YARG `notes.chart` `notes.mid`, Quaver `.qp` `.qua`, Malody `.mcz` `.mc`, Beat Saber zips |
+| BMS family | `.bms` `.bme` `.bml` `.pms` `.bmson`, DTXMania `.dtx` `.gda`, with their sound clips mixed together |
+| Arcade | Taiko `.tja`, Dance With Intensity `.dwi`, Pump It Up `.ucs`, K-Shoot Mania `.ksh`, Arcaea `.aff`, Chunithm `.sus`, A Dance of Fire and Ice `.adofai`, Phigros and Re:PhiEdit `.json`, Trombone Champ `.tmb`, Sound Space `.txt` |
+| Written music | MusicXML `.musicxml` `.mxl`, ABC `.abc`, LMMS `.mmp` `.mmpz`, BeepBox `.json` |
+| Karaoke | UltraStar `.txt`, and `.lrc` lyrics beside an audio file |
+| Others | StepMania/Etterna `.sm` `.ssc`, Clone Hero/YARG `notes.chart` `notes.mid` `.sng`, Quaver `.qp` `.qua`, Malody `.mcz` `.mc`, Beat Saber zips |
 | Just audio | `.mp3` `.ogg` `.wav` `.flac` `.opus`: the mod finds the beat and writes lead, drums and bass in four difficulties. Anything else (`.m4a`, videos...) needs [ffmpeg](https://ffmpeg.org) installed or placed in `config/rhythmmod` |
 
-Charts need their music beside them. Right-click a song twice to remove it.
+Charts need their music beside them. Right-click a song (or a whole pack) twice to remove it. FNF scripts, cutscenes and custom mechanics are not played, only the charts and music.
 
 ## LED hat
 
@@ -46,4 +67,4 @@ Put a Blockbench (Bedrock) animation file at `config/rhythmmod/animations/<instr
 - `./gradlew songTests` checks the importers, chart maker, synth and scoring.
 - Actions > client-check plays the mod in the real game and takes pictures: `solo` next to ChaosSuper and HeroVR, `duo` with two players.
 
-Uses JLayer (LGPL), jFLAC (Apache/BSD) and Concentus (BSD), packed inside unchanged. The hat's Bluetooth protocol comes from BryanGEP/casco-led (MIT) and Liberated Bread (Apache 2.0).
+Uses JLayer (LGPL), jFLAC (Apache/BSD) and Concentus (BSD), junrar (UnRar licence, for opening rar files only) and XZ for Java (0BSD), packed inside unchanged. The hat's Bluetooth protocol comes from BryanGEP/casco-led (MIT) and Liberated Bread (Apache 2.0).
