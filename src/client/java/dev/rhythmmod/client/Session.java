@@ -222,11 +222,11 @@ public final class Session {
         if (e == null || !e.song().charts.containsKey(t.getString("diff"))) { send(Msg.of("loaded")); return; }
         mode = t.getString("mode");
         solo = mode.equals("solo");
-        diff = t.getString("diff");
+        Session.diff = t.getString("diff");
         cue = 0;
         java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
         song = Twists.apply(e.song(), twists, solo);
-        chart = song.charts.get(diff);
+        chart = song.charts.get(Session.diff);
         local = false;
         turns = t.getBoolean("turns") && !chart.parts.containsKey("opponent");
         rate = Math.max(.5, Math.min(2, t.getDouble("rate")));

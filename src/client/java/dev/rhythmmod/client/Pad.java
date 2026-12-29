@@ -29,7 +29,7 @@ final class Pad {
     private static final String[] NAMES = {"A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Home", "L3", "R3", "D-pad up", "D-pad right", "D-pad down", "D-pad left", "LT", "RT", "Stick left", "Stick right", "Stick up", "Stick down", "R-stick left", "R-stick right", "R-stick up", "R-stick down"};
     private static final String[] SHORT = {"A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Home", "L3", "R3", "Up", "Right", "Down", "Left", "LT", "RT", "SL", "SR", "SU", "SD", "RL", "RR", "RU", "RD"};
     /** buttons of controllers nobody knows the layout of: 100 + number, and their other axes */
-    private static final int RAW = 100, AXIS = 200;
+    static final int RAW = 100, AXIS = 200;
 
     /** screens with things to pick that aren't buttons */
     interface Spots { List<int[]> spots(); }
