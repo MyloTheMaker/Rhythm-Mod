@@ -236,7 +236,7 @@ public class PlayScreen extends Screen {
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;
     }
-    private void quit() { boolean test = Session.testing(), story = Week.story; Week.stop(); Session.leave(); minecraft.setScreen(test ? EditorScreen.back : story ? new WeekScreen(null) : null); }
+    private void quit() { boolean test = Session.testing(), story = Week.story; Week.stop(); Session.leave(); minecraft.setScreen(test ? EditorScreen.back : story ? new WeekScreen(null) : Stagehand.back()); }
     @Override public void onClose() { if (Session.song != null && Pad.justNow()) return; minecraft.setScreen(null); }
 
     private void gamepad() {

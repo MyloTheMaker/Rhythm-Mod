@@ -17,7 +17,7 @@ public class HomeScreen extends Screen implements Pad.Spots {
     private final double[] grown = new double[8];
     private double mouseX = -1, mouseY = -1;
 
-    HomeScreen(BlockPos stage) { super(Component.literal("Rhythm Mod")); this.stage = stage; Library.check(); }
+    HomeScreen(BlockPos stage) { super(Component.literal("Encore Edition")); this.stage = stage; Library.check(); }
 
     @Override protected void init() {
         ways.clear();
@@ -47,6 +47,7 @@ public class HomeScreen extends Screen implements Pad.Spots {
             default -> { return super.keyPressed(key, scan, mods); }
         }
     }
+    @Override public void onClose() { if (Stagehand.here) Stagehand.leave(); else super.onClose(); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onFilesDrop(List<java.nio.file.Path> files) { Library.add(files); minecraft.setScreen(new SongScreen(stage, false)); }
 
@@ -64,7 +65,7 @@ public class HomeScreen extends Screen implements Pad.Spots {
             double x = width * (.6 + .38 * ((i * .618) % 1)), f = ((t * (.045 + i % 5 * .012) + i * .37) % 1), y = height * (1.08 - 1.16 * f), r = 8 + i % 4 * 5;
             pen.sign(x, y, r, i % 4, (int) (46 * Math.sin(f * Math.PI)) << 24 | Highway.color(i % 4, 4));
         }
-        Overdrive.big(g, "RHYTHM MOD", 16 + font.width("RHYTHM MOD") * 1.45, top() - 24, 2.9 + .05 * beat, 0xFFFFFFFF, 0x4A1A4A);
+        Overdrive.big(g, "ENCORE EDITION", 16 + font.width("ENCORE EDITION") * 1.2, top() - 24, 2.4 + .05 * beat, 0xFFFFFFFF, 0x4A1A4A);
         for (int i = 0; i < ways.size(); i++) {
             Way q = ways.get(i);
             grown[i] += ((i == on ? 1 : 0) - grown[i]) * .22;

@@ -46,7 +46,7 @@ public class ResultsScreen extends Screen {
         Session.playSolo(e, d, part, inst, rate, false, null);
     }
     @Override public void removed() { if (view != null) { minecraft.options.setCameraType(view); minecraft.options.hideGui = hidden; } if (!again) { Session.stop(); Week.stop(); } }
-    @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : story ? new WeekScreen(null) : null); }
+    @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : story ? new WeekScreen(null) : Stagehand.back()); }
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float p) {

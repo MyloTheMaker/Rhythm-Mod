@@ -31,7 +31,10 @@ public final class Poses {
     public static boolean apply(PlayerModel<?> m, LivingEntity e) {
         Performers.P p = Performers.of(e.getUUID());
         if (p == null) return false;
-        Anim.Pose o = Performers.pose(p, Session.beatOf(e.getUUID()));
+        apply(m, Performers.pose(p, Session.beatOf(e.getUUID())));
+        return true;
+    }
+    static void apply(PlayerModel<?> m, Anim.Pose o) {
         Matrix4f root = root(o), body = turn(new Matrix4f(root).translate(0, 12, 0), o.get("body")).translate(0, -12, 0);
         set(m.body, body);
         limb(m.head, body, 0, 0, o.get("head"));
@@ -45,7 +48,6 @@ public final class Poses {
         m.leftSleeve.copyFrom(m.leftArm);
         m.rightPants.copyFrom(m.rightLeg);
         m.leftPants.copyFrom(m.leftLeg);
-        return true;
     }
     private static void limb(ModelPart p, Matrix4f parent, float x, float y, float[] v) { set(p, turn(new Matrix4f(parent).translate(x - v[3], y - v[4], v[5]), v)); }
     private Poses() {}

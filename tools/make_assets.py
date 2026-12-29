@@ -623,7 +623,7 @@ def write():
     for b in ['stage', 'speaker'] + [f'dance_floor_{c}' for c in ('magenta', 'cyan', 'lime', 'orange')]:
         put(A, f'models/item/{b}.json', {'parent': f'rhythmmod:block/{b}'})
         put(D, f'loot_table/blocks/{b}.json', {'type': 'minecraft:block', 'pools': [{'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'rhythmmod:{b}'}], 'conditions': [{'condition': 'minecraft:survives_explosion'}]}]})
-    lang.update({'itemGroup.rhythmmod': 'Rhythm Mod', 'key.categories.rhythmmod': 'Rhythm Mod', 'key.rhythmmod.menu': 'Open song menu'})
+    lang.update({'itemGroup.rhythmmod': 'Encore Edition', 'key.categories.rhythmmod': 'Encore Edition', 'key.rhythmmod.menu': 'Open song menu'})
     put(A, 'lang/en_us.json', lang)
     put(ROOT, 'data/minecraft/tags/block/mineable/pickaxe.json', {'values': ['rhythmmod:stage'] + [f'rhythmmod:dance_floor_{c}' for c in ('magenta', 'cyan', 'lime', 'orange')]})
     put(ROOT, 'data/minecraft/tags/block/mineable/axe.json', {'values': ['rhythmmod:speaker']})

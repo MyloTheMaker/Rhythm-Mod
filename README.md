@@ -1,4 +1,6 @@
-# Rhythm Mod
+# Encore Edition
+
+*A rhythm mod for Minecraft*
 
 A rhythm game inside Minecraft 1.21.1 (Fabric): 50 instruments with their own moves, a stage camera, solo songs, battles and bands, and songs imported from almost anywhere, with the special notes and effects of the mods they come from.
 
@@ -16,6 +18,7 @@ New to rhythm games? Press **Help** in the menu and play the tutorial. It shows 
 - Others join from the message in chat, the **Join** button or `/rhythm join <number>`. `/rhythm watch <number>` is for the audience, who hear the song too. Players who don't have the song get it from the host.
 - With a Rhythm Stage, the band stands behind the block and faces the way it faces.
 
+- **Main menu:** you and the band, playing the theme song. Every button has somebody of its own. Weeks and Freeplay work right from there: they open a small world with a stage. Other mods' buttons are still in the normal menu, one click away (**Normal menu**), and **Settings > Main menu** turns ours off.
 - **Weeks:** a few songs in a row without stopping, with one score for all of them. Everybody plays the instrument the song asks for, and your best is kept for each difficulty. Three weeks come with the mod, and the weeks of FNF mods you import show up by themselves.
   - **Week 1: Soundcheck** (Warm Up, Backstage, Spotlight) introduces the special notes one at a time, then puts on a show.
   - **Week 2: System Failure** (Loose Wires, Channel Surfing, Glitch in the System) has mines, a song that keeps switching to another kind of rhythm game, and a finale with everything at once.
@@ -182,3 +185,6 @@ Put a Blockbench (Bedrock) animation file at `config/rhythmmod/animations/<instr
 - Actions > client-check plays the mod in the real game and takes pictures: `solo` next to ChaosSuper and HeroVR, `duo` with two players.
 
 Uses JLayer (LGPL), jFLAC (Apache/BSD) and Concentus (BSD), junrar (UnRar licence, for opening rar files only) and XZ for Java (0BSD), packed inside unchanged. The hat's Bluetooth protocol comes from BryanGEP/casco-led (MIT) and Liberated Bread (Apache 2.0).
+
+---
+NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.

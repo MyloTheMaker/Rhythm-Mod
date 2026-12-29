@@ -10,7 +10,7 @@ curl -sSLo installer.jar https://maven.fabricmc.net/net/fabricmc/fabric-installe
 java -jar installer.jar server -mcversion 1.21.1 -loader 0.16.14 -downloadMinecraft >/dev/null
 curl -sSLo mods/fabric-api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.4%2B1.21.1/fabric-api-0.116.4%2B1.21.1.jar"
 cp mods/fabric-api.jar ../run/mods/
-cp $(ls ../build/libs/rhythmmod-*.jar | grep -v sources) mods/
+cp $(ls ../build/libs/encore-edition-*.jar | grep -v sources) mods/
 echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nspawn-protection=0\n' > server.properties
 { sleep 40; echo "forceload add -32 -32 32 32"; sleep 3; for c in "gamerule doDaylightCycle false" "gamerule doMobSpawning false" "gamerule doWeatherCycle false" "gamerule spawnRadius 0" "time set 13200" "setworldspawn 0 -60 0 0" "kill @e[type=!player]" \
   "fill -9 -61 -7 9 -61 5 polished_blackstone" "fill -7 -61 -4 7 -61 3 rhythmmod:dance_floor_magenta" "fill -5 -61 -3 5 -61 2 rhythmmod:dance_floor_cyan" "fill -9 -60 -7 9 -54 -7 black_concrete" "fill -8 -60 -6 -7 -57 -6 rhythmmod:speaker[facing=south]" "fill 7 -60 -6 8 -57 -6 rhythmmod:speaker[facing=south]" "save-all flush"; do echo "$c"; sleep 1; done; sleep 4; echo stop; } | timeout 200 java -Xmx2G -jar fabric-server-launch.jar nogui > ../world.log 2>&1

@@ -89,7 +89,7 @@ public class WeekScreen extends Screen implements Pad.Spots {
         }
         return super.keyPressed(key, scan, mods);
     }
-    @Override public void onClose() { Preview.stop(); minecraft.setScreen(from == null ? new HomeScreen(null) : from); }
+    @Override public void onClose() { Preview.stop(); if (from == null && Stagehand.here) { Stagehand.leave(); return; } minecraft.setScreen(from == null ? new HomeScreen(null) : from); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onFilesDrop(List<java.nio.file.Path> files) { Library.add(files); }
 

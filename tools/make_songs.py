@@ -364,6 +364,33 @@ def daybreak():
     s.cue(e, 'kiai', '', 0); s.cue(e, 'pose', 'hey', who='player'); s.cue(e, 'pose', 'hey', who='opponent'); s.cue(e, 'text', 'Good morning', 2.8)
     ending(s, e, ((you, 74), (them, 69), (bs, 38)), dr); return week(s, W3, 3)
 
+def encore():
+    """the theme of the main menu: everybody in the band has a part"""
+    s = Song('Encore', 132, MAJ, 0)
+    you, vio, sax, bs, keys, tb, pad8, dr, pd = (s.track(*a) for a in (('Player', 'electric_guitar', 29), ('Violin', 'violin', 48), ('Saxophone', 'saxophone', 65), ('Bass', 'bass_guitar', 33), ('Keytar', 'keytar', 81), ('Trombone', 'trombone', 57), ('Launchpad', 'launchpad', 80), ('Drums', 'drum_kit', 0, True), ('Backing', 'synth_stack', 89)))
+    A, B, C = ['C', 'G', 'Am', 'F'], ['F', 'G', 'Em', 'Am'], ['Dm', 'F', 'C', 'G']
+    hook = melody(s, 1900, A, ['walk', 'sync', 'walk', 'hold'], 64, 81, 72); second = melody(s, 1901, B, ['sync', 'walk', 'run', 'hold'], 67, 84, 76); third = melody(s, 1902, C, ['calm', 'walk', 'calm', 'walk'], 64, 81, 69)
+    def riff(t, at, ch, lo, hi, seed, rh, vel): play(s, t, at, melody(s, seed, ch, rh, lo, hi, (lo + hi) // 2), 0, vel)
+    def stabs(t, at, ch, base, beats, vel):
+        for i, c in enumerate(ch):
+            r, q = chord(c)
+            for b, l in beats: s.add(t, at + i * 4 + b, l, base + (r + q[1] - base) % 12, vel)
+    s.cue(0, 'section', 'Curtain'); pads(s, pd, 0, A, 60); bass(s, bs, 0, A, 'root'); drums(s, dr, 0, 4, 'hat'); stabs(vio, 0, A, 67, ((0, 3.6),), .5); stabs(pad8, 0, A, 76, ((0, .5), (1.5, .5), (3, .5)), .35)
+    at = 16
+    for n, (ch, tune, up) in enumerate(((A, hook, 0), (A, hook, 0), (B, second, 0), (C, third, 0), (A, hook, 0), (B, second, 0), (C, third, 0), (A, hook, 0))):
+        if n == 1: s.cue(at, 'section', 'Everybody')
+        if n == 4: s.cue(at, 'section', 'One more'); s.cue(at, 'kiai', '', 1)
+        play(s, you, at, tune, up, .8); drums(s, dr, at, 4, 'four' if n in (1, 4, 5, 7) else 'rock'); bass(s, bs, at, ch, 'eight' if n else 'root'); pads(s, pd, at, ch, 60, ((0, 1.8), (2, 1.8)), .3)
+        stabs(keys, at, ch, 64, ((0.5, .5), (1.5, .5), (2.5, .5), (3.5, .5)), .32)
+        if n % 2: riff(sax, at, ch, 60, 74, 1910 + n, ['calm', 'hold', 'walk', 'hold'], .42)
+        else: stabs(sax, at, ch, 60, ((0, 1.5), (2, 1)), .35)
+        if n != 0: stabs(tb, at, ch, 52, ((0, .75), (1.5, .5), (2.5, 1)), .5)
+        stabs(vio, at, ch, 72, ((0, 1.9), (2, 1.9)), .32 if n < 4 else .42)
+        if n > 1: riff(pad8, at, ch, 76, 91, 1930 + n, ['walk', 'calm', 'walk', 'calm'], .3)
+        at += 16
+    s.cue(at, 'kiai', '', 0); s.d['special'].append([80, at, 7, 'GOLD'])
+    ending(s, at, ((you, 72), (vio, 76), (sax, 67), (bs, 36), (tb, 55)), dr); return s.d
+
 def identity_crisis():
     """the hidden one: every game style there is, first four bars each, then two, then one"""
     s = Song('Identity Crisis', 150, MIN, 9)
@@ -391,4 +418,4 @@ def identity_crisis():
     for i, k in enumerate((1, 8, 3, 9, 4, 12, 5, 10)): turn(k, 1, [(A + B)[i]], [('walk', 'sync')[i % 2]], 'eight', 'four', 1560 + i, 1)
     s.cue(at - .6, 'style', ''); s.cue(at, 'overlay', 'fire', 0, 0); s.cue(at, 'flash', 'FFFFFF', .6); s.cue(at, 'kiai', '', 0); s.cue(at + .5, 'text', 'Oh. This one.', 2.4); s.cue(at, 'pose', 'hey', who='player')
     ending(s, at, ((you, 69), (bs, 33)), dr); return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), identity_crisis()], sys.stdout)
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis()], sys.stdout)

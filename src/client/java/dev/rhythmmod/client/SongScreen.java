@@ -108,7 +108,7 @@ public class SongScreen extends Screen implements Pad.Spots {
         Session.send(m);
     }
     private void use() { if (entry() != null) Session.send(about(Msg.of("set"))); minecraft.setScreen(new LobbyScreen()); }
-    @Override public void onClose() { minecraft.setScreen(forGroup && Session.lobby != null ? new LobbyScreen() : forGroup ? null : new HomeScreen(stage)); }
+    @Override public void onClose() { if (!forGroup && Stagehand.here && !(Session.lobby != null && !Session.lobby.getString("mode").equals("solo"))) { Preview.stop(); Stagehand.leave(); return; } minecraft.setScreen(forGroup && Session.lobby != null ? new LobbyScreen() : forGroup ? null : new HomeScreen(stage)); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onFilesDrop(List<Path> files) { Library.add(files); }
 
@@ -168,7 +168,7 @@ public class SongScreen extends Screen implements Pad.Spots {
             String len = String.format("%d:%02d", (int) (e.song().length / 60000), (int) (e.song().length / 1000) % 60);
             g.drawString(font, len, left + listW - 6 - font.width(len), y + 4, Ui.SOFT, false);
             g.drawString(font, Ui.fit(e.song().title, listW - 50 - in), left + 9 + in, y + 4, Ui.TEXT, false);
-            g.drawString(font, Ui.fit((e.song().artist.isBlank() ? "" : e.song().artist + " - ") + e.song().source, listW - 20 - in), left + 9 + in, y + 14, 0xFF7F79A3, false);
+            g.drawString(font, Ui.fit((e.folder() == null || e.song().artist.isBlank() ? "" : e.song().artist + " - ") + e.song().source, listW - 20 - in), left + 9 + in, y + 14, 0xFF7F79A3, false);
         }
         if (list.isEmpty()) g.drawCenteredString(font, Library.busy > 0 ? "Loading..." : search.isBlank() ? "No songs yet" : "Nothing like that", left + listW / 2, top + 20, Ui.SOFT);
         g.disableScissor();
@@ -181,7 +181,7 @@ public class SongScreen extends Screen implements Pad.Spots {
             g.pose().scale(1.5f, 1.5f, 1);
             g.drawString(font, Ui.fit(now.song().title, (int) (rightW / 1.5)), 0, 0, Ui.TEXT, true);
             g.pose().popPose();
-            g.drawString(font, Ui.fit(now.song().artist.isBlank() ? now.song().source : now.song().artist, rightW), right, top + 17, Ui.SOFT, false);
+            g.drawString(font, Ui.fit(now.folder() == null || now.song().artist.isBlank() ? now.song().source : now.song().artist, rightW), right, top + 17, Ui.SOFT, false);
             g.drawString(font, Ui.fit((now.song().pack.isBlank() ? "" : now.song().pack + "   ") + Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), rightW), right, top + 30, 0xFF7F79A3, false);
         }
         if (Pad.active() && Pad.there()) g.drawString(font, "A choose   B back   Y play   LB/RB scroll", right, 13, Ui.SOFT, false);

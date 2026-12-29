@@ -43,19 +43,25 @@ public final class RhythmClient implements ClientModInitializer {
         };
         ClientPlayNetworking.registerGlobalReceiver(Msg.TYPE, (m, c) -> Session.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Chunk.TYPE, (m, c) -> Session.chunk(m));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Session.lobby = null; Session.stop(); Performers.clear(); }));
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Session.lobby = null; Session.stop(); Performers.clear(); Stagehand.forget(); }));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (menu.consumeClick()) RhythmMod.openMenu.open(null, null);
             Session.tick();
+            Stagehand.tick(mc);
             if (Demo.ON) Demo.tick(mc);
         });
-        WorldRenderEvents.START.register(c -> { Pad.frame(); Pad.menu(Minecraft.getInstance()); Session.frame(); Preview.frame(); HatLink.draw(); });
+        WorldRenderEvents.START.register(c -> { Pad.frame(); Pad.menu(Minecraft.getInstance()); Session.frame(); Preview.frame(); Theme.frame(); HatLink.draw(); });
         HudRenderCallback.EVENT.register((g, d) -> audience(g));
 
         List<ResourceLocation> props = new ArrayList<>();
         for (String p : new String[]{"bow", "drumstick", "mallet", "maraca", "hand_bell"}) props.add(RhythmMod.id("prop/" + p));
         ModelLoadingPlugin.register(c -> c.addModels(props));
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) { helper.register(new InstrumentLayer(r)); helper.register(new AuraLayer(r)); } });
+        ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> {
+            // without a world nothing else gives these their turn
+            ScreenEvents.beforeRender(s).register((x, g, mx, my, d) -> { if (mc.level == null) { Pad.frame(); Pad.menu(mc); Preview.frame(); Theme.frame(); } });
+            if (s.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(s).add(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Encore menu"), b -> mc.setScreen(new EncoreTitle())).bounds(4, 4, 84, 20).build());
+        });
         ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { ScreenEvents.afterRender(s).register((x, g, mx, my, d) -> Pad.draw(g, x)); if (s.getClass().getName().startsWith("dev.rhythmmod.")) { ScreenMouseEvents.beforeMouseClick(s).register((x, mx, my, b) -> { if (!Pad.justNow()) Pad.keyboard(); }); ScreenKeyboardEvents.beforeKeyPress(s).register((x, k, c, m) -> { if (!Pad.justNow()) Pad.keyboard(); }); } });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return RhythmMod.id("animations"); }
@@ -64,6 +70,8 @@ public final class RhythmClient implements ClientModInitializer {
         Library.start();
         if (Config.now.hat) HatLink.set(true);
     }
+
+    public static boolean themed() { return Theme.on(); }
 
     /** What people who are watching see: the song and the scores, out of the way. */
     private static void audience(GuiGraphics g) {

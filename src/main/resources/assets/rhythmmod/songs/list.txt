@@ -13,4 +13,5 @@ glitch_in_the_system
 power_cut
 follow_me
 daybreak
+encore
 identity_crisis

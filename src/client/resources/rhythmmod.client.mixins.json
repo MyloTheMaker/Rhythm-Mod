@@ -4,6 +4,6 @@
   "package": "dev.rhythmmod.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "priority": 2000,
-  "client": ["CameraMixin", "PlayerModelMixin", "HeldItemMixin"],
+  "client": ["CameraMixin", "PlayerModelMixin", "HeldItemMixin", "MinecraftMixin", "MusicMixin"],
   "injectors": { "defaultRequire": 1 }
 }

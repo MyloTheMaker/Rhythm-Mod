@@ -29,6 +29,8 @@ final class Npc extends RemotePlayer {
     String who;
     Npc(ClientLevel level, GameProfile p, String who) { super(level, p); this.who = who; }
 
+    /** The skin of somebody from the stories. */
+    static PlayerSkin skinOf(String who) { return SKINS.get(key(who)); }
     private static String key(String who) { return who.toLowerCase(Locale.ROOT).replace(' ', '_'); }
     static boolean mirror(String who) { return who.equalsIgnoreCase(MIRROR); }
     static boolean known(String who) { return mirror(who) || SKINS.containsKey(key(who)); }

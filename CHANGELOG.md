@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- The mod is called Encore Edition now. The file has a new name too, so **take the old rhythmmod jar out of your mods folder**. Songs, scores and worlds stay as they are
+- A new main menu instead of the game's: you in your own skin, with the band behind you
+- A theme song, Encore. Everybody on the menu plays their real part of it, and you can play all of them in Freeplay
+- Weeks and Freeplay right from the main menu: they open a small world with a stage
+- "Normal menu" brings back the game's own menu, and there's a setting for it
+
 ## [1.3.0]
 
 - Week 3: Lights Out, with three new songs. The light runs on your playing: every hit keeps it on. In the second song you hear a phrase and play it back without seeing the notes, and in the last one the sun comes up

@@ -26,26 +26,29 @@ final class InstrumentLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer who, float limb, float amount, float partial, float age, float yaw, float pitch) {
         Performers.P p = Performers.of(who.getUUID());
-        if (p == null || who.isInvisible() || !RhythmMod.INSTRUMENTS.containsKey(p.instrument)) return;
+        if (p != null && !who.isInvisible()) hold(getParentModel(), p, pose, buffers, light);
+    }
+    static void hold(PlayerModel<?> m, Performers.P p, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (!RhythmMod.INSTRUMENTS.containsKey(p.instrument)) return;
         JsonObject info = Anim.info(p.instrument);
         if (!info.has("attach")) return;
         ItemStack stack = new ItemStack(RhythmMod.INSTRUMENTS.get(p.instrument));
         Minecraft mc = Minecraft.getInstance();
         float[] move = p.pose.get("instrument");
         pose.pushPose();
-        attach(pose, info.get("attach").getAsString());
+        attach(m, pose, info.get("attach").getAsString());
         shift(pose, info.getAsJsonArray("position"));
         pose.translate(move[3] / 16, move[4] / 16, move[5] / 16);
         turn(pose, info.getAsJsonArray("rotation"));
         spin(pose, move[0], move[1], move[2]);
         float s = info.get("scale").getAsFloat();
         pose.scale(s, s, s);
-        draw(mc, stack, mc.getItemRenderer().getModel(stack, who.level(), null, 0), pose, buffers, light);
+        draw(mc, stack, mc.getItemRenderer().getModel(stack, null, null, 0), pose, buffers, light);
         pose.popPose();
         for (JsonElement e : info.getAsJsonArray("props")) {
             JsonObject o = e.getAsJsonObject();
             pose.pushPose();
-            attach(pose, o.get("attach").getAsString());
+            attach(m, pose, o.get("attach").getAsString());
             shift(pose, o.getAsJsonArray("position"));
             turn(pose, o.getAsJsonArray("rotation"));
             draw(mc, stack, mc.getModelManager().getModel(ResourceLocation.parse(o.get("model").getAsString())), pose, buffers, light);
@@ -58,8 +61,7 @@ final class InstrumentLayer extends RenderLayer<AbstractClientPlayer, PlayerMode
     }
 
     /** Goes to a body part and turns the right way up: from here x is the player's right, y is up, z is behind them. */
-    private void attach(PoseStack pose, String where) {
-        PlayerModel<AbstractClientPlayer> m = getParentModel();
+    private static void attach(PlayerModel<?> m, PoseStack pose, String where) {
         switch (where) {
             case "ground" -> pose.translate(0, 1.5, 0);
             case "right_hand" -> { m.rightArm.translateAndRotate(pose); pose.translate(-1 / 16f, 9 / 16f, 0); }

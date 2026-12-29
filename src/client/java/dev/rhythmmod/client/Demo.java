@@ -12,7 +12,42 @@ final class Demo {
     private static final Object[][] SHOWS = {{"Block Battle", "hard", "player", "microphone"}, {"First Steps", "expert", "drums", "bongos"}, {"Overtime Groove", "expert", "synth", "tuba"}, {"First Steps", "hard", "guitar", "sitar"}, {"First Steps", "hard", "strings", "laser_harp"}};
     private static int ticks, show = -1, at, waited;
 
+    private static int menu, playing;
+    /** The main menu, everything behind it, and a week started from there. */
+    private static void title(Minecraft mc) {
+        if (menu == 0 && !(mc.screen instanceof EncoreTitle && mc.getOverlay() == null)) { if (++waited % 100 == 0) { RhythmMod.LOG.info("DEMO waiting at {}", mc.screen); if (mc.screen != null && waited == 600) mc.setScreen(null); } return; }
+        menu++;
+        if (menu == 100 || menu == 107 || menu == 200) { shot(mc, "title" + menu); RhythmMod.LOG.info("DEMO title, theme at {} wanted {}", (int) Theme.time(), Theme.on()); }
+        if (menu == 210) { mc.screen.setFocused(mc.screen.children().get(0)); }
+        if (menu == 230) shot(mc, "title_weeks");
+        if (menu == 232) mc.screen.setFocused(mc.screen.children().get(6));
+        if (menu == 250) shot(mc, "title_quit");
+        if (menu == 252) mc.options.guiScale().set(3); if (menu == 253) mc.resizeDisplay();
+        if (menu == 265) shot(mc, "title_scale3");
+        if (menu == 267) { mc.options.guiScale().set(2); mc.resizeDisplay(); }
+        if (menu == 270) mc.setScreen(new SettingsScreen(mc.screen));
+        if (menu == 280) { shot(mc, "title_settings"); mc.screen.onClose(); }
+        if (menu == 285) mc.setScreen(ModsScreen.of(mc.screen));
+        if (menu == 295) { shot(mc, "title_mods"); mc.screen.onClose(); }
+        if (menu == 300) { EncoreTitle.normal = true; mc.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }
+        if (menu == 330) { shot(mc, "title_normal"); RhythmMod.LOG.info("DEMO normal menu {}", mc.screen.getClass().getSimpleName()); mc.setScreen(new EncoreTitle()); }
+        if (menu == 340) { RhythmMod.LOG.info("DEMO back on {}", mc.screen.getClass().getSimpleName()); ((net.minecraft.client.gui.components.AbstractButton) mc.screen.children().get(1)).onPress(); }
+        if (menu < 345 || mc.level == null && playing < 100) { if (menu > 2400) { RhythmMod.LOG.error("DEMO stuck at {}", mc.screen); mc.stop(); } return; }
+        if (playing == 0 && mc.screen instanceof SongScreen) { playing = 1; RhythmMod.LOG.info("DEMO freeplay from the menu, theme {}", Theme.on()); }
+        if (playing > 0 && playing < 30) playing++;
+        if (playing == 30) { playing = 31; shot(mc, "stage_freeplay"); Library.Entry e = find("Encore"); RhythmMod.LOG.info("DEMO parts of Encore {}", e.song().charts.get("normal").parts.keySet()); Session.playSolo(e, "normal", "player", "electric_guitar", 1, false, null); }
+        if (playing == 31 && Session.on && Session.me != null && Session.sound != null) { play(); if (Session.time() > 14000) { shot(mc, "stage_playing"); playing = 32; } }
+        if (playing == 32) { playing = 33; Week.stop(); Session.leave(); mc.setScreen(Stagehand.back()); }
+        if (playing >= 33 && playing < 50) playing++;
+        if (playing == 50) { RhythmMod.LOG.info("DEMO done playing, on {}", mc.screen); playing = 100; mc.screen.onClose(); }
+        if (playing >= 100) playing++;
+        if (playing == 180) { shot(mc, "title_again"); RhythmMod.LOG.info("DEMO at the end {} level {} here {} theme {}", mc.screen, mc.level, Stagehand.here, Theme.on()); mc.setScreen(new EncoreTitle()); ((net.minecraft.client.gui.components.AbstractButton) mc.screen.children().get(0)).onPress(); }
+        if (playing > 180 && mc.screen instanceof WeekScreen && playing < 1000) { shot(mc, "stage_weeks"); RhythmMod.LOG.info("DEMO weeks from the menu, second visit"); playing = 1000; }
+        if (playing == 1010) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+        if (playing == 900) { RhythmMod.LOG.error("DEMO stuck at {}", mc.screen); mc.stop(); }
+    }
     static void tick(Minecraft mc) {
+        if (MODE.equals("title")) { title(mc); return; }
         if (mc.player == null || mc.level == null) {
             // "this world uses experimental settings": yes, that's fine
             if (mc.screen != null && ++waited % 40 == 0) {

@@ -24,7 +24,7 @@ jobs:
           curl -sSLo installer.jar https://maven.fabricmc.net/net/fabricmc/fabric-installer/1.0.3/fabric-installer-1.0.3.jar
           java -jar installer.jar server -mcversion 1.21.1 -loader 0.16.14 -downloadMinecraft
           curl -sSLo mods/fabric-api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.116.4%2B1.21.1/fabric-api-0.116.4%2B1.21.1.jar"
-          cp $(ls ../build/libs/rhythmmod-*.jar | grep -v sources) mods/
+          cp $(ls ../build/libs/encore-edition-*.jar | grep -v sources) mods/
           echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > server.properties
           { sleep 45; echo "rhythm list"; for b in stage speaker dance_floor_cyan; do echo "setblock 0 100 0 rhythmmod:$b"; sleep 1; done; echo "recipe give @a *"; sleep 2; echo stop; } | timeout 240 java -Xmx2G -jar fabric-server-launch.jar nogui 2>&1 | tee ../server.log
           grep -q "Nobody is playing" ../server.log && [ "$(grep -c 'Changed the block' ../server.log)" = 3 ]
@@ -33,7 +33,7 @@ jobs:
         with:
           name: rhythmmod
           path: |
-            build/libs/rhythmmod-*.jar
+            build/libs/encore-edition-*.jar
             !build/libs/*-sources.jar
       - name: Release
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -41,10 +41,10 @@ jobs:
           V=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
           awk -v v="$V" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on {print}' CHANGELOG.md > notes.md 2>/dev/null || true
           if [ ! -s notes.md ]; then echo "No changelog for $V: no release"; exit 0; fi
-          JAR=build/libs/rhythmmod-$V.jar
+          JAR=build/libs/encore-edition-$V.jar
           printf '\n---\n**Minecraft 1.21.1, Fabric.** Needs Fabric API. For playing together, put it on the server and every client.\n' >> notes.md
           if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" "$JAR" --clobber; gh release edit "v$V" --notes-file notes.md
-          else gh release create "v$V" "$JAR" --title "Rhythm Mod $V" --notes-file notes.md; fi
+          else gh release create "v$V" "$JAR" --title "Encore Edition $V" --notes-file notes.md; fi
       - name: Logs on a throwaway branch
         if: always()
         run: |

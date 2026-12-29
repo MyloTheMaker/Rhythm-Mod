@@ -2,7 +2,7 @@ plugins { id 'fabric-loom' version '1.13-SNAPSHOT' }
 
 version = mod_version
 group = 'dev.rhythmmod'
-base { archivesName = 'rhythmmod' }
+base { archivesName = 'encore-edition' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories { mavenCentral() }
@@ -50,6 +50,7 @@ tasks.register('packedClient', net.fabricmc.loom.task.prod.ClientProductionRunTa
     if (project.hasProperty('demo')) {
         jvmArgs.add "-Drhythmmod.demo=${project.demo ?: 'true'}"
         if (project.demo in ['host', 'guest']) programArgs.addAll '--username', project.demo.capitalize(), '--quickPlayMultiplayer', 'localhost:25565'
+        else if (project.demo == 'title') programArgs.addAll '--username', 'Tester'
         else programArgs.addAll '--username', 'Tester', '--quickPlaySingleplayer', 'solo'
         programArgs.addAll '--width', '1280', '--height', '720'
     }
