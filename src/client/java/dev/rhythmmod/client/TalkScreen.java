@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -147,9 +148,13 @@ public class TalkScreen extends Screen {
         Glow.begin(g);
         for (int i = 0; i < 2; i++) if (stand[i] != null) Glow.spot(i == 0 ? width * .2 : width * .8, floor - height * .3, height * .42, color, .1 + .16 * lit[i]);
         Glow.end();
+        // nobody can get in front of the words, whatever else draws people differently
+        g.enableScissor(0, 0, width, floor);
         person(g, 0, floor, p);
         person(g, 1, floor, p);
         g.flush();
+        g.disableScissor();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         Talk.Line l = lines.get(Math.min(at, lines.size() - 1));

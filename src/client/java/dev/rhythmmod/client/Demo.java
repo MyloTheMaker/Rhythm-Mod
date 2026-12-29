@@ -39,6 +39,10 @@ final class Demo {
         if (playing == 31 && Session.on && Session.me != null && Session.sound != null) { play(); if (Session.time() > 14000) { shot(mc, "stage_playing"); playing = 32; } }
         if (playing == 32) { playing = 33; Week.stop(); Session.leave(); mc.setScreen(Stagehand.back()); }
         if (playing >= 33 && playing < 50) playing++;
+        if (playing == 34) { Library.Entry e = find("Warm Up"); var k = Stories.of(e); mc.setScreen(new TalkScreen(k, k.before, Stories.folder(e), Highway.CYAN, () -> mc.setScreen(Stagehand.back()))); }
+        if (playing == 40 || playing == 43) ((TalkScreen) mc.screen).next();
+        if (playing == 48) { shot(mc, "stage_talk"); mc.screen.onClose(); }
+        if (playing == 49) { Config.now.delay = 1; SettingsScreen q = new SettingsScreen(null); mc.setScreen(q); for (var w : q.children()) if (w instanceof Ui.Pick k && k.getMessage().getString().startsWith("Sound delay")) { k.step.accept(-1); RhythmMod.LOG.info("DEMO delay 1 down {}", Config.now.delay); Config.now.delay = 1; k.step.accept(1); RhythmMod.LOG.info("DEMO delay 1 up {}", Config.now.delay); k.step.accept(-1); RhythmMod.LOG.info("DEMO delay down again {}", Config.now.delay); } mc.setScreen(Stagehand.back()); }
         if (playing == 50) { RhythmMod.LOG.info("DEMO done playing, on {}", mc.screen); playing = 100; mc.screen.onClose(); }
         if (playing >= 100) playing++;
         if (playing == 180) { shot(mc, "title_again"); RhythmMod.LOG.info("DEMO at the end {} level {} here {} theme {}", mc.screen, mc.level, Stagehand.here, Theme.on()); mc.setScreen(new EncoreTitle()); ((net.minecraft.client.gui.components.AbstractButton) mc.screen.children().get(0)).onPress(); }

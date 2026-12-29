@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed characters covering the text in the dialogue
+- Fixed the sound delay getting stuck on odd numbers like 1 ms: it goes back to 0 now
+
 ## [1.4.0]
 
 - The mod is called Encore Edition now. The file has a new name too, so **take the old rhythmmod jar out of your mods folder**. Songs, scores and worlds stay as they are
