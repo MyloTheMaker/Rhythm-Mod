@@ -275,10 +275,12 @@ final class Demo {
                 if (wait == 320) { shot(mc, "track_watch"); t.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0); t.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); }
                 if (wait == 1010) { RhythmMod.LOG.info("DEMO back on the track with {} tiles", t.road().now.n); t.onClose(); press(mc, "Save"); }
             }
+            case 7 -> { if (wait > 4 && wait < 34 && wait % 3 == 0 && mc.screen instanceof TalkScreen t) t.next(); if (wait == 60) shot(mc, "week4_talk"); if (wait == 62) { mc.setScreen(new WeekScreen(null)); stage = 8; wait = 0; } }
+            case 8 -> { if (wait == 5) for (int k = 0; k < 3; k++) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0); if (wait == 30) { shot(mc, "week4_menu"); mc.setScreen(new SettingsScreen(null)); stage = 4; wait = 0; } }
             case 6 -> { // the songs of the ADOFAI week
                 String[] names = {"Small Steps", "Turn Around", "Out of Orbit"};
                 double[][] when = {{12000, 40000, 74000}, {26000, 42000, 58000}, {24000, 38000, 57000, 66000}};
-                if (show5 == names.length) { Config.now.botplay = false; Library.Entry b = find("Blank Page"); RhythmMod.LOG.info("DEMO blank page {}", b != null); mc.setScreen(new WeekScreen(null)); stage = 4; wait = 0; return; }
+                if (show5 == names.length) { Config.now.botplay = false; Library.Entry b = find("Blank Page"); RhythmMod.LOG.info("DEMO blank page {}", b != null); Library.Entry q = find("Small Steps"); var k = Stories.of(q); mc.setScreen(new TalkScreen(k, k.before, Stories.folder(q), Highway.CYAN, () -> {})); stage = 7; wait = 0; return; }
                 if (wait == 1) { Library.Entry q = find(names[show5]); Config.now.botplay = true; look = 0; Session.playSolo(q, "hard", "player", "launchpad", 1, false, null); }
                 if (Session.on && Session.me != null) {
                     if (look < when[show5].length && Session.time() >= when[show5][look]) { shot(mc, "week4_" + show5 + look); RhythmMod.LOG.info("DEMO {} at {} filters {} score {} missed {} scene {}", names[show5], (int) Session.time(), Scene.used, Session.me.score, Session.me.run.counts[4], Session.scene != null); Scene.used = ""; look++; }

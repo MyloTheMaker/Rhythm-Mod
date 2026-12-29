@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0]
 
 - Week 4: Out of Orbit, with three new songs that are levels like in A Dance of Fire and Ice, story included. One button, and a road that bends, speeds up, turns upside down and ends with three planets
 - The charter is here: Edit in Freeplay. Click notes in, or press Listen and tap along, add events, try it from any spot, save it and share it as one file

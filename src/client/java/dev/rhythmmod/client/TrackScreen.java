@@ -84,14 +84,14 @@ public class TrackScreen extends Screen {
         player();
     }
     private JsonObject holder() { JsonObject o = new JsonObject(); o.add("files", files); o.add("level", road.level); return o; }
-    private void player() { p = Auto.of(Track.notes(lv(), "player", "Player", "launchpad")); p.scene = scene; p.run.update(at); p.run.combo = 0; }
+    private void player() { p = Auto.of(Track.notes(lv(), "player", "Player", "launchpad")); p.scene = scene; p.run.begin(at - 20); }
     private void pick(int i, boolean go) { sel = Math.max(0, Math.min(lv().n - 1, i)); if (!playing) at = timeOf(sel); if (go) { eyeX = lv().x[sel]; eyeY = lv().y[sel]; } rebuildWidgets(); }
     private void changed() { anew(); pick(sel, false); }
 
     @Override protected void init() {
         if (scene == null) { anew(); at = timeOf(sel); eyeX = lv().x[sel]; eyeY = lv().y[sel]; }
         if (sound == null) sound = new SongPlayer(tracks, Math.max(0, at), 1);
-        int rw = Math.max(130, Math.min(170, width * 3 / 10)), x = width - rw - 6, y = 24, h = Math.max(14, Math.min(18, (height - 60) / 17)), q = (rw - 9) / 4, half = (rw - 4) / 2;
+        int rw = Math.max(130, Math.min(170, width * 3 / 10)), x = width - rw - 6, y = 24, h = Math.max(13, Math.min(18, (height - 60) / 17)), q = (rw - 9) / 4, half = (rw - 4) / 2;
         right = x - 6; top = 24; bottom = height - 44;
         addRenderableWidget(new Ui.Pick(x, y, rw, "Tile", () -> sel + " of " + (lv().n - 1), d -> pick(sel + d, true)).tip("Left and right arrows, or click one")); y += h;
         addRenderableWidget(new Ui.Pick(x, y, rw, "Lasts", () -> num(length()) + (length() == 1 ? " beat" : " beats"), this::longer).tip("How long until the next tile. The road behind it swings round. With Shift: small steps")); y += h;

@@ -427,6 +427,7 @@ class Road:
     def ev(r, beat, type, **k): r.d['events'].append([beat, type, k])
     def say(r, beat, text, up=1.7, color='ffffff', size=130, turn=0): r.d['decorations'].append([beat, 'AddText', dict(decText=text, position=[0, up], relativeTo='Tile', rotation=turn, scale=[size, size], color=color, opacity=100, depth=-1, tag='words')])
     def pic(r, beat, image, x, y, size=100, rel='Tile', **k): r.d['decorations'].append([beat, 'AddDecoration', dict(dict(decorationImage=image, position=[x, y], relativeTo=rel, scale=[size, size], color='ffffff', opacity=100, depth=5, tag=image.split('.')[0]), **k)])
+    def talk(r, beat, who, text, up): r.pic(beat, who + '.png', 0, up, 100, depth=-2); r.d['decorations'].append([beat, 'AddText', dict(decText=text, position=[.75 + len(text) * .19, up], relativeTo='Tile', rotation=0, scale=[100, 100], color={'cinder': 'ffd0a0', 'brook': 'a0d0ff'}[who], opacity=100, depth=-1, tag='words')])
     def sky(r, a, b, image, every, size, colors, depth=9):
         """things beside the road, now above it and now below"""
         n = 0; q = a
@@ -453,8 +454,8 @@ def small_steps():
     for n, (ch, rh, d) in enumerate(secs):
         m = melody(s, 2000 + n, ch, rh, 67, 86, 74); o.append(at); play(s, you, at, m, 0, .85); play(s, them, at, [(b, 1.8, p - 12) for b, l, p in m if b % 2 == 0], 0, .55)
         drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 4 else 'eight'); pads(s, pd, at, ch, 55, ((0, 1.9), (2, 1.9)), .35); at += 16
-    r.say(o[0], 'press when it lands'); r.say(o[0] + 8, 'any key'); r.pic(o[0] + 12, 'cinder.png', 0, -1.9, 100, depth=-2); r.say(o[0] + 13, "see? that's a step", -1.9, 'ffd0a0', 100)
-    r.say(o[1] + 4, 'corners are shorter', 1.9); r.pic(o[2] + 3, 'brook.png', 0, 2.3, 100, depth=-2); r.say(o[2] + 6, "you're rushing", 2.3, 'a0d0ff', 100); r.pic(o[2] + 11, 'cinder.png', 0, -2.2, 100, depth=-2); r.say(o[2] + 14, 'am not', -2.2, 'ffd0a0', 100)
+    r.say(o[0], 'press when it lands'); r.say(o[0] + 8, 'any key'); r.talk(o[0] + 12, 'cinder', "see? that's a step", -1.9)
+    r.say(o[1] + 4, 'corners are shorter', 1.9); r.talk(o[2] + 3, 'brook', "you're rushing", 2.3); r.talk(o[2] + 11, 'cinder', 'am not', -2.2)
     r.sky(o[0], at, 'star.png', 3, (18, 45), ['ffe9a8', 'ffffff', 'a8c8ff']); r.pic(0, 'moon.png', 2.6, 1.5, 100, 'Camera', depth=30, parallax=[100, 100])
     r.cam(o[1], 150, 4, 'InOutSine'); r.paint(o[2], '7db8ff', '4a8cf0'); r.paint(o[3], 'ffb36b', '7db8ff'); r.cam(o[3], 120, 4, 'InOutSine', -6); r.cam(o[4], 150, 2, 'OutCubic', 0); r.flash(o[4], 'ffe0b0', 45, 2); r.paint(o[4], 'ffb36b', '7db8ff', 'Glow', pulse='Forward', length=8)
     r.bump(o[4], o[7], 150); r.cam(o[7], 210, 12, 'InOutSine'); r.ev(o[7], 'MoveDecorations', duration=8, tag='star', rotationOffset=180, scale=[60, 60], ease='InOutSine', angleOffset=0); r.say(at, 'home', 1.8)
@@ -474,8 +475,8 @@ def turn_around():
         m = melody(s, 2100 + n, ch, rh, 64, 84, 72); o.append(at); play(s, you, at, m, 0, .85); play(s, them, at, melody(s, 2140 + n, ch, ['long', 'hold'] * 2, 60, 76, 67), 0, .5)
         drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n in (0, 3) else 'eight'); pads(s, pd, at, ch, 57, ((0, 1.8), (2.5, 1.2)), .3); at += 16
     r.d['speed'] = [[o[2], 2], [o[3], .5], [o[4], 1], [o[6], 2], [o[7], 1]]
-    r.say(o[0] + 3, 'a swirl: we turn round', 2.2, 'c8a0ff', 110); r.pic(o[0] + 11, 'brook.png', 0, 2.2, 100, depth=-2); r.say(o[1] + 2, 'same button though', -2.2, 'a0d0ff', 100)
-    r.say(o[2] - 3, 'red: faster', 2.4, 'ff6a6a', 140); r.say(o[3], 'blue: slower', 2, '6aa8ff', 140); r.say(o[3] + 9, 'nice, right?', -2, 'a0d0ff', 100); r.pic(o[4] + 4, 'cinder.png', 0, 2.4, 100, depth=-2); r.say(o[4] + 7, 'boring', 2.4, 'ffd0a0', 100)
+    r.say(o[0] + 3, 'a swirl: we turn round', 2.2, 'c8a0ff', 110); r.talk(o[1] - 2, 'brook', 'same button though', -2.2)
+    r.say(o[2] - 3, 'red: faster', 2.4, 'ff6a6a', 140); r.say(o[3], 'blue: slower', 2, '6aa8ff', 140); r.talk(o[3] + 8, 'brook', 'nice, right?', -2); r.talk(o[4] + 4, 'cinder', 'boring', 2.4)
     r.sky(o[0], at, 'ring.png', 5, (30, 90), ['3a78d0', '7a5ad8', '2ab8c8']); r.sky(o[2], at, 'star.png', 4, (14, 30), ['ffffff', 'a8c8ff'])
     r.paint(o[2], 'ff5a5a', 'ffb0a0', 'Glow', 'Neon', 'Forward', 12, 1); r.flash(o[2], 'ff5a5a', 50, 2); r.cam(o[2], 185, 2); r.look(o[2], 'Aberration', 45); r.look(o[3] - .5, 'Aberration', 0, 0, False)
     r.cam(o[3], 105, 4, 'InOutSine', 8); r.paint(o[3], '4a7ad0', '8ab8ff', 'Single', 'NeonLight'); r.look(o[3], 'Grayscale', 60, 2); r.look(o[4], 'Grayscale', 0, 0, False); r.cam(o[4], 150, 4, 'InOutSine', 0); r.paint(o[4], '6fd8c8', 'ffffff', 'Glow', 'Neon', 'Forward', 6)
@@ -504,7 +505,7 @@ def out_of_orbit():
     r.cam(o[3], 100, 6, 'InOutSine', 0); r.paint(o[3], '34d86a', 'a0ffc0', 'Glow', 'NeonLight', 'Forward', 8, 2); r.look(o[3], 'Rain', 40)
     r.look(o[4], 'Rain', 0, 0, False); r.flash(o[4], '80ffb0', 70, 2); r.cam(o[4], 170, 2); r.paint(o[4], '34d86a', 'ffffff', 'Rainbow', 'Neon', 'Forward', 16, 2); r.ev(o[4], 'Bloom', enabled='Enabled', threshold=45, intensity=60, color='ffffff', duration=2, ease='Linear', angleOffset=0)
     r.bump(o[5], o[6], 175); r.cam(o[6], 200, 8, 'InOutSine', -20); r.cam(o[6] + 8, 175, 8, 'InOutSine', 0); r.back(o[7], '180410', 'space.png', 'ff9ab0'); r.look(o[7], 'Fisheye', 55, 2); r.look(o[7] + 12, 'VHS', 60); r.look(o[8], 'VHS', 0, 0, False); r.look(o[8], 'Fisheye', 50, 0, False); r.ev(o[7], 'ShakeScreen', duration=4, strength=60, intensity=100, fadeOut='Enabled', angleOffset=0)
-    r.back(o[8], '0a0618', 'space.png'); r.cam(o[8], 420, 15, 'InOutSine', 0); r.paint(o[8], 'ffffff', 'b0c8ff', 'Glow', 'NeonLight', 'None', 10, 3); r.say(o[8] + 4, 'look how far we came', 5, 'ffffff', 420)
+    r.ev(o[6], 'AnimateTrack', trackAnimation='Assemble', beatsAhead=7, trackDisappearAnimation='Fade', beatsBehind=48); r.ev(o[8] + 4, 'AnimateTrack', trackAnimation='Fade', beatsAhead=26, trackDisappearAnimation='Fade', beatsBehind=20); r.ev(o[9] + 8, 'AnimateTrack', trackAnimation='Assemble', beatsAhead=7, trackDisappearAnimation='Scatter', beatsBehind=3); r.back(o[8], '0a0618', 'space.png'); r.cam(o[8], 420, 15, 'InOutSine', 0); r.paint(o[8], 'ffffff', 'b0c8ff', 'Glow', 'NeonLight', 'None', 10, 3); r.say(o[8] + 4, 'look how far we came', 9, 'ffffff', 420)
     r.flash(o[9], 'ffffff', 90, 2, 'Foreground'); r.cam(o[9], 165, 1); r.paint(o[9], 'ff8a5a', '5aa0ff', 'Rainbow', 'Neon', 'Forward', 24, 1.5); r.bump(o[9] + 4, at, 170); r.ev(o[10], 'ScalePlanets', duration=4, targetPlanet='Both', scale=140, ease='OutBack', angleOffset=0); r.cam(at, 260, 6, 'OutCubic'); r.say(at, 'every fourth thursday', 2.6, 'ffffff', 160)
     s.cue(o[4], 'kiai', '', 1); s.cue(o[8], 'kiai', '', 0); s.cue(o[9], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 76), (them, 71), (bs, 28)), dr); return week(s, W4, 3)
 
