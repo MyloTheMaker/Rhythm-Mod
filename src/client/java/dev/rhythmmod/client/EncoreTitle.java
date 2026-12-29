@@ -154,7 +154,7 @@ public class EncoreTitle extends TitleScreen {
         g.drawCenteredString(font, tabs[on].what, width / 2, (int) floor + 3, 0xFFF1ECFF);
         String v = "Minecraft " + SharedConstants.getCurrentVersion().getName(), own = "Copyright Mojang AB. Do not distribute!";
         if (width > font.width(tabs[on].what) + 2 * font.width(own) + 20) { g.drawString(font, v, 6, (int) floor + 3, 0xFF6F6A88, false); g.drawString(font, own, width - 6 - font.width(own), (int) floor + 3, 0xFF6F6A88, false); }
-        for (var r : renderables) r.render(g, mx, my, partial);
+        for (var c : children()) if (c instanceof net.minecraft.client.gui.components.Renderable r) r.render(g, mx, my, partial);
         g.pose().popPose();
     }
 

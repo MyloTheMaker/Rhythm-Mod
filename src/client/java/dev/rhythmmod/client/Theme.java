@@ -38,7 +38,7 @@ final class Theme {
             if (asked) return;
             asked = true;
             Thread t = new Thread(() -> {
-                try { var l = Session.tracks(new Library.Entry(s, null), s, false); mc.execute(() -> tracks = l); } catch (Exception e) { RhythmMod.LOG.warn("No menu music: {}", e.toString()); }
+                try { var l = Session.tracks(new Library.Entry(s, null, false), s, false); mc.execute(() -> tracks = l); } catch (Exception e) { RhythmMod.LOG.warn("No menu music: {}", e.toString()); }
             }, "Encore theme");
             t.setDaemon(true);
             t.start();
