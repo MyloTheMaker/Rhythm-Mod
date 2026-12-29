@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0]
 
 The first full release. **Songs you imported before need importing again** to get their events and special notes, and in a group everybody and the server should update.
 
