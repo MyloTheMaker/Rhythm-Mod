@@ -35,15 +35,23 @@ final class Demo {
         if (ticks >= 174 && ticks < 190 && (ticks - 174) % 5 == 0) shot(mc, "animate" + (ticks - 174) / 5);
         if (ticks == 192) mc.setScreen(new BrowseScreen(null));
         if (ticks == 205) shot(mc, "browse");
-        if (ticks >= 210 && ticks < 210 + 30 * 13) { // every style's preview
+        if (ticks >= 210 && ticks < 210 + 30 * 14) { // every style's preview
             int k = (ticks - 210) / 30;
             if ((ticks - 210) % 30 == 0) { Config.now.style = Styles.Style.values()[k].id; mc.setScreen(new StyleScreen(null)); }
             if ((ticks - 210) % 30 == 28) { shot(mc, "style_" + Config.now.style); Config.now.style = "classic"; }
         }
-        if (ticks == 610) next(mc);
+        if (ticks == 632) menus(mc, "keys", new KeysScreen(null)); if (ticks == 636) press(mc, "Controller");
+        if (ticks == 645) { shot(mc, "controller"); mc.setScreen(new TwistScreen(null)); }
+        if (ticks == 655) { shot(mc, "twists"); mc.setScreen(new dev.rhythmmod.client.experimental.ExperimentalScreen(null)); }
+        if (ticks == 665) { shot(mc, "experimental"); mc.setScreen(new SongScreen(null, false)); ask("pad-menu"); }
+        if (ticks == 760) { shot(mc, "pad_menu"); RhythmMod.LOG.info("DEMO controller {} active {} preview plays {}", Pad.controller(), Pad.active(), Preview.on()); }
+        if (ticks >= 665 && !Pad.down.equals(had)) { had = new java.util.TreeSet<>(Pad.down); if (!had.isEmpty()) RhythmMod.LOG.info("DEMO pressed {}", had.stream().map(Pad::called).toList()); }
+        if (ticks == 765) for (Library.Entry e : Library.all()) if (e.song().title.equals("Glitch in the System")) { Config.now.style = "stage"; mc.setScreen(new PreviewScreen(null, e, "hard", "player", 1)); }
+        if (ticks == 830) { shot(mc, "preview"); Config.now.style = "classic"; mc.setScreen(null); }
+        if (ticks == 840) next(mc);
         if (show < 0) return;
         at++;
-        if (show < SHOWS.length && at < 480) Config.now.style = Styles.Style.values()[(show * 3 + (at > 382 ? 2 : at > 332 ? 1 : 0)) % 13 + (show == 0 && at < 1 ? 1 : 0)].id;
+        if (show < SHOWS.length && at < 480) Config.now.style = Styles.Style.values()[(show * 3 + (at > 382 ? 2 : at > 332 ? 1 : 0)) % Styles.Style.values().length + (show == 0 && at < 1 ? 1 : 0)].id;
         if (at == 480) Config.now.style = "classic";
         if (at == 420 && Session.me != null) { Session.me.run.energy = Math.max(.6, Session.me.run.energy); Session.boost(); RhythmMod.LOG.info("DEMO overdrive runs {}", Session.me.run.boosting(Session.time())); }
         play();
@@ -52,27 +60,66 @@ final class Demo {
         if (at == 540) shot(mc, "results");
         // a whole FNF week from a zip: song one, its results, on to song two
         if (at == 560) { Config.now.botplay = false; mc.setScreen(null); for (Library.Entry e : Library.all()) if (e.song().title.equals("Zipone")) { RhythmMod.LOG.info("DEMO week {} has {} songs", e.song().pack, Week.of(e.song().pack).size()); Week.start(e, "hard", "player", 1); } }
+        if (at == 676) { shot(mc, "week_play"); RhythmMod.LOG.info("DEMO events in the mod's song: {} pictures {}", Session.song == null ? -1 : Session.song.cues, Session.PICTURES); }
         if (at == 680 || at == 860) { RhythmMod.LOG.info("DEMO week song {} of {}: {} score {}", Week.place(), Week.size(), Session.song == null ? "?" : Session.song.title, Session.me == null ? -1 : Session.me.score); if (Session.sound != null) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } }
         if (at == 740) { shot(mc, "week1"); }
         if (at == 745) { if (Week.next() == null) RhythmMod.LOG.error("DEMO week has no next song"); else { for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().startsWith("Next: ")) { b.onClick(b.getX() + 2, b.getY() + 2); break; } } }
         if (at == 920) shot(mc, "week2");
-        if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); mc.setScreen(null); lazy = true; Tutorial.start(); }
+        if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); mc.setScreen(null); gimmicks(mc); }
+        if (twisted >= 0) { gimmicks(mc); return; }
         if (at == 1040) shot(mc, "tutorial1");
         if (lazy && Tutorial.again > 0) { lazy = false; RhythmMod.LOG.info("DEMO tutorial goes back when notes are missed"); shot(mc, "tutorial2"); }
         if (at > 940 && Tutorial.on() && Session.on && Session.time() > 66_300 && Session.time() < 80_000 && !late) { late = true; shot(mc, "tutorial3"); }
         if (late && !star && Tutorial.on() && Session.time() > 93_650) { star = true; RhythmMod.LOG.info("DEMO tutorial lanes {} missed {}", Session.me.part.lanes, Session.me.run.counts[4]); shot(mc, "tutorial5"); }
         if (at > 1000 && !Tutorial.on()) { if (done++ == 10) shot(mc, "tutorial4"); if (done == 20) { RhythmMod.LOG.info("DEMO tutorial ended on {}", mc.screen == null ? "nothing" : mc.screen.getTitle().getString()); RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
     }
+    private static java.util.TreeSet<Integer> had = new java.util.TreeSet<>();
+    private static void menus(Minecraft mc, String name, net.minecraft.client.gui.screens.Screen s) { mc.setScreen(s); }
+    /** tells the made-up controller to press something */
+    private static void ask(String f) { try { java.nio.file.Files.createFile(mc().gameDirectory.toPath().resolve(f)); } catch (java.io.IOException e) { RhythmMod.LOG.warn("DEMO {}", e.toString()); } }
+    private static Minecraft mc() { return Minecraft.getInstance(); }
+
+    /** The song that does everything a song can do, then a song with twists, then the tutorial. */
+    private static int twisted = -1;
+    private static final double[] LOOK = {6000, 18500, 26500, 38500, 47500, 51500, 58500, 65500, 74200, 77500};
+    private static final String[] WITH = {"classic", "classic", "stage", "classic", "dance", "classic", "orbit", "orbit", "stage", "rock"};
+    private static int look;
+    private static void gimmicks(Minecraft mc) {
+        if (twisted < 0) { for (Library.Entry e : Library.all()) if (e.song().title.equals("Glitch in the System")) Session.playSolo(e, "hard", "player", "keytar", 1, false, null); twisted = 0; look = 0; return; }
+        twisted++;
+        if (twisted < 100000 && Session.on && Session.me != null) {
+            if (!Session.auto) Session.auto(true);
+            double t = Session.time();
+            if (look < LOOK.length) {
+                Config.now.style = WITH[look];
+                if (t > LOOK[look] - 1500 && t > 60000 && Session.me.run.energy >= .5) Session.boost();
+                if (t >= LOOK[look]) { shot(mc, "gimmick" + look); RhythmMod.LOG.info("DEMO gimmick {} singer {} ouch {} missed {} pictures {}", look, Session.players.values().stream().map(p -> p.singer).toList(), Session.me.run.ouch, Session.me.run.counts[4], Session.PICTURES.size()); look++; }
+                return;
+            }
+            // on to the twists
+            twisted = 100000; look = 0;
+            Config.now.twists.addAll(java.util.List.of("backwards", "mines", "special", "wobble", "party"));
+            Config.now.style = "orbit";
+            Session.leave(); mc.setScreen(null);
+            for (Library.Entry e : Library.all()) if (e.song().title.equals("Overtime Groove")) Session.playSolo(e, "hard", "synth", "synth_stack", 1, false, null);
+            return;
+        }
+        if (twisted == 100160 || twisted == 100230) { shot(mc, "twist" + (twisted - 100000)); RhythmMod.LOG.info("DEMO twisted {} notes {} mines {} score {}", Config.now.twists, Session.me == null ? -1 : Session.me.run.notes.size(), Session.me == null ? -1 : Session.me.run.notes.stream().filter(n -> n.kind().avoid()).count(), Session.me == null ? -1 : Session.me.score); }
+        if (twisted == 100170) { Session.auto(false); ask("pad-play"); }
+        if (twisted > 100170 && twisted < 100330 && !Pad.down.equals(had)) { had = new java.util.TreeSet<>(Pad.down); if (!had.isEmpty() && Session.me != null) { StringBuilder s = new StringBuilder(); for (int l = 0; l < Session.me.part.lanes; l++) if (Session.me.down[l] != 0) s.append(l).append(' '); RhythmMod.LOG.info("DEMO playing with {} lanes down {}", had.stream().map(Pad::called).toList(), s); } }
+        if (twisted == 100330) { shot(mc, "pad_pause"); Config.now.twists.clear(); Config.now.style = "classic"; Session.leave(); mc.setScreen(null); }
+        if (twisted == 100345) { twisted = -1; at = 941; lazy = true; Pad.keyboard(); Tutorial.start(); }
+    }
     private static boolean lazy, late, star;
     private static int done;
     private static void press(Minecraft mc, String name) { for (var w : java.util.List.copyOf(mc.screen.children())) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().equals(name)) { b.onClick(b.getX() + 2, b.getY() + 2); return; } RhythmMod.LOG.error("DEMO no button {}", name); }
     private static void play() {
-        if (lazy) return;
+        if (lazy || twisted > 100169) return;
         if (Session.on && Session.me != null && Session.sound != null) {
             // hit everything, a bit sloppily
             double t = Session.time();
             var n = Session.me.run.notes;
-            for (int i = Session.me.run.first(); i < n.size() && n.get(i).time() < t + 25; i++) if (Session.me.run.waiting(i) && (i * 7919 % 97) > 2) { Session.press(n.get(i).lane()); }
+            for (int i = Session.me.run.first(); i < n.size() && n.get(i).time() < t + 25; i++) if (Session.me.run.waiting(i) && !n.get(i).kind().avoid() && (i * 7919 % 97) > 2) { Session.press(n.get(i).lane()); }
             for (int l = 0; l < Session.me.part.lanes; l++) if (Session.me.down[l] != 0 && !Session.me.run.held(l) && System.nanoTime() - Session.me.down[l] > 60_000_000) Session.release(l);
         }
     }

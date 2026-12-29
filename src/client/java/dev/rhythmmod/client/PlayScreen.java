@@ -6,7 +6,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWGamepadState;
 
 /** What you see while playing: the notes, the scores and the world behind them. */
 public class PlayScreen extends Screen {
@@ -14,7 +13,6 @@ public class PlayScreen extends Screen {
     private boolean hidden, entered, paused;
     private long leaveAt;
     private final boolean[] held = new boolean[9], pad = new boolean[9];
-    private boolean padMenu;
 
     public PlayScreen() { super(Component.literal("Rhythm Mod")); }
 
@@ -41,30 +39,49 @@ public class PlayScreen extends Screen {
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         if (Session.song == null) { onClose(); return; }
         gamepad();
+        if (Session.song == null) return;
         Session.Player me = Session.me;
-        double t = Session.time();
+        double t = Session.time(), beat = Session.song.beatAt(t);
+        Show show = Show.at(Session.song, t);
+        boolean boost = me.run.boosting(t);
+        double since = (System.nanoTime() - Session.boosted) / 1e9;
+        show.back(g, width, height, Session.PICTURES, Session.SIZES, beat);
+        if (boost) Overdrive.screen(g, width, height, beat, since, me.run.boostLeft(t) * 16 / 8);
         Session.Player foe = null;
         for (Session.Player p : Session.players.values()) if (p.side != me.side && (foe == null || p.part.id.equals("opponent") && !foe.part.id.equals("opponent"))) foe = p;
-        boolean duel = foe != null;
-        double room = duel ? width * .42 : width * .5, lane = Math.min(height / 8.2, Math.min(44, room / (me.part.lanes + .3)));
-        double at = Config.now.center && !duel || !Config.now.camera && !duel ? width / 2.0 : duel ? width - me.part.lanes * lane / 2 - 14 : Math.min(width * .73, width - me.part.lanes * lane / 2 - 14);
+        for (Session.Player p : Session.players.values()) { boolean own = p.twists.contains("flip"); p.flip = own ? 1 - show.flip : show.flip; p.wave = Math.max(show.wobble, p.twists.contains("wobble") ? 1 : 0); }
+        boolean duel = foe != null, alone = Config.now.center && !duel || !Config.now.camera && !duel;
+        double room = duel ? width * .4 : width * .5, lane = Math.min(height / 8.2, Math.min(44, room / (me.part.lanes + .3)));
+        double at = alone ? width / 2.0 : duel ? width - me.part.lanes * lane / 2 - 50 : Math.min(width * .73, width - me.part.lanes * lane / 2 - 50);
         Styles.Style style = Styles.now();
-        boolean arrows = style == Styles.Style.CLASSIC || style == Styles.Style.DANCE, mid = Config.now.center && !duel || !Config.now.camera && !duel, both = arrows || style.strip || style == Styles.Style.STAGE || style == Styles.Style.ROCK || style == Styles.Style.KEYS || style == Styles.Style.TILES;
-        double speed = Session.chart.speed * Config.now.speed;
-        if (duel) {
-            if (both && !arrows) board(g, style, foe, Session.song, t, speed, Session.rate, style.strip ? 0 : 6, style.strip ? height * .2 : height * .1, style.strip ? width : width * .42, style.strip ? height * .42 : height * .84, false);
-            else { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)); new Highway(foe, foe.part.lanes * fl / 2 + 14, fl, height).draw(g, t, false); }
+        boolean arrows = style == Styles.Style.CLASSIC || style == Styles.Style.DANCE, both = arrows || style.strip || style == Styles.Style.STAGE || style == Styles.Style.ROCK || style == Styles.Style.KEYS || style == Styles.Style.TILES;
+        double speed = Session.chart.speed * Config.now.speed * show.speed, lean = !arrows && me.flip > .01 ? me.flip * 14 : 0;
+        show.tilt += lean;
+        if (show.hud > .02) {
+            g.setColor(1, 1, 1, 1);
+            if (duel) {
+                Session.Player f = foe;
+                if (both && !arrows) { double move = style.strip ? 0 : show.swap * width * .56; show.board(g, width * .22 + move, height * .5, () -> board(g, style, f, Session.song, t, speed, Session.rate, style.strip ? 0 : 6 + move, style.strip ? height * .2 : height * .1, style.strip ? width : width * .4 + move, style.strip ? height * .42 : height * .84, false)); tag(g, f, width * .22 + move, style.strip ? height * .2 - 10 : height * .1); }
+                else { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)), fx = foe.part.lanes * fl / 2 + 14; fx += (at - fx) * show.swap; double x = fx; show.board(g, x, height * .5, () -> new Highway(f, x, fl, 0, height, Session.song, speed, Session.rate, style == Styles.Style.DANCE).draw(g, t, false)); tag(g, f, x, height * .5 - 40); }
+            }
+            if (arrows) {
+                double home = me.part.lanes * lane / 2 + 14, x = duel ? at + (home - at) * show.swap : at;
+                show.board(g, x, height * .5, () -> new Highway(me, x, lane, 0, height, Session.song, speed, Session.rate, style == Styles.Style.DANCE).draw(g, t, true));
+                at = x;
+            } else {
+                boolean open = style == Styles.Style.CIRCLES || style == Styles.Style.TARGETS || style == Styles.Style.ORBIT;
+                double l = style.strip ? 0 : duel ? width * .54 : alone ? width * (open ? .1 : .22) : width * (open ? .38 : .48), e = style.strip ? width : alone ? width - l : width - 8;
+                double move = duel && !style.strip ? -show.swap * width * .5 : 0, a = l + move, b = e + move;
+                at = (a + b) / 2;
+                show.board(g, at, height * .5, () -> board(g, style, me, Session.song, t, speed, Session.rate, a, style.strip ? height * (duel ? .52 : .54) : 8, b, style.strip ? height * (duel ? .76 : .86) : height * (duel ? .84 : .97), true));
+            }
         }
-        if (arrows) new Highway(me, at, lane, height).draw(g, t, true);
-        else {
-            boolean open = style == Styles.Style.CIRCLES || style == Styles.Style.TARGETS;
-            double l = style.strip ? 0 : duel ? width * .54 : mid ? width * (open ? .1 : .22) : width * (open ? .4 : .48), r = style.strip ? width : mid ? width - l : width - 8;
-            at = (l + r) / 2;
-            board(g, style, me, Session.song, t, speed, Session.rate, l, style.strip ? height * (duel ? .52 : .54) : 8, r, style.strip ? height * (duel ? .76 : .86) : height * (duel ? .84 : .97), true);
-        }
-        if (arrows && Session.me != null) energy(g, t, duel);
-        bars(g, me, foe);
-        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 34 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
+        if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
+        bars(g, me, foe, show);
+        tag(g, me, at, arrows ? height * .5 - 40 : 30);
+        if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
+        show.front(g, width, height);
+        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
         if (Tutorial.on() && Session.on) Tutorial.draw(g, width, height, t);
         String l = Session.song.lyricAt(t);
         if (!l.isEmpty()) { int w = font.width(l), y = height - (duel ? 44 : 34), x = duel || Config.now.center ? width / 2 : (int) (width * .3); g.fill(x - w / 2 - 6, y - 4, x + w / 2 + 6, y + 12, 0xA0000000); g.drawCenteredString(font, l, x, y, 0xFFFFFFFF); }
@@ -78,13 +95,13 @@ public class PlayScreen extends Screen {
         if (Session.failed) {
             g.fill(0, 0, width, height, 0x90300010);
             Highway.text(g, "Out of energy!", width / 2.0, height * .4, 3, 0xFFFF6A6A);
-            Highway.text(g, Session.solo ? "R to try again, Esc to leave" : "Cheer for the others!", width / 2.0, height * .55, 1.2, 0xFFFFFFFF);
+            Highway.text(g, Session.solo ? Pad.active() ? "Y to try again, B to leave" : "R to try again, Esc to leave" : "Cheer for the others!", width / 2.0, height * .55, 1.2, 0xFFFFFFFF);
         } else if (paused) {
             g.fill(0, 0, width, height, 0xA0000008);
             Highway.text(g, "Paused", width / 2.0, height * .36, 3, 0xFFFFFFFF);
-            Highway.text(g, "Esc to go on   R to restart   Q to leave", width / 2.0, height * .52, 1.2, 0xFFDDDDEE);
-            if (!Tutorial.on()) Highway.text(g, "B: botplay is " + (Session.auto ? "on" : "off"), width / 2.0, height * .6, 1.2, Session.auto ? 0xFF000000 | Highway.LIME : 0xFFDDDDEE);
-        } else if (System.currentTimeMillis() < leaveAt) Highway.text(g, "Press Esc again to leave the song", width / 2.0, height * .3, 1.2, 0xFFFFFFFF);
+            Highway.text(g, Pad.active() ? "Start to go on   Y to restart   B to leave" : "Esc to go on   R to restart   Q to leave", width / 2.0, height * .52, 1.2, 0xFFDDDDEE);
+            if (!Tutorial.on()) Highway.text(g, (Pad.active() ? "X" : "B") + ": botplay is " + (Session.auto ? "on" : "off"), width / 2.0, height * .6, 1.2, Session.auto ? 0xFF000000 | Highway.LIME : 0xFFDDDDEE);
+        } else if (System.currentTimeMillis() < leaveAt) Highway.text(g, Pad.active() ? "Press Start again to leave the song" : "Press Esc again to leave the song", width / 2.0, height * .3, 1.2, 0xFFFFFFFF);
     }
 
     /** Somebody's notes in the style that was picked, in a box. */
@@ -92,40 +109,43 @@ public class PlayScreen extends Screen {
         if (s == Styles.Style.CLASSIC || s == Styles.Style.DANCE) { double w = Math.min((y1 - y0) / 7, Math.min(40, (x1 - x0) / (p.part.lanes + .3))); new Highway(p, (x0 + x1) / 2, w, (int) y0, (int) y1, song, speed, rate, s == Styles.Style.DANCE).draw(g, t, mine); }
         else Styles.draw(g, s, p, song, t, speed, rate, x0, y0, x1, y1, mine);
     }
-    /** Overdrive, for the styles without a ring for it. */
-    private void energy(GuiGraphics g, double t, boolean duel) {
-        if (Tutorial.on()) return;
-        var r = Session.me.run;
-        boolean on = r.boosting(t), ready = r.energy >= .5;
-        int x = duel ? width - 114 : 12, y = duel ? height - (Config.now.down ? 14 : 40) : 54, c = 0xFF000000 | (on || ready ? Highway.GOLD : 0x8F7CFF);
-        g.fill(x - 1, y - 1, x + 101, y + 4, 0xFF0B0A14);
-        g.fill(x, y, x + (int) (100 * (on ? r.boostLeft(t) : r.energy)), y + 3, c);
-        if (on || ready) g.drawString(font, on ? "OVERDRIVE x2" : "Shift: Overdrive!", x, y + 6, c, true);
+    /** Who's singing, when the song gave the part to somebody else. */
+    private void tag(GuiGraphics g, Session.Player p, double x, double y) {
+        double age = (System.nanoTime() - p.singerAt) / 1e9;
+        if (p.singer.isEmpty() || Tutorial.on() || age > 2.6) return;
+        int c = Session.colorOf(p.singer);
+        double a = Math.min(1, (2.6 - age) / .5);
+        Glow.begin(g); Glow.spot(x, y, 70, 16, c, .7 * a * (1 + Math.exp(-age * 4))); Glow.end();
+        Overdrive.big(g, p.singer, x, y, 1.5 + 1.2 * Math.exp(-age * 9), (int) (a * 255) << 24 | 0xFFFFFF, Highway.tint(c, .3f));
     }
 
-    private void bars(GuiGraphics g, Session.Player me, Session.Player foe) {
+    private void bars(GuiGraphics g, Session.Player me, Session.Player foe, Show show) {
         if (foe != null) { // tug of war
             long a = 0, b = 0;
             int na = 0, nb = 0;
             for (Session.Player p : Session.players.values()) if (p.side == me.side) { a += p.score; na++; } else { b += p.score; nb++; }
             double x = a / (double) Math.max(1, na), y = b / (double) Math.max(1, nb), share = foe.bot ? me.health : x + y < 1 ? .5 : .5 + Math.max(-.5, Math.min(.5, (x - y) / Math.max(4000, (x + y) * .35)));
             int w = (int) (width * .4), l = (width - w) / 2, top = Config.now.down ? 14 : height - 22, cut = l + (int) (w * (1 - share));
-            g.fill(l - 2, top - 2, l + w + 2, top + 8, 0xFF0B0A14);
-            g.fill(l, top, cut, top + 6, 0xFF000000 | Highway.RED);
-            g.fill(cut, top, l + w, top + 6, 0xFF000000 | Highway.LIME);
-            g.fill(cut - 1, top - 3, cut + 1, top + 9, 0xFFFFFFFF);
+            g.fill(l - 2, top - 2, l + w + 2, top + 9, 0xFF0B0A14);
+            g.fillGradient(l, top, cut, top + 7, 0xFFFF8A7A, 0xFFC92A3A);
+            g.fillGradient(cut, top, l + w, top + 7, 0xFFB6FF8A, 0xFF3FB03A);
+            Glow.begin(g); Glow.spot(cut, top + 3.5, 26, 14, 0xFFFFFF, .75); Glow.end();
+            g.fill(cut - 1, top - 4, cut + 1, top + 11, 0xFFFFFFFF);
             g.drawString(font, String.format("%,d", (int) y), l, top + 11, 0xFFFFC0C0);
             String s = String.format("%,d  %.1f%%  %d missed", me.score, me.acc * 100, me.run.counts[4]);
             g.drawString(font, s, l + w - font.width(s), top + 11, 0xFFE6FFE0);
         } else {
-            int x = 12, y = 12;
-            Highway.text(g, String.format("%,d", me.score), x + 40, y + 6, 1.7, 0xFFFFFFFF);
-            g.drawString(font, String.format("%.1f%%   %s   %d missed", me.acc * 100, me.run.grade(), me.run.counts[4]), x, y + 20, 0xFFD8D8E8);
-            g.fill(x - 1, y + 32, x + 101, y + 38, 0xFF0B0A14);
-            g.fill(x, y + 33, x + (int) (100 * me.health), y + 37, 0xFF000000 | (me.health < .25 ? Highway.RED : Highway.LIME));
+            Ui.panel(g, 8, 8, 132, 50);
+            g.fill(8, 8, 11, 58, 0xFF000000 | Highway.PINK);
+            g.pose().pushPose(); g.pose().translate(18, 14, 0); g.pose().scale(1.7f, 1.7f, 1); g.drawString(font, String.format("%,d", me.score), 0, 0, 0xFFFFFFFF, true); g.pose().popPose();
+            Overdrive.big(g, me.run.grade(), 124, 21, 1.7, 0xFFFFD34A, 0x4A2A00);
+            g.drawString(font, String.format("%.1f%%", me.acc * 100), 18, 32, 0xFFD8D8E8, false);
+            String miss = me.run.counts[4] + " missed";
+            g.drawString(font, miss, 134 - font.width(miss), 32, me.run.counts[4] == 0 ? 0xFF000000 | Highway.LIME : 0xFFA9A4C8, false);
+            health(g, 18, 46, 116, me.health);
         }
         // the rest of the band
-        int y = foe != null ? 30 : 74;
+        int y = foe != null ? 30 : 68;
         if (Session.players.size() > (foe != null ? 2 : 1)) {
             List<Session.Player> l = Session.players.values().stream().sorted((a, b) -> b.score - a.score).toList();
             for (Session.Player p : l) {
@@ -140,6 +160,13 @@ public class PlayScreen extends Screen {
         double done = Math.max(0, Math.min(1, Session.time() / Session.song.length));
         g.fill(0, height - 2, width, height, 0x60000000);
         g.fill(0, height - 2, (int) (width * done), height, 0xFF000000 | Highway.PINK);
+    }
+
+    private static void health(GuiGraphics g, int x, int y, int w, double v) {
+        g.fill(x - 1, y - 1, x + w + 1, y + 7, 0xFF0B0A14);
+        boolean low = v < .25;
+        g.fillGradient(x, y, x + (int) (w * v), y + 6, low ? 0xFFFF9A7A : 0xFFB6FF8A, low ? 0xFFC92A3A : 0xFF3FB03A);
+        for (int i = 1; i < 10; i++) g.fill(x + w * i / 10, y, x + w * i / 10 + 1, y + 6, 0x700B0A14);
     }
 
     // ---------------------------------------------------------------- keys
@@ -162,6 +189,8 @@ public class PlayScreen extends Screen {
             if (key == GLFW.GLFW_KEY_Q) { quit(); return true; }
             if (key == GLFW.GLFW_KEY_B && paused) { Session.auto(!Session.auto); return true; }
         }
+        if (key == GLFW.GLFW_KEY_ENTER && Pad.justNow()) return true; // a controller mod's idea of the A button
+        if (!Pad.justNow()) Pad.keyboard();
         if (key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT || key == GLFW.GLFW_KEY_ENTER) { if (lane(key) < 0) { Session.boost(); return true; } }
         down(lane(key));
         return true; // nothing else hears the keys during a song
@@ -172,33 +201,30 @@ public class PlayScreen extends Screen {
         if (Session.failed && Session.solo) { quit(); return; }
         if (Session.solo && Session.on) {
             paused = !paused;
+            if (paused) for (int i = 0; i < 9; i++) up(i);
             if (paused) Session.sound.pause(); else Session.sound.play();
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;
     }
     private void quit() { Week.stop(); Session.leave(); minecraft.setScreen(null); }
-    @Override public void onClose() { minecraft.setScreen(null); }
+    @Override public void onClose() { if (Session.song != null && Pad.justNow()) return; minecraft.setScreen(null); }
 
-    /** Controllers work without another mod: the arrows and the four buttons are the lanes, the shoulders are the outer ones. */
     private void gamepad() {
-        if (!GLFW.glfwJoystickPresent(GLFW.GLFW_JOYSTICK_1) || !GLFW.glfwJoystickIsGamepad(GLFW.GLFW_JOYSTICK_1)) return;
         int n = Session.me.part.lanes;
-        boolean[] now = new boolean[9];
-        try (GLFWGamepadState s = GLFWGamepadState.malloc()) {
-            if (!GLFW.glfwGetGamepadState(GLFW.GLFW_JOYSTICK_1, s)) return;
-            int L = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT, D = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN, U = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP, R = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT,
-                X = GLFW.GLFW_GAMEPAD_BUTTON_X, A = GLFW.GLFW_GAMEPAD_BUTTON_A, Y = GLFW.GLFW_GAMEPAD_BUTTON_Y, B = GLFW.GLFW_GAMEPAD_BUTTON_B, LB = GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, RB = GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER;
-            if (n == 4) for (int[] m : new int[][]{{L, 0}, {D, 1}, {U, 2}, {R, 3}, {X, 0}, {A, 1}, {Y, 2}, {B, 3}}) now[m[1]] |= s.buttons(m[0]) != 0;
-            else if (n == 5) for (int[] m : new int[][]{{L, 0}, {D, 1}, {U, 3}, {R, 4}, {X, 0}, {A, 1}, {Y, 3}, {B, 4}, {LB, 2}, {RB, 2}}) now[m[1]] |= s.buttons(m[0]) != 0;
-            else {
-                int[][] map = {{L, R, A, Y, B}, {L, D, R, X, A, B}, {L, D, R, LB, X, A, B}, {L, D, U, R, X, A, Y, B}, {L, D, U, R, LB, X, A, Y, B}};
-                for (int i = 0; i < n; i++) now[i] = s.buttons(map[n - 5][i]) != 0;
-                if (n == 7 || n == 9) now[n / 2] |= s.buttons(RB) != 0;
-            }
-            if (s.axes(GLFW.GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) > .5f || s.axes(GLFW.GLFW_GAMEPAD_AXIS_LEFT_TRIGGER) > .5f) Session.boost();
-            boolean menu = s.buttons(GLFW.GLFW_GAMEPAD_BUTTON_START) != 0;
-            if (menu && !padMenu) escape();
-            padMenu = menu;
+        if (paused || Session.failed && Session.solo) {
+            if (Pad.pressed(Pad.START) || Pad.pressed(Pad.A) && paused) { if (paused) escape(); else { Session.restart(); } }
+            else if (Pad.pressed(Pad.Y)) { paused = false; Session.restart(); }
+            else if (Pad.pressed(Pad.X) && paused && Session.solo) Session.auto(!Session.auto);
+            else if (Pad.pressed(Pad.B)) { quit(); return; }
+        } else {
+            if (Pad.pressed(Pad.START)) escape();
+            if (Pad.boost()) Session.boost();
+        }
+        boolean[] now = Pad.lanes(n);
+        if (Config.now.strum) { // a guitar: hold the notes, then strum
+            boolean strum = Pad.strummed();
+            for (int i = 0; i < n && i < 9; i++) { if (pad[i] && (!now[i] || strum)) { pad[i] = false; up(i); } if (strum && now[i]) { pad[i] = true; down(i); } }
+            return;
         }
         for (int i = 0; i < 9; i++) if (now[i] != pad[i]) { pad[i] = now[i]; if (now[i]) down(i); else up(i); }
     }

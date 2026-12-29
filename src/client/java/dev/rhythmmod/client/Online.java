@@ -28,6 +28,8 @@ final class Online {
     static final class Item {
         String id = "", title = "", by = "", info = "", page = "";
         boolean mature;
+        /** a short bit of it to listen to, if the site has one */
+        String sound = "";
         /** null = ask the site first */
         List<FileInfo> files;
     }
@@ -98,6 +100,15 @@ final class Online {
     }
     private static JsonElement get(Site s, String url) throws IOException { return json(follow(url, s.hosts)); }
 
+    /** The bit of a song a site offers for listening. */
+    static Pcm listen(String url) throws IOException {
+        HttpURLConnection c = follow(url, List.of("ppy.sh", "beatsaver.com", "*"));
+        try (InputStream in = c.getInputStream()) {
+            byte[] b = in.readNBytes(14 << 20);
+            String head = new String(b, 0, Math.min(4, b.length), StandardCharsets.ISO_8859_1);
+            return Pcm.read(head.startsWith("OggS") ? "x.ogg" : head.startsWith("RIFF") ? "x.wav" : head.startsWith("fLaC") ? "x.flac" : "x.mp3", b).cut(0, 30000);
+        }
+    }
     private static JsonObject obj(JsonElement e) { return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject(); }
     private static JsonArray arr(JsonObject o, String k) { JsonElement e = o.get(k); return e != null && e.isJsonArray() ? e.getAsJsonArray() : new JsonArray(); }
     private static String str(JsonObject o, String k) { JsonElement e = o.get(k); return e != null && e.isJsonPrimitive() ? e.getAsString() : ""; }
@@ -154,6 +165,7 @@ final class Online {
                 JsonObject last = obj(v.get(v.size() - 1));
                 i.info = join("map by " + str(m, "levelAuthorName"), time(num(m, "duration")), Math.round(num(m, "bpm")) + " BPM", arr(last, "diffs").size() + " charts");
                 i.page = "https://beatsaver.com/maps/" + i.id;
+                i.sound = str(last, "previewURL");
                 i.files = List.of(new FileInfo(i.id + ".zip", str(last, "downloadURL"), 0, ""));
                 l.add(i);
             }
@@ -238,6 +250,7 @@ final class Online {
                 for (JsonElement m : arr(d, "beatmaps")) { modes.add(new String[]{"osu", "taiko", "catch", "mania"}[(int) num(obj(m), "mode_int") & 3]); sec = Math.max(sec, num(obj(m), "total_length")); }
                 i.info = join("map by " + str(d, "creator"), String.join(" ", modes), time(sec), arr(d, "beatmaps").size() + " charts");
                 i.page = "https://osu.ppy.sh/beatmapsets/" + id;
+                i.sound = "https://b.ppy.sh/preview/" + id + ".mp3";
                 i.files = List.of(new FileInfo(id + ".osz", "https://osu.direct/api/d/" + id + "?noVideo=1", 0, "", "https://catboy.best/d/" + id + "n"));
                 l.add(i);
             }
@@ -321,6 +334,7 @@ final class Online {
                 i.mature = "true".equals(str(d, "mature"));
                 i.info = join(time(num(d, "duration") / 1000), "CC " + str(d, "license").toUpperCase(Locale.ROOT) + " " + str(d, "license_version"), str(d, "provider"));
                 i.page = str(d, "foreign_landing_url");
+                i.sound = str(d, "url").matches("(?i).*\\.(mp3|ogg|wav|flac)(\\?.*)?") || str(d, "filetype").equals("mp3") ? str(d, "url") : "";
                 String type = str(d, "filetype");
                 i.files = List.of(new FileInfo((i.by.isBlank() ? "" : i.by.replace(" - ", " ") + " - ") + i.title + "." + (type.matches("[a-z0-9]{2,5}") ? type : "mp3"), str(d, "url"), (long) num(d, "filesize"), ""));
                 l.add(i);

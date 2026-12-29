@@ -20,6 +20,8 @@ public final class SongPlayer {
     private double at, rate = 1;
     private long last = System.nanoTime();
     private boolean running, sounding;
+    /** previews come and go softly */
+    float fade = 1;
 
     /** On the render thread. */
     public SongPlayer(List<Track> tracks, double startAt, double rate) {
@@ -83,7 +85,7 @@ public final class SongPlayer {
         for (Voice v : voices) {
             float want = v.part != null && quiet.test(v.part) ? .12f : 1;
             v.level += (want - v.level) * .35f;
-            AL10.alSourcef(v.source, AL10.AL_GAIN, all * v.level);
+            AL10.alSourcef(v.source, AL10.AL_GAIN, all * v.level * fade);
         }
     }
 

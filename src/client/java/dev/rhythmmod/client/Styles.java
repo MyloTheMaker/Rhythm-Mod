@@ -1,6 +1,7 @@
 package dev.rhythmmod.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Song;
 import java.util.List;
@@ -24,18 +25,19 @@ final class Styles {
         RUNNER("runner", "Runner", "Slimes run at you high and low. Left keys for the ground, right keys for the air, like Muse Dash", true, "PERFECT", "GREAT", "GREAT", "PASS", "MISS"),
         KEYS("keys", "Key Machine", "Slim bars dropping onto a keyboard with light beams, like beatmania and DJMAX", false, "JUST", "GREAT", "GOOD", "BAD", "POOR"),
         TILES("tiles", "Piano Tiles", "Black tiles on white: don't miss one", false, "PERFECT", "GREAT", "GOOD", "OK", "MISS"),
-        SHEET("sheet", "Sheet Music", "The notes on a stave, reading from right to left", true, "BRAVO", "GOOD", "FAIR", "ROUGH", "MISSED");
+        SHEET("sheet", "Sheet Music", "The notes on a stave, reading from right to left", true, "BRAVO", "GOOD", "FAIR", "ROUGH", "MISSED"),
+        ORBIT("orbit", "Orbit", "Two planets dance along a path made of the song's rhythm. One key is all you need, like A Dance of Fire and Ice", false, "PERFECT", "GREAT", "EARLY/LATE", "BARELY", "MISSED");
         final String id, name, tip;
         /** goes across the whole screen */
         final boolean strip;
         final String[] words;
         Style(String id, String name, String tip, boolean strip, String... words) { this.id = id; this.name = name; this.tip = tip; this.strip = strip; this.words = words; }
         /** Two kinds of notes instead of a key for each: any key of the kind will do. */
-        boolean pairs() { return this == DRUM || this == RUNNER; }
+        boolean pairs() { return this == DRUM || this == RUNNER || this == ORBIT; }
     }
     static Style now() { if (Tutorial.on()) return Style.CLASSIC; for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
     /** Which kind a lane is in a style with two: 0 = inside / ground, 1 = outside / air. */
-    static int kind(Style s, int lane, int lanes) { return s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
+    static int kind(Style s, int lane, int lanes) { return s == Style.ORBIT ? 0 : s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
 
     // ---------------------------------------------------------------- drawing
 
@@ -61,6 +63,62 @@ final class Styles {
         notes = p.run.notes;
         beat = song.beatAt(time);
     }
+    /** Just the shapes, for others to draw with. */
+    static Styles pen(GuiGraphics g) { return new Styles(g); }
+    private Styles(GuiGraphics g) { this.g = g; style = null; p = null; song = null; notes = null; t = show = x0 = y0 = x1 = y1 = beat = 0; mine = keys = boost = false; lanes = 0; }
+
+    /** soft light round things, all put on at once at the end: x, y, radius, radius, colour, strength */
+    private final List<double[]> shine = new java.util.ArrayList<>();
+    private void shine(double x, double y, double rx, double ry, int c, double a) { shine.add(new double[]{x, y, rx * 1.6, ry * 1.6, c, a * .34}); if (boost ) shine.add(new double[]{x, y, rx * 2.1, ry * 2.1, Overdrive.GOLD, a * .5}); }
+    /** the edges of the board, for Overdrive's lightning */
+    private double[][] edges = {};
+    /** Sparks when a lane was hit just now. */
+    private void spark(int lane, double x, double y, double size) { if (p.burst == null || p.burst.length != p.lit.length) p.burst = p.lit.clone(); if (p.burst[lane] == p.lit[lane]) return; p.burst[lane] = p.lit[lane]; Glow.burst(p.sparks, x, y, color(lane), size, boost); }
+    private void finish() {
+        if (!shine.isEmpty()) { Glow.begin(g); for (double[] s : shine) Glow.spot(s[0], s[1], s[2], s[3], (int) s[4], s[5]); Glow.end(); }
+        if (boost && edges.length > 0) Overdrive.edge(g, edges, beat);
+        Glow.sparks(g, p.sparks);
+    }
+
+    /** What a note looks like it's made of. */
+    private int tone(Note n) { return tone(n, color(n.lane())); }
+    static int tone(Note n, int c) { return switch (n.kind()) { case MINE -> 0x5A1420; case DEATH -> 0x1A1420; case HEAL -> 0x3BD66B; case GOLD -> 0xFFC93A; case MUST -> 0xFFE23A; default -> c; }; }
+    /** 1 = there, 0 = not to be seen: ghost notes, and the Hidden and Sudden twists */
+    static double seen(Session.Player p, Note n, double q) {
+        double a = 1;
+        if (n.kind() == Kind.GHOST) a = Math.min(a, (q - .42) / .16);
+        if (p.twists.contains("hidden")) a = Math.min(a, (q - .3) / .18);
+        if (p.twists.contains("sudden")) a = Math.min(a, (.48 - q) / .12);
+        return Math.max(0, Math.min(1, a));
+    }
+    private boolean skip(int i, Note n) { return p.run.passed(i) || p.run.waiting(i) && seen(p, n, d(n)) < (style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS ? .02 : .5); }
+    /** Boomerang notes nearly arrive, turn round, and come back. */
+    static double bend(double q) { return q > .5 ? .3 + (q - .5) * 1.4 : q > .3 ? .3 + (.5 - q) * 2.25 : q > 0 ? q * 2.5 : q; }
+
+    /** The sign on a special note. */
+    void badge(Kind k, double x, double y, double r, double a) {
+        if (k == Kind.NORMAL || k == Kind.QUIET || a <= .03) return;
+        double w = System.nanoTime() / 1e9;
+        switch (k) {
+            case MINE, DEATH -> {
+                boolean dead = k == Kind.DEATH;
+                int c = dead ? 0x2A2233 : 0x3A0E18, e = dead ? 0xB46BFF : 0xFF3B4E;
+                for (int i = 0; i < 8; i++) { double n = i * Math.PI / 4 + w * 1.4, m = .24; tri(x + Math.cos(n) * r * 1.5, y + Math.sin(n) * r * 1.5, x + Math.cos(n + m) * r * .85, y + Math.sin(n + m) * r * .85, x + Math.cos(n - m) * r * .85, y + Math.sin(n - m) * r * .85, argb(a, e)); }
+                oval(x, y, r, r, argb(a, c)); circle(x, y, r * .95, Math.max(1, r * .16), argb(a, e));
+                if (dead) { oval(x, y - r * .1, r * .55, r * .5, argb(a, 0xF2ECFF)); rect(x - r * .3, y + r * .2, x + r * .3, y + r * .55, argb(a, 0xF2ECFF)); for (int s = -1; s <= 1; s += 2) oval(x + s * r * .22, y - r * .08, r * .15, r * .17, argb(a, 0x1A1024)); }
+                else { double f = .6 + .4 * Math.sin(w * 9); line(x - r * .4, y - r * .4, x + r * .4, y + r * .4, r * .26, argb(a * f, 0xFFD0D0)); line(x + r * .4, y - r * .4, x - r * .4, y + r * .4, r * .26, argb(a * f, 0xFFD0D0)); }
+            }
+            case HEAL -> { oval(x, y, r, r, argb(a, 0xF2FFF4)); rect(x - r * .22, y - r * .65, x + r * .22, y + r * .65, argb(a, 0x25B455)); rect(x - r * .65, y - r * .22, x + r * .65, y + r * .22, argb(a, 0x25B455)); }
+            case GOLD -> { oval(x, y, r, r, argb(a, 0xA86A00)); oval(x, y, r * .86, r * .86, argb(a, 0xFFE27A), argb(a, 0xFFB52A)); for (int i = 0; i < 5; i++) { double n = -Math.PI / 2 + i * Math.PI * .4, m = .62; tri(x + Math.cos(n) * r * .72, y + Math.sin(n) * r * .72, x + Math.cos(n + m) * r * .3, y + Math.sin(n + m) * r * .3, x + Math.cos(n - m) * r * .3, y + Math.sin(n - m) * r * .3, argb(a, 0xFFFFFF)); } oval(x, y, r * .33, r * .33, argb(a, 0xFFFFFF)); }
+            case MUST -> { double z = r * (1.1 + .12 * Math.sin(w * 10)); tri(x, y - z * 1.1, x + z * 1.1, y + z * .8, x - z * 1.1, y + z * .8, argb(a, 0x241C00)); tri(x, y - z * .85, x + z * .85, y + z * .65, x - z * .85, y + z * .65, argb(a, 0xFFE23A)); rect(x - r * .13, y - r * .4, x + r * .13, y + r * .25, argb(a, 0x241C00)); rect(x - r * .13, y + r * .36, x + r * .13, y + r * .58, argb(a, 0x241C00)); }
+            case BACK -> { oval(x, y, r, r, argb(a, 0x1B1236)); arc(x, y, r * .55, r * .55, r * .24, -2.4, 1.9, argb(a, 0xC9A2FF)); double n = 1.9; tri(x + Math.cos(n) * r * .55 - r * .5, y + Math.sin(n) * r * .55 + r * .02, x + Math.cos(n) * r * .55 + r * .12, y + Math.sin(n) * r * .55 - r * .36, x + Math.cos(n) * r * .55 + r * .12, y + Math.sin(n) * r * .55 + r * .38, argb(a, 0xC9A2FF)); }
+            case GHOST -> { oval(x, y - r * .1, r * .72, r * .75, argb(a * .85, 0xEFF6FF)); rect(x - r * .72, y - r * .1, x + r * .72, y + r * .6, argb(a * .85, 0xEFF6FF)); for (int s = -1; s <= 1; s++) oval(x + s * r * .48, y + r * .6, r * .24, r * .22, argb(a * .85, 0xEFF6FF)); for (int s = -1; s <= 1; s += 2) oval(x + s * r * .26, y - r * .1, r * .13, r * .2, argb(a, 0x232038)); }
+            case SWAP -> { oval(x, y, r, r, argb(a, 0x10263A)); for (int s = -1; s <= 1; s += 2) { double yy = y + s * r * .3; line(x - r * .5, yy, x + r * .5, yy, r * .2, argb(a, 0x7FE4FF)); tri(x + s * r * .8, yy, x + s * r * .35, yy - r * .3, x + s * r * .35, yy + r * .3, argb(a, 0x7FE4FF)); } }
+            case ALT -> { for (int i = 0; i < 4; i++) { double n = i * Math.PI / 2 + w; tri(x + Math.cos(n) * r * .75, y + Math.sin(n) * r * .75, x + Math.cos(n + .8) * r * .2, y + Math.sin(n + .8) * r * .2, x + Math.cos(n - .8) * r * .2, y + Math.sin(n - .8) * r * .2, argb(a, 0xFFFFFF)); } }
+            default -> { }
+        }
+    }
+
     private void draw() {
         switch (style) {
             case STAGE, ROCK -> road();
@@ -71,8 +129,10 @@ final class Styles {
             case SHEET -> sheet();
             case CIRCLES, TARGETS -> places();
             case RING -> ring();
+            case ORBIT -> orbit();
             default -> { }
         }
+        finish();
         g.flush();
     }
 
@@ -83,9 +143,9 @@ final class Styles {
     /** seconds since a lane was last hit */
     private double age(int lane) { return p.lit[lane] == 0 ? 99 : (now - p.lit[lane]) / 1e9; }
     private boolean pressed(int lane) { return p.me ? p.down[lane] != 0 : p.run.held(lane); }
-    private boolean hit(int i) { return !p.run.waiting(i) && !p.run.missed(i); }
+    private boolean hit(int i) { return !p.run.waiting(i) && !p.run.missed(i) && !p.run.passed(i); }
 
-    private void quad(double ax, double ay, int ac, double bx, double by, int bc, double cx, double cy, int cc, double dx, double dy, int dc) {
+    void quad(double ax, double ay, int ac, double bx, double by, int bc, double cx, double cy, int cc, double dx, double dy, int dc) {
         double area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) + (cx - ax) * (dy - ay) - (dx - ax) * (cy - ay);
         VertexConsumer b = g.bufferSource().getBuffer(RenderType.gui());
         Matrix4f m = g.pose().last().pose();
@@ -93,41 +153,41 @@ final class Styles {
         if (area < 0) { b.addVertex(m, (float) ax, (float) ay, 0).setColor(ac); b.addVertex(m, (float) bx, (float) by, 0).setColor(bc); b.addVertex(m, (float) cx, (float) cy, 0).setColor(cc); b.addVertex(m, (float) dx, (float) dy, 0).setColor(dc); }
         else { b.addVertex(m, (float) dx, (float) dy, 0).setColor(dc); b.addVertex(m, (float) cx, (float) cy, 0).setColor(cc); b.addVertex(m, (float) bx, (float) by, 0).setColor(bc); b.addVertex(m, (float) ax, (float) ay, 0).setColor(ac); }
     }
-    private void quad(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy, int c) { quad(ax, ay, c, bx, by, c, cx, cy, c, dx, dy, c); }
-    private void rect(double ax, double ay, double bx, double by, int c) { quad(ax, ay, bx, ay, bx, by, ax, by, c); }
-    private void tri(double ax, double ay, double bx, double by, double cx, double cy, int c) { quad(ax, ay, bx, by, cx, cy, cx, cy, c); }
-    private void line(double ax, double ay, double bx, double by, double w, int c) { double l = Math.max(1e-6, Math.hypot(bx - ax, by - ay)), nx = (ay - by) / l * w / 2, ny = (bx - ax) / l * w / 2; quad(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny, c); }
-    private void oval(double x, double y, double rx, double ry, int c) { oval(x, y, rx, ry, c, c); }
-    private void oval(double x, double y, double rx, double ry, int in, int out) {
+    void quad(double ax, double ay, double bx, double by, double cx, double cy, double dx, double dy, int c) { quad(ax, ay, c, bx, by, c, cx, cy, c, dx, dy, c); }
+    void rect(double ax, double ay, double bx, double by, int c) { quad(ax, ay, bx, ay, bx, by, ax, by, c); }
+    void tri(double ax, double ay, double bx, double by, double cx, double cy, int c) { quad(ax, ay, bx, by, cx, cy, cx, cy, c); }
+    void line(double ax, double ay, double bx, double by, double w, int c) { double l = Math.max(1e-6, Math.hypot(bx - ax, by - ay)), nx = (ay - by) / l * w / 2, ny = (bx - ax) / l * w / 2; quad(ax + nx, ay + ny, bx + nx, by + ny, bx - nx, by - ny, ax - nx, ay - ny, c); }
+    void oval(double x, double y, double rx, double ry, int c) { oval(x, y, rx, ry, c, c); }
+    void oval(double x, double y, double rx, double ry, int in, int out) {
         int n = rx > 30 ? 40 : 20;
         for (int i = 0; i < n; i += 2) {
             double a = i * 2 * Math.PI / n, b = (i + 1) * 2 * Math.PI / n, c = (i + 2) * 2 * Math.PI / n;
             quad(x, y, in, x + Math.cos(a) * rx, y + Math.sin(a) * ry, out, x + Math.cos(b) * rx, y + Math.sin(b) * ry, out, x + Math.cos(c) * rx, y + Math.sin(c) * ry, out);
         }
     }
-    private void arc(double x, double y, double rx, double ry, double w, double from, double to, int c) {
+    void arc(double x, double y, double rx, double ry, double w, double from, double to, int c) {
         int n = Math.max(2, (int) (Math.abs(to - from) * (rx > 30 ? 8 : 4)));
         for (int i = 0; i < n; i++) {
             double a = from + (to - from) * i / n, b = from + (to - from) * (i + 1) / n, k = w / 2;
             quad(x + Math.cos(a) * (rx + k), y + Math.sin(a) * (ry + k), x + Math.cos(b) * (rx + k), y + Math.sin(b) * (ry + k), x + Math.cos(b) * (rx - k), y + Math.sin(b) * (ry - k), x + Math.cos(a) * (rx - k), y + Math.sin(a) * (ry - k), c);
         }
     }
-    private void circle(double x, double y, double r, double w, int c) { arc(x, y, r, r, w, 0, Math.PI * 2, c); }
+    void circle(double x, double y, double r, double w, int c) { arc(x, y, r, r, w, 0, Math.PI * 2, c); }
     private void text(String s, double x, double y, double size, int c) { if ((c >>> 24) < 8) return; Highway.text(g, s, x, y, size, c); }
 
     /** The first note that could still be on screen, and the first one that isn't yet. */
     private int first(double back) { int a = 0, b = notes.size(); double at = t - back; while (a < b) { int m = (a + b) >>> 1; if (notes.get(m).time() < at) a = m + 1; else b = m; } return a; }
     private int last(double ahead) { return first(-ahead); }
-    private double d(Note n) { return (n.time() - t) / show; }
+    private double d(Note n) { double q = (n.time() - t) / show; return n.kind() == Kind.BACK && n.length() <= 0 ? bend(q) : q; }
 
     /** What the last hit was worth, and how many in a row. */
     private void said(double x, double y, double size) {
         if (p.said != null && now - p.saidAt < 550_000_000L) {
             double a = (now - p.saidAt) / 1e9, pop = 1 + .3 * Math.max(0, 1 - a * 9);
             int c = switch (p.said) { case SICK -> style == Style.STAGE ? 0xFFE66B : Highway.CYAN; case GOOD -> Highway.LIME; case OK -> Highway.GOLD; case BAD -> 0xFF9A4A; default -> Highway.RED; };
-            text(style.words[p.said.ordinal()], x, y, size * pop, argb((.55 - a) / .2, c));
+            Overdrive.big(g, p.ouchAt != 0 && now - p.ouchAt < 550_000_000L ? "OUCH!" : style.words[p.said.ordinal()], x, y, size * pop, argb((.55 - a) / .2, mix(c, 0xFFFFFF, .25)), mix(c, 0, .82));
         }
-        if (p.combo >= 5) text(String.valueOf(p.combo), x, y + 11 * size, size * .85, 0xFFFFFFFF);
+        if (p.combo >= 5) Overdrive.big(g, String.valueOf(p.combo), x, y + 11.5 * size, size * (.95 + .12 * pulse()), boost ? 0xFFFFE08A : 0xFFFFFFFF, 0x12101E);
     }
     private void label(int lane, double x, double y, double size) { text(Tutorial.key(lane, lanes), x, y, size, 0xFFFFFFFF); }
 
@@ -149,7 +209,7 @@ final class Styles {
         near = y1 - (y1 - y0) * .13;
         far = y0 + (y1 - y0) * .16;
         double cover = .45 + Config.now.cover * .5;
-        int base = rock ? 0x1C1210 : boost ? 0x3A1F6E : 0x120F2C, edge = boost ? 0xFFD84A : rock ? 0xC9B8A0 : 0x6A5BFF;
+        int base = rock ? 0x1C1210 : 0x120F2C, edge = rock ? 0xC9B8A0 : 0x6A5BFF;
         for (int i = 9; i >= 0; i--) { double a = i / 10.0, b = (i + 1) / 10.0; patch(0, lanes, a == 0 ? -.13 : a, b, argb(cover * fade(a), base), argb(cover * fade(b), base)); }
         if (!rock) for (int l = 0; l < lanes; l++) { // a glow on every lane, brighter while you press it
             double k = pressed(l) ? .42 : .1 + pulse() * .05;
@@ -169,6 +229,15 @@ final class Styles {
             for (int i = 0; i < 4; i++) { double a = i == 0 ? -.13 : i / 4.0, b = (i + 1) / 4.0; int c = side ? edge : rock ? 0xAFA79A : 0x5A52A0; double k = side ? .95 : .6; patch(u - th, u + th, a, b, argb(k * fade(a), c), argb(k * fade(b), c)); }
             if (rock && l == lanes) { u = lanes - .5; patch(u - .014, u + .014, 0, 1, argb(.6, 0xAFA79A), argb(0, 0xAFA79A)); }
         }
+        if (boost) { // chevrons racing towards you
+            Glow.begin(g);
+            for (int i = 0; i < 7; i++) {
+                double q = ((i - beat * 1.4) % 7 + 7) % 7 / 7, k = fade(q) * .5, th = .035;
+                for (int h = 0; h < 2; h++) { double a = h == 0 ? 0 : lanes, m = lanes / 2.0; Glow.quad(px(a, q), py(q), 0, px(m, q - .06), py(q - .06), k, px(m, q - .06 + th), py(q - .06 + th), k * .4, px(a, q + th), py(q + th), 0, i % 2 == 0 ? Overdrive.GOLD : Overdrive.HOT); }
+            }
+            Glow.end();
+        }
+        edges = new double[][]{{px(0, -.1), py(-.1), px(0, .9), py(.9)}, {px(lanes, -.1), py(-.1), px(lanes, .9), py(.9)}};
         // the pads
         for (int l = 0; l < lanes; l++) {
             boolean on = pressed(l);
@@ -184,20 +253,23 @@ final class Styles {
         int from = first(12000), to = last(show * 1.02);
         for (int i = to - 1; i >= from; i--) { // tails
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             if (n.length() <= 0 || hit(i) && !p.run.holds(i)) continue;
             double s = p.run.holds(i) ? 0 : Math.max(-.13, d(n)), e = Math.min(1, (n.end() - t) / show);
             if (e <= s) continue;
-            int c = p.run.missed(i) ? 0x55525F : boost ? mix(color(n.lane()), 0xFFD84A, .45) : color(n.lane());
+            int c = p.run.missed(i) ? 0x55525F : tone(n);
             double half = rock ? .09 : .2, glow = p.run.holds(i) ? .95 : .7;
             for (int k = 0; k < 5; k++) { double a = s + (e - s) * k / 5, b = s + (e - s) * (k + 1) / 5; patch(n.lane() + .5 - half, n.lane() + .5 + half, a, b, argb(glow * fade(a), c), argb(glow * fade(b), c)); patch(n.lane() + .5 - half * .3, n.lane() + .5 + half * .3, a, b, argb(.55 * fade(a), 0xFFFFFF), argb(.55 * fade(b), 0xFFFFFF)); }
         }
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double q = d(n);
             if (q < -.15 || hit(i)) continue;
             boolean miss = p.run.missed(i);
-            int c = miss ? 0x55525F : boost ? mix(color(n.lane()), 0xFFD84A, .45) : color(n.lane());
-            double k = fade(q) * (miss ? .5 : 1), s = w / z(q), x = px(n.lane() + .5, q), y = py(q);
+            int c = miss ? 0x55525F : tone(n);
+            double k = fade(q) * (miss ? .5 : 1) * (p.run.waiting(i) ? seen(p, n, q) : 1), s = w / z(q), x = px(n.lane() + .5, q), y = py(q);
+            if (!miss) shine(x, y, s * .5, s * .3, c, k);
             if (rock) {
                 double r = s * .43;
                 oval(x, y + r * .14, r, r * .52, argb(k, 0x0C0A0A)); oval(x, y, r, r * .5, argb(k, 0xF4F1EA)); oval(x, y - r * .03, r * .84, r * .41, argb(k, c));
@@ -211,35 +283,32 @@ final class Styles {
                 patch(l, r, q - th, q + th, argb(k, c), argb(k, mix(c, 0xFFFFFF, .3)));
                 patch(l + .1, r - .1, q - th * .35, q + th * .45, argb(k, mix(c, 0xFFFFFF, star ? .95 : .7)), argb(k, 0xFFFFFF));
             }
+            if (n.kind() != Kind.NORMAL) badge(n.kind(), x, y - s * .12, s * .27, k);
         }
         for (int l = 0; l < lanes; l++) {
             double a = age(l);
             boolean held = p.run.held(l);
             if (a > .3 && !held) continue;
             double k = held ? .6 + .25 * Math.sin(now / 4e7) : 1 - a / .3, x = px(l + .5, 0);
-            int c = boost ? 0xFFD84A : color(l);
+            int c = color(l);
+            Glow.begin(g);
             if (rock) { // flames
-                for (int f = -2; f <= 2; f++) { double fx = x + f * w * .15, hh = w * (1.05 - Math.abs(f) * .22) * k * (1 + .25 * Math.sin(now / 3e7 + f * 2)); quad(fx - w * .12, near, argb(.9 * k, 0xFF7A1A), fx + w * .12, near, argb(.9 * k, 0xFF7A1A), fx, near - hh, argb(0, 0xFFE08A), fx, near - hh, argb(0, 0xFFE08A)); }
-                oval(x, near, w * .5, w * .26, argb(.8 * k, 0xFFF3C0), argb(0, c));
+                for (int f = -3; f <= 3; f++) { double fx = x + f * w * .13, hh = w * (1.35 - Math.abs(f) * .27) * k * (1 + .3 * Math.sin(now / 3e7 + f * 2)), sway = w * .08 * Math.sin(now / 5e7 + f); Glow.quad(fx - w * .11, near, .75 * k, fx + w * .11, near, .75 * k, fx + sway, near - hh, 0, fx + sway, near - hh, 0, 0xFF5A14); Glow.quad(fx - w * .06, near, .8 * k, fx + w * .06, near, .8 * k, fx + sway, near - hh * .65, 0, fx + sway, near - hh * .65, 0, 0xFFD070); }
+                Glow.spot(x, near, w * .62, w * .32, 0xFFE0A0, .8 * k);
             } else { // a pillar of light
-                quad(px(l + .05, 0), near, argb(.75 * k, c), px(l + .95, 0), near, argb(.75 * k, c), px(l + .8, 0), near - w * 2.1, argb(0, c), px(l + .2, 0), near - w * 2.1, argb(0, c));
-                patch(l + .05, l + .95, -.016, .016, argb(k, 0xFFFFFF), argb(k, 0xFFFFFF));
+                Glow.quad(px(l + .05, 0), near, .7 * k, px(l + .95, 0), near, .7 * k, px(l + .82, 0), near - w * 2.4, 0, px(l + .18, 0), near - w * 2.4, 0, c);
+                Glow.quad(px(l + .32, 0), near, .5 * k, px(l + .68, 0), near, .5 * k, px(l + .58, 0), near - w * 1.7, 0, px(l + .42, 0), near - w * 1.7, 0, 0xFFFFFF);
+                Glow.spot(x, near, w * .7, w * .22, 0xFFFFFF, .6 * k);
             }
+            Glow.end();
         }
+        for (int l = 0; l < lanes; l++) spark(l, px(l + .5, 0), near, w * .5);
         if (keys) for (int l = 0; l < lanes; l++) label(l, px(l + .5, 0), near + w * .42, 1);
         if (mine) meter(px(lanes, 0) + w * .1, near - w * .5);
         said(cx, y0 + (y1 - y0) * .5, mine ? 1.6 : 1.1);
     }
-    /** How much Overdrive there is, in a ring. */
-    private void meter(double x, double y) {
-        double r = 11, e = p.run.energy, a = -Math.PI / 2;
-        x = Math.min(x + r, x1 - r - 2);
-        oval(x, y, r + 3, r + 3, 0xC00B0A14);
-        circle(x, y, r, 3.5, 0xFF2B2745);
-        double full = boost ? p.run.boostLeft(t) : e;
-        if (full > .01) arc(x, y, r, r, 3.5, a, a + Math.PI * 2 * full, boost || e >= .5 ? 0xFFFFD84A : 0xFF8F7CFF);
-        text(boost ? "x2" : e >= .5 ? "!" : (int) (e * 100) + "", x, y, e >= .5 || boost ? 1.1 : .8, boost || e >= .5 ? 0xFFFFD84A : 0xFFFFFFFF);
-    }
+    /** How much Overdrive there is. */
+    private void meter(double x, double y) { if (!Tutorial.on()) Overdrive.meter(g, Math.min(x + 20, x1 - 20), Math.max(y0 + 20, y), p.run, t, beat); }
 
     // ---------------------------------------------------------------- Block Slicer
 
@@ -261,8 +330,9 @@ final class Styles {
         int from = first(12000), to = last(show * 1.02);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double q = d(n);
-            int c = color(n.lane()), dir = Performers.dir(n.lane(), lanes);
+            int c = tone(n), dir = Performers.dir(n.lane(), lanes);
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { // a beam for the long ones
                 double s = p.run.holds(i) ? 0 : Math.max(-.1, q), e = Math.min(1, (n.end() - t) / show);
                 for (int k = 0; k < 6 && e > s; k++) { double a = s + (e - s) * k / 6, b = s + (e - s) * (k + 1) / 6; double[] u = slot(n.lane(), a), v = slot(n.lane(), b); double ra = w * .13 / z(a), rb = w * .13 / z(b); quad(u[0] - ra, u[1], argb(.75 * fade(a), c), u[0] + ra, u[1], argb(.75 * fade(a), c), v[0] + rb, v[1], argb(.75 * fade(b), c), v[0] - rb, v[1], argb(.75 * fade(b), c)); }
@@ -282,8 +352,9 @@ final class Styles {
             }
             if (q < -.15) continue;
             boolean miss = p.run.missed(i);
-            double k = fade(q) * (miss ? .4 : 1), r = w * .42 / z(q);
+            double k = fade(q) * (miss ? .4 : 1) * (p.run.waiting(i) ? seen(p, n, q) : 1), r = w * .42 / z(q);
             double[] f = slot(n.lane(), q), b = slot(n.lane(), q + .06);
+            if (!miss) shine(f[0], f[1], r * 1.1, r * 1.1, c, k);
             double br = w * .42 / z(q + .06);
             if (miss) c = 0x55525F;
             quad(f[0] - r, f[1] - r, f[0] + r, f[1] - r, b[0] + br, b[1] - br, b[0] - br, b[1] - br, argb(k, mix(c, 0xFFFFFF, .25)));
@@ -291,8 +362,10 @@ final class Styles {
             if (b[0] - br < f[0] - r) quad(f[0] - r, f[1] - r, b[0] - br, b[1] - br, b[0] - br, b[1] + br, f[0] - r, f[1] + r, argb(k, mix(c, 0, .5)));
             rect(f[0] - r, f[1] - r, f[0] + r, f[1] + r, argb(k, mix(c, 0, .25)));
             rect(f[0] - r * .88, f[1] - r * .88, f[0] + r * .88, f[1] + r * .88, argb(k, c));
-            sign(f[0], f[1], r * .62, dir, argb(k, 0xFFFFFF));
+            if (n.kind().avoid()) badge(n.kind(), f[0], f[1], r * .6, k); else { sign(f[0], f[1], r * .62, dir, argb(k, 0xFFFFFF)); badge(n.kind(), f[0] + r * .62, f[1] - r * .62, r * .36, k); }
         }
+        for (int l = 0; l < lanes; l++) { double[] q = slot(l, 0); spark(l, q[0], q[1], w * .5); }
+        edges = new double[][]{{px(-.1, -.1), py(-.1), px(-.1, .9), py(.9)}, {px(lanes + .1, -.1), py(-.1), px(lanes + .1, .9), py(.9)}};
         if (keys) for (int l = 0; l < lanes; l++) { double[] s = slot(l, 0); label(l, s[0], s[1] + w * .62, .9); }
         if (mine) meter(cx + (lanes / 2.0 + .2) * w, near);
         said(cx, y0 + (y1 - y0) * .2, mine ? 1.7 : 1.1);
@@ -326,6 +399,7 @@ final class Styles {
         int from = first(12000), to = last(show * 1.1);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double q = d(n), x = l0 + n.lane() * w, y = line - len * q;
             boolean hold = p.run.holds(i), miss = p.run.missed(i);
             if (tiles) {
@@ -335,16 +409,20 @@ final class Styles {
                 if (b <= a) continue;
                 int c = miss ? 0xD84A5A : hit(i) && !hold ? 0xB9B4C8 : 0x17131F;
                 rect(x + 1.5, a + 1, x + w - 1.5, b - 1, argb(hit(i) && !hold ? .5 : 1, c));
-                if (n.length() > 0) line(x + w / 2, a + 6, x + w / 2, b - 8, 2, argb(.8, color(n.lane())));
-                if (!hit(i) || hold) rect(x + 1.5, b - 4, x + w - 1.5, b - 1, argb(1, color(n.lane())));
-                if (hold) rect(x + 1.5, Math.max(a, line - 3), x + w - 1.5, b - 1, argb(.8, color(n.lane())));
+                if (n.length() > 0) line(x + w / 2, a + 6, x + w / 2, b - 8, 2, argb(.8, tone(n)));
+                if (!hit(i) || hold) rect(x + 1.5, b - 4, x + w - 1.5, b - 1, argb(1, tone(n)));
+                if (hold) rect(x + 1.5, Math.max(a, line - 3), x + w - 1.5, b - 1, argb(.8, tone(n)));
+                if (!hit(i) && !miss) { badge(n.kind(), x + w / 2, b - Math.min(th, b - a) / 2, w * .24, 1); if (boost) shine(x + w / 2, b - 6, w * .5, 9, c == 0x17131F ? tone(n) : c, 1); }
                 continue;
             }
-            int c = miss ? 0x55525F : Highway.middle(n.lane(), lanes) ? Highway.GOLD : n.lane() % 2 == 0 ? 0xF1F4FF : 0x4F9BFF;
+            int c = miss ? 0x55525F : tone(n, 0) != 0 ? tone(n, 0) : Highway.middle(n.lane(), lanes) ? Highway.GOLD : n.lane() % 2 == 0 ? 0xF1F4FF : 0x4F9BFF;
             if (n.length() > 0 && (!hit(i) || hold)) { double e = Math.max(top, line - len * (n.end() - t) / show), s = hold ? line : Math.min(line + 20, y); if (s > e) { rect(x + 3, e, x + w - 3, s, argb(hold ? .85 : .5, c)); rect(x + w * .4, e, x + w * .6, s, argb(.5, 0xFFFFFF)); } }
             if (hit(i) || q < -.15 || y < top) continue;
-            rect(x + 1, y - th / 2, x + w - 1, y + th / 2, argb(1, mix(c, 0, .35))); rect(x + 2, y - th / 2 + 1, x + w - 2, y + th / 2 - 1, argb(1, c));
+            rect(x + 1, y - th / 2, x + w - 1, y + th / 2, argb(1, mix(c, 0, .35))); rect(x + 2, y - th / 2 + 1, x + w - 2, y + th / 2 - 1, argb(1, c)); rect(x + 3, y - th / 2 + 1, x + w - 3, y - th / 2 + 2.4, 0x90FFFFFF);
+            if (!miss) { shine(x + w / 2, y, w * .5, th * 1.1, c, 1); badge(n.kind(), x + w / 2, y, w * .25, 1); }
         }
+        for (int l = 0; l < lanes; l++) spark(l, l0 + (l + .5) * w, line, w * .55);
+        edges = new double[][]{{l0 - 3, y1, l0 - 3, top}, {l0 + lanes * w + 3, y1, l0 + lanes * w + 3, top}};
         rect(l0 - 3, line - 1.5, l0 + lanes * w + 3, line + 1.5, argb(.7 + .3 * pulse(), tiles ? Highway.PINK : 0xFF3344));
         for (int l = 0; l < lanes; l++) {
             double x = l0 + l * w, a = age(l);
@@ -363,7 +441,7 @@ final class Styles {
 
     private void drum() {
         double h = Math.min(64, (y1 - y0) * .8), cy = (y0 + y1) / 2, hx = x0 + Math.min(120, (x1 - x0) * .2), len = x1 - hx + h;
-        rect(x0, cy - h / 2 - 3, x1, cy + h / 2 + 3, 0xFF0B0A14); rect(x0, cy - h / 2, x1, cy + h / 2, boost ? 0xFF6A3A1C : 0xFF2C2833);
+        rect(x0, cy - h / 2 - 3, x1, cy + h / 2 + 3, 0xFF0B0A14); rect(x0, cy - h / 2, x1, cy + h / 2, 0xFF2C2833);
         double b0 = Math.ceil(beat / 4) * 4;
         for (int i = 0; i < 12; i++) { double x = hx + (b0 + i * 4 - beat) * 60000 / song.bpmAt(t) / show * len; if (x > x1) break; rect(x - .5, cy - h / 2, x + .5, cy + h / 2, 0x90FFFFFF); }
         int red = 0xF5502C, blue = 0x3FA9F5;
@@ -372,14 +450,18 @@ final class Styles {
         int from = first(12000), to = last(show * 1.1);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double x = hx + d(n) * len, r = h * .29;
             boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
             int c = kind(style, n.lane(), lanes) == 0 ? red : blue;
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) { rect(s, cy - r, e, cy + r, 0xFFFFC53A); oval(e, cy, r, r, 0xFFFFC53A); line(s, cy - r, e, cy - r, 2, 0xFFFFFFFF); line(s, cy + r, e, cy + r, 2, 0xFFFFFFFF); } }
             if (hit(i)) { double a = -d(n) * show / 420; if (a >= 0 && a < 1) face(hx + (x1 - hx) * .5 * a, cy - Math.sin(a * Math.PI * .6) * h * 1.5, r, c, 1 - a); continue; }
             if (x < x0 - r) continue;
-            face(x, cy, twin ? r * 1.42 : r, p.run.missed(i) ? 0x6A6670 : c, p.run.missed(i) ? .6 : 1);
+            if (n.kind().avoid()) badge(n.kind(), x, cy, r * .8, 1); else { face(x, cy, twin ? r * 1.42 : r, p.run.missed(i) ? 0x6A6670 : c, p.run.missed(i) ? .6 : 1); badge(n.kind(), x + r * .7, cy - r * .7, r * .42, 1); }
+            if (!p.run.missed(i)) shine(x, cy, r, r, c, .8);
         }
+        for (int l = 0; l < lanes; l++) spark(l, hx, cy, h * .42);
+        edges = new double[][]{{x0, cy - h / 2 - 2, x1, cy - h / 2 - 2}, {x0, cy + h / 2 + 2, x1, cy + h / 2 + 2}};
         // the drum itself
         double dx = x0 + (hx - x0) * .32;
         rect(x0, cy - h / 2 - 3, x0 + (hx - x0) * .62, cy + h / 2 + 3, 0xFFB5352A);
@@ -415,6 +497,7 @@ final class Styles {
         int from = first(12000), to = last(show * 1.1);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             int k = kind(style, n.lane(), lanes);
             double q = d(n), x = hx + q * len, y = row[k];
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) { rect(s, y - r * .35, e, y + r * .35, argb(.8, col[k])); rect(s, y - r * .1, e, y + r * .1, 0xC0FFFFFF); oval(e, y, r * .6, r * .6, argb(1, col[k])); } }
@@ -424,8 +507,12 @@ final class Styles {
             double hop = Math.abs(Math.sin(beat * Math.PI + i)), sq = 1 - .22 * (1 - hop);
             if (gone) { x = hx + a * 90; y -= Math.sin(a * 2.4) * h * .5; }
             double al = gone ? 1 - a : p.run.missed(i) ? .45 : 1;
+            if (n.kind().avoid() && !gone) { badge(n.kind(), x, y, r * .8, al); continue; }
             slime(x, y + (gone ? 0 : r * (1 - sq) - (k == 1 ? hop * 5 : 0)), r, sq, k == 0 ? 0x6FD04A : 0x8E6BFF, al, k == 1);
+            if (!gone && !p.run.missed(i)) { badge(n.kind(), x + r * .8, y - r * .8, r * .42, 1); shine(x, y, r, r, k == 0 ? 0x6FD04A : 0x8E6BFF, .7); }
         }
+        for (int l = 0; l < lanes; l++) spark(l, hx, row[kind(style, l, lanes)], r * 1.4);
+        edges = new double[][]{{x0, cy - h / 2, x1, cy - h / 2}, {x0, cy + h / 2, x1, cy + h / 2}};
         if (keys || Session.time() < 0) { text("air: " + names(1), hx, row[1] - r * 1.7, 1, 0xFFFFFFFF); text("ground: " + names(0), hx, cy + h / 2 - 5, 1, 0xFFFFFFFF); }
         if (mine) meter(x1 - 40, cy - h / 2 - 18);
         said(hx + 90, cy, 1.5);
@@ -452,13 +539,15 @@ final class Styles {
         int from = first(12000), to = last(show * 1.1);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double x = hx + d(n) * len, y = cy + (2 - (n.lane() + .5) * 4.0 / lanes) * gap;
-            int c = p.run.missed(i) ? 0xB7AEA0 : mix(color(n.lane()), 0, .25);
+            int c = p.run.missed(i) ? 0xB7AEA0 : mix(tone(n), 0, .25);
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) rect(s, y - gap * .18, e, y + gap * .18, argb(.75, c)); }
-            if (hit(i)) { double a = -d(n) * show / 350; if (a >= 0 && a < 1) { oval(hx, y, gap * (.8 + a * 2), gap * (.8 + a * 2), argb(.6 * (1 - a), color(n.lane())), argb(0, color(n.lane()))); note(hx, y - a * gap * 3, gap, c, 1 - a); } continue; }
-            if (x > x0 + 34) note(x, y, gap, c, 1);
+            if (hit(i)) { double a = -d(n) * show / 350; if (a >= 0 && a < 1) { oval(hx, y, gap * (.8 + a * 2), gap * (.8 + a * 2), argb(.6 * (1 - a), tone(n)), argb(0, tone(n))); note(hx, y - a * gap * 3, gap, c, 1 - a); } continue; }
+            if (x > x0 + 34) { if (n.kind().avoid()) badge(n.kind(), x, y, gap * .8, 1); else { note(x, y, gap, c, 1); badge(n.kind(), x + gap, y - gap, gap * .55, 1); } if (boost) shine(x, y, gap, gap, c, .6); }
         }
-        for (int l = 0; l < lanes; l++) { double y = cy + (2 - (l + .5) * 4.0 / lanes) * gap; if (pressed(l)) oval(hx, y, gap * .8, gap * .8, argb(.6, color(l))); if (keys) text(Tutorial.key(l, lanes), hx - 22, y, .8, argb(1, mix(color(l), 0, .4))); }
+        edges = new double[][]{{x0, cy - h / 2, x1, cy - h / 2}, {x0, cy + h / 2, x1, cy + h / 2}};
+        for (int l = 0; l < lanes; l++) { double y = cy + (2 - (l + .5) * 4.0 / lanes) * gap; spark(l, hx, y, gap * 1.6); if (pressed(l)) oval(hx, y, gap * .8, gap * .8, argb(.6, color(l))); if (keys) text(Tutorial.key(l, lanes), hx - 22, y, .8, argb(1, mix(color(l), 0, .4))); }
         if (mine) meter(x1 - 40, cy - h / 2 - 22);
         said(hx + 10, cy - h / 2 - 26, 1.4);
     }
@@ -493,10 +582,12 @@ final class Styles {
         }
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             double q = d(n) / ahead;
             boolean hold = p.run.holds(i), miss = p.run.missed(i);
             double[] s = spot(i, r);
-            int c = color(n.lane());
+            int c = tone(n);
+            if (hit(i) && t - n.time() < 260) spark(n.lane(), s[0], s[1], r * 1.2);
             if (hit(i) && !hold) { double a = (t - Math.max(n.time(), n.end())) / 260; if (a >= 0 && a < 1) { circle(s[0], s[1], r * (1 + a * .7), 3 * (1 - a), argb(1 - a, c)); oval(s[0], s[1], r * (1 + a * .4), r * (1 + a * .4), argb(.5 * (1 - a), 0xFFFFFF), argb(0, c)); } continue; }
             double k = miss ? Math.max(0, 1 - (t - n.time() - 165) / 250) : Math.min(1, (1 - q) * 3);
             if (k <= 0) continue;
@@ -511,7 +602,8 @@ final class Styles {
             if (osu) {
                 oval(at[0], at[1], r, r, argb(k, 0xFFFFFF)); oval(at[0], at[1], r * .88, r * .88, argb(k, mix(miss ? 0x55525F : c, 0, .1)), argb(k, mix(miss ? 0x55525F : c, 0, .45)));
                 if (!hold && !miss) circle(s[0], s[1], r * (1 + 2.6 * Math.max(0, q)), 2, argb(k, c));
-                if (k > .1) text(Tutorial.key(n.lane(), lanes), at[0], at[1], r / 14, argb(k, 0xFFFFFF));
+                if (n.kind().avoid()) badge(n.kind(), at[0], at[1], r * .7, k); else { if (k > .1) text(Tutorial.key(n.lane(), lanes), at[0], at[1], r / 14, argb(k, 0xFFFFFF)); badge(n.kind(), at[0] + r * .75, at[1] - r * .75, r * .38, k); }
+                if (!miss) shine(at[0], at[1], r, r, c, k * .9);
             } else {
                 int dir = Performers.dir(n.lane(), lanes);
                 circle(s[0], s[1], r * .95, 2.5, argb(.9 * k, 0xFFFFFF)); oval(s[0], s[1], r * .85, r * .85, argb(.55 * k, 0x0E0C18)); shape(s[0], s[1], r * .62, dir, argb(.5 * k, c));
@@ -523,6 +615,8 @@ final class Styles {
                 if (!miss && fx > x0 - r && fx < x1 + r && fy > y0 - r && fy < y1 + r) {
                     for (int j = 3; j > 0 && !hold; j--) { double f2 = f + j * .035, d2 = f2 * Math.max(x1 - x0, y1 - y0) * .8, b2 = Math.sin(f2 * Math.PI * 1.5) * r * 1.6; oval(s[0] + Math.cos(an) * d2 - Math.sin(an) * b2, s[1] + Math.sin(an) * d2 + Math.cos(an) * b2, r * (.6 - j * .12), r * (.6 - j * .12), argb(.35 * k, c)); }
                     oval(fx, fy, r * .8, r * .8, argb(1, mix(c, 0, .55))); shape(fx, fy, r * .62, dir, argb(1, c)); shape(fx, fy, r * .34, dir, 0xFFFFFFFF);
+                    shine(fx, fy, r * .8, r * .8, c, 1);
+                    badge(n.kind(), fx + (n.kind().avoid() ? 0 : r * .6), fy - (n.kind().avoid() ? 0 : r * .6), r * (n.kind().avoid() ? .7 : .36), 1);
                 }
                 text(Tutorial.key(n.lane(), lanes), s[0], s[1] + r * 1.4, .9, argb(k, 0xFFFFFF));
             }
@@ -560,21 +654,84 @@ final class Styles {
         int from = first(12000), to = last(show * ahead);
         for (int i = to - 1; i >= from; i--) {
             Note n = notes.get(i);
+            if (skip(i, n)) continue;
             boolean hold = p.run.holds(i), miss = p.run.missed(i);
             if (hit(i) && !hold) continue;
             double q = hold ? 0 : d(n) / ahead, a = angle(n.lane()), k = miss ? Math.max(0, 1 - (t - n.time() - 165) / 200) : 1;
             if (k <= 0 || q < -.35) continue;
             // it grows in the middle first, then flies
             double f = Math.min(1.2, (1 - q) / .75 - .333), grow = Math.min(1, (1 - q) * 4), at = R * (.2 + .8 * Math.max(0, f)), x = cx + Math.cos(a) * at, y = cy + Math.sin(a) * at;
-            int c = miss ? 0x55525F : color(n.lane());
+            int c = miss ? 0x55525F : tone(n);
             boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
             if (n.length() > 0) { double qe = (n.end() - t) / show / ahead, fe = Math.max(0, Math.min(1, (1 - qe) / .75 - .333)), ea = R * (.2 + .8 * fe), ex = cx + Math.cos(a) * ea, ey = cy + Math.sin(a) * ea; line(ex, ey, x, y, r * 1.7, argb(k, c)); line(ex, ey, x, y, r * .9, argb(k, 0x15102B)); oval(ex, ey, r * .85, r * .85, argb(k, c)); }
             if (twin) circle(x, y, r * grow * 1.15, 2, argb(k, Highway.GOLD));
             circle(x, y, r * grow * .8, r * .42 * grow, argb(k, c)); circle(x, y, r * grow, 1.5, argb(k, 0xFFFFFF)); oval(x, y, r * .22 * grow, r * .22 * grow, argb(k, 0xFFFFFF));
+            if (!miss) shine(x, y, r * grow, r * grow, c, k);
+            badge(n.kind(), x, y, r * .62 * grow, k);
         }
+        for (int l = 0; l < lanes; l++) spark(l, cx + Math.cos(angle(l)) * R, cy + Math.sin(angle(l)) * R, r * 1.5);
+        if (boost) { Glow.begin(g); Glow.ring(cx, cy, R, R, 22 + 12 * pulse(), Overdrive.GOLD, .8); Glow.end(); edges = new double[8][]; for (int i = 0; i < 8; i++) { double a = i * Math.PI / 4, b = a + Math.PI / 4; edges[i] = new double[]{cx + Math.cos(a) * R, cy + Math.sin(a) * R, cx + Math.cos(b) * R, cy + Math.sin(b) * R}; } }
         if (mine) meter(cx + R + r, cy + R * .8);
         said(cx, cy - 6, 1.3);
     }
     /** Four lanes sit where their arrows point; more go round evenly, starting at the left. */
     private double angle(int lane) { return lanes == 4 ? new double[]{Math.PI, Math.PI / 2, -Math.PI / 2, 0}[lane] : Math.PI - (lane + .5) * 2 * Math.PI / lanes + Math.PI / 2; }
+
+    // ---------------------------------------------------------------- Orbit
+
+    private void orbit() {
+        Orbit o = Orbit.of(song, p.part);
+        double u = Math.max(20, Math.min(50, Math.min(x1 - x0, y1 - y0) * .17)), ms = 60000 / song.bpmAt(t), ahead = show * 1.9;
+        int i = o.on(t), b = Math.max(0, i - 1);
+        double e = t < o.time[0] ? 1 : 1 - Math.exp(-(t - o.time[i]) / 140), mx = x0 + (x1 - x0) * .42, my = (y0 + y1) / 2;
+        double camX = o.x[b] + (o.x[i] - o.x[b]) * e, camY = o.y[b] + (o.y[i] - o.y[b]) * e;
+        quad(x0, y0, argb(Config.now.cover * .8, 0x140F2B), x1, y0, argb(Config.now.cover * .8, 0x140F2B), x1, y1, argb(Config.now.cover, 0x07060F), x0, y1, argb(Config.now.cover, 0x07060F));
+        int from = Math.max(0, i - 6), to = i;
+        while (to + 1 < o.time.length && to - i < 34 && o.time[to + 1] < t + ahead) to++;
+        double[] X = new double[to - from + 2], Y = new double[X.length], A = new double[X.length];
+        for (int k = from; k < from + X.length && k < o.time.length; k++) {
+            double a = k < i ? 1 - (t - o.time[k + 1]) / (ms * 2.5) : Math.min(1, (t + ahead - o.time[k]) / (ahead * .3));
+            X[k - from] = mx + (o.x[k] - camX) * u; Y[k - from] = my + (o.y[k] - camY) * u + (k < i ? (1 - Math.max(0, a)) * 26 : 0);
+            A[k - from] = Math.max(0, Math.min(1, a));
+        }
+        for (int pass = 0; pass < 2; pass++) for (int k = to; k >= from; k--) { // the edge first, then the tiles
+            double x = X[k - from], y = Y[k - from], a = A[k - from], w = u * (pass == 0 ? .62 : .5);
+            if (a <= .02 || x < x0 - u || x > x1 + u || y < y0 - u || y > y1 + u) continue;
+            int at = o.note[k], c = pass == 0 ? 0x0D0A18 : 0xEDE6F6;
+            if (pass == 1 && at >= 0) { Note n = notes.get(at); c = p.run.missed(at) ? 0x84303E : hit(at) ? mix(tone(n), 0xFFFFFF, .1) : mix(0xEDE6F6, tone(n), n.kind() == Kind.NORMAL ? .34 : .75); }
+            double in = o.in[k];
+            if (k > 0) line(x, y, x - Math.cos(in) * u * .5, y - Math.sin(in) * u * .5, w, argb(a, c));
+            if (k + 1 < o.time.length) line(x, y, x + Math.cos(o.in[k + 1]) * u * .5, y + Math.sin(o.in[k + 1]) * u * .5, w, argb(a, c));
+            oval(x, y, w / 2, w / 2, argb(a, c));
+            if (pass == 0) continue;
+            for (int h = -1; h <= 1; h += 2) if (k > 0) line(x - Math.cos(in) * u * .5 + Math.sin(in) * h * w * .4, y - Math.sin(in) * u * .5 - Math.cos(in) * h * w * .4, x - Math.cos(in) * u * .5 + Math.sin(in) * h * w * .15, y - Math.sin(in) * u * .5 - Math.cos(in) * h * w * .15, 1.4, argb(a * .35, 0x2A2040));
+            if (k > 0 && k + 1 < o.time.length && Math.signum(o.turn[k]) != Math.signum(o.turn[k - 1])) { arc(x, y, u * .14, u * .14, u * .06, .4, 5, argb(a, 0x7A3BE0)); tri(x + u * .22, y + u * .02, x + u * .06, y + u * .02, x + u * .14, y + u * .15, argb(a, 0x7A3BE0)); }
+            if (at < 0) continue;
+            Note n = notes.get(at);
+            if (n.length() > 0) { circle(x, y, u * .36, 2.4, argb(a * .9, Highway.GOLD)); if (p.run.holds(at)) arc(x, y, u * .36, u * .36, 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, (t - n.time()) / n.length())), argb(1, 0xFFFFFF)); }
+            if (!hit(at)) badge(n.kind(), x, y, u * .2, a);
+            if (hit(at)) shine(x, y, u * .5, u * .5, tone(n), a * .8);
+            if (Session.mode.equals("battle") && p == Session.me && k > i) text(Tutorial.key(n.lane(), lanes), x, y - u * .52, .8, argb(a, 0xFFFFFF));
+        }
+        int near = first(300), till = last(show);
+        for (int k = near; k < till; k++) { Note n = notes.get(k); if (o.tile[k] >= 0 || !p.run.waiting(k)) continue; int q = o.on(n.time()); double a = o.angle(n.time(), ms); badge(n.kind(), mx + (o.x[q] + Math.cos(a) - camX) * u, my + (o.y[q] + Math.sin(a) - camY) * u, u * .17, Math.min(1, (1 - (n.time() - t) / show) * 2)); }
+        double px = mx + (o.x[i] - camX) * u, py = my + (o.y[i] - camY) * u, an = o.angle(t, ms), qx = px + Math.cos(an) * u, qy = py + Math.sin(an) * u, r = u * .23;
+        circle(px, py, u, 1.2, argb(.28, 0xFFFFFF));
+        int[] fire = {0xFF6A1E, 0xFFD27A}, ice = {0x2C9BFF, 0xB8F0FF}, still = i % 2 == 0 ? fire : ice, moving = i % 2 == 0 ? ice : fire;
+        Glow.begin(g);
+        for (int k = 22; k > 0; k--) { // tails
+            double at = t - k * 11;
+            int j = o.on(at);
+            double f = 1 - k / 23.0, a = o.angle(at, ms);
+            Glow.spot(mx + (o.x[j] + Math.cos(a) - camX) * u, my + (o.y[j] + Math.sin(a) - camY) * u, r * (.5 + 1.1 * f), (j % 2 == 0 ? ice : fire)[0], .5 * f);
+        }
+        Glow.spot(px, py, r * 2.6, still[0], .7); Glow.spot(qx, qy, r * 2.6, moving[0], .8);
+        Glow.end();
+        for (int k = 0; k < 2; k++) { double x = k == 0 ? px : qx, y = k == 0 ? py : qy; int[] c = k == 0 ? still : moving; oval(x, y, r, r, argb(1, c[1]), argb(1, c[0])); oval(x - r * .3, y - r * .35, r * .3, r * .24, 0xB0FFFFFF); }
+        for (int l = 0; l < lanes; l++) spark(l, px, py, u * .55);
+        if (boost) { Glow.begin(g); Glow.ring(px, py, u, u, 14 + 8 * pulse(), Overdrive.GOLD, .8); Glow.end(); double[][] q = new double[6][]; for (int k = 0; k < 6; k++) { double a = k * Math.PI / 3 + t / 500, z = a + Math.PI / 3; q[k] = new double[]{px + Math.cos(a) * u, py + Math.sin(a) * u, px + Math.cos(z) * u, py + Math.sin(z) * u}; } edges = q; }
+        if (mine) meter(x1 - 46, y0 + 26);
+        if (keys || t < 0) text(Session.mode.equals("battle") && p == Session.me ? "press the key above each tile" : "press any key when a planet lands on a tile", (x0 + x1) / 2, y1 - 14, 1, 0xFFFFFFFF);
+        said((x0 + x1) / 2, y0 + (y1 - y0) * .13, 1.6);
+    }
 }

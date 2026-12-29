@@ -36,8 +36,7 @@ public class ResultsScreen extends Screen {
         Session.Player me = Session.me;
         Library.Entry e = Session.song == null ? null : Library.get(Session.song.id);
         if (me == null || e == null) { onClose(); return; }
-        String d = "", part = me.part.id;
-        for (var c : e.song().charts.entrySet()) if (c.getValue() == Session.chart) d = c.getKey();
+        String d = Session.diff, part = me.part.id;
         String inst = me.instrument;
         double rate = Session.rate;
         again = true;

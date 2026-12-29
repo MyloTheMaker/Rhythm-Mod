@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.rhythmmod.Chunk;
 import dev.rhythmmod.Msg;
 import dev.rhythmmod.RhythmMod;
+import dev.rhythmmod.client.experimental.HatLink;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
@@ -13,6 +14,9 @@ import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
@@ -45,13 +49,14 @@ public final class RhythmClient implements ClientModInitializer {
             Session.tick();
             if (Demo.ON) Demo.tick(mc);
         });
-        WorldRenderEvents.START.register(c -> { Session.frame(); HatLink.draw(); });
+        WorldRenderEvents.START.register(c -> { Pad.frame(); Pad.menu(Minecraft.getInstance()); Session.frame(); Preview.frame(); HatLink.draw(); });
         HudRenderCallback.EVENT.register((g, d) -> audience(g));
 
         List<ResourceLocation> props = new ArrayList<>();
         for (String p : new String[]{"bow", "drumstick", "mallet", "maraca", "hand_bell"}) props.add(RhythmMod.id("prop/" + p));
         ModelLoadingPlugin.register(c -> c.addModels(props));
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) helper.register(new InstrumentLayer(r)); });
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) { helper.register(new InstrumentLayer(r)); helper.register(new AuraLayer(r)); } });
+        ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { ScreenEvents.afterRender(s).register((x, g, mx, my, d) -> Pad.draw(g, x)); if (s.getClass().getName().startsWith("dev.rhythmmod.")) { ScreenMouseEvents.beforeMouseClick(s).register((x, mx, my, b) -> { if (!Pad.justNow()) Pad.keyboard(); }); ScreenKeyboardEvents.beforeKeyPress(s).register((x, k, c, m) -> { if (!Pad.justNow()) Pad.keyboard(); }); } });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return RhythmMod.id("animations"); }
             @Override public void onResourceManagerReload(ResourceManager m) { Anim.clear(); }

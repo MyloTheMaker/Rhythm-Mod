@@ -129,6 +129,19 @@ public record Pcm(short[] data, int channels, int rate) {
         return o.done(ch, 48000);
     }
 
+    /** From the end to the start, where the end is at the given time. */
+    Pcm backwards(double length) {
+        int n = (int) (length / 1000 * rate), have = data.length / channels;
+        short[] o = new short[n * channels];
+        for (int i = 0; i < n; i++) { int f = n - 1 - i; if (f < have) for (int c = 0; c < channels; c++) o[i * channels + c] = data[f * channels + c]; }
+        return new Pcm(o, channels, rate);
+    }
+    /** A piece of it. */
+    Pcm cut(double from, double length) {
+        int a = Math.max(0, Math.min(data.length / channels, (int) (from / 1000 * rate))), b = Math.min(data.length / channels, a + (int) (length / 1000 * rate));
+        return new Pcm(Arrays.copyOfRange(data, a * channels, Math.max(a, b) * channels), channels, rate);
+    }
+
     /** One channel of plain numbers, for the chart maker. */
     public float[] mono() {
         float[] f = new float[data.length / channels];

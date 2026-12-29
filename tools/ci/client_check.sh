@@ -37,9 +37,11 @@ if [ $MODE = duo ]; then
   for f in client.log /tmp/g/guest.log server.log; do echo "== $f"; grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|joined|left the" $f | grep -viE "realms|telemetry|authlib" | cut -c1-900 | tail -40; done
   grep -q "DEMO finished" client.log && grep -q "DEMO finished" /tmp/g/guest.log; exit $?
 fi
+sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
+rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
-(timeout 780 ./gradlew packedClient -Pdemo --no-daemon > client.log 2>&1)
+(timeout 1020 ./gradlew packedClient -Pdemo --no-daemon > client.log 2>&1)
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
 grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|ERROR|mixin" client.log | grep -viE "realms|telemetry|authlib|narrator|refmap" | cut -c1-260 | head -120
-echo "hat page $(wc -c < page.html) bytes, $(grep -c data hat.txt) pictures, $(grep data hat.txt | sort -u | wc -l) different"
+echo "controller:"; tail -5 pad.log; echo "hat page $(wc -c < page.html) bytes, $(grep -c data hat.txt) pictures, $(grep data hat.txt | sort -u | wc -l) different"
 grep -q "DEMO finished" client.log

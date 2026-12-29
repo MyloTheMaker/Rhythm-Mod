@@ -30,7 +30,28 @@ public final class DemoSongs {
                 String name = j.get("name").getAsString();
                 if (!name.equals("Backing")) Charter.partFrom(s, st, name, j.get("instrument").getAsString());
             }
+            for (JsonElement c : o.getAsJsonArray("cues")) { var x = c.getAsJsonArray(); s.cues.add(new Cue(x.get(0).getAsDouble(), x.get(1).getAsString(), x.get(2).getAsString(), x.get(3).getAsString(), x.get(4).getAsDouble(), x.get(5).getAsDouble())); }
             if (!s.tidy()) throw new IllegalStateException(s.title);
+            // special notes and mines, only for the one who plays against the others; fewer of them when it's easy
+            double beat = 60000 / o.get("bpm").getAsDouble();
+            int level = 0;
+            for (Chart c : s.charts.values()) {
+                Part p = c.parts.get("player");
+                java.util.Random r = new java.util.Random(4);
+                if (p == null) break;
+                for (JsonElement w : o.getAsJsonArray("special")) {
+                    var x = w.getAsJsonArray();
+                    double from = x.get(0).getAsDouble() * beat - 5, to = x.get(1).getAsDouble() * beat - 5;
+                    Part q = new Part(p.id, p.name, p.instrument).lanes(p.lanes);
+                    for (Note n : p.notes) if (n.time() >= from && n.time() < to) q.notes.add(n);
+                    p.notes.removeAll(q.notes);
+                    Twists.special(q, r, x.get(2).getAsInt() + (level == 0 ? 3 : 0));
+                    p.notes.addAll(q.notes);
+                }
+                p.tidy();
+                for (JsonElement w : o.getAsJsonArray("mines")) { var x = w.getAsJsonArray(); Twists.mines(s, p, r, x.get(0).getAsDouble() * beat, x.get(1).getAsDouble() * beat - 5, x.get(2).getAsDouble() * (level == 0 ? .5 : 1)); }
+                level++;
+            }
             String id = s.title.toLowerCase().replace(' ', '_');
             Files.writeString(out.resolve(id + ".json"), s.toJson().toString());
             list.append(id).append('\n');

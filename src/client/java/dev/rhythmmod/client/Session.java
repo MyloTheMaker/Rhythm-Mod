@@ -5,6 +5,7 @@ import dev.rhythmmod.Chunk;
 import dev.rhythmmod.Msg;
 import dev.rhythmmod.RhythmMod;
 import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Kind;
 import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
 import dev.rhythmmod.song.Run;
@@ -12,6 +13,7 @@ import dev.rhythmmod.song.Song;
 import dev.rhythmmod.song.Store;
 import dev.rhythmmod.song.Synth;
 import dev.rhythmmod.song.SynthTrack;
+import dev.rhythmmod.song.Twists;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -54,6 +56,18 @@ public final class Session {
         public long saidAt, missedAt;
         PoseSet poses = new PoseSet();
         double[] botMiss;
+        /** the last lights that already had their sparks, and the sparks */
+        long[] burst;
+        final List<double[]> sparks = new ArrayList<>();
+        /** what the song does to their notes: upside down (0 to 1), swaying (0 to 1), and the player's own twists */
+        double flip, wave;
+        java.util.Set<String> twists = java.util.Set.of();
+        long ouchAt;
+        /** who they are right now, when the song changes singers */
+        String singer = "";
+        long singerAt;
+        boolean alt;
+        final java.util.Set<String> known = new java.util.HashSet<>();
         int next;
     }
 
@@ -78,7 +92,13 @@ public final class Session {
     /** the mod plays for you; helped = it did so at some point in this song */
     public static boolean auto, helped;
     public static boolean on, loading, solo, local, watching, failed, over, turns;
-    public static String mode = "solo";
+    public static String mode = "solo", diff = "";
+    /** the next of the song's events to act on, and its pictures */
+    private static int cue;
+    static final Map<String, net.minecraft.resources.ResourceLocation> PICTURES = new java.util.HashMap<>();
+    static final Map<String, int[]> SIZES = new java.util.HashMap<>();
+    /** when Overdrive last began */
+    static long boosted;
     public static Vec3 center = Vec3.ZERO;
     public static float yaw;
     public static double rate = 1;
@@ -200,10 +220,13 @@ public final class Session {
         for (Tag x : ms) { CompoundTag c = (CompoundTag) x; if (c.getInt("side") != 2) Performers.start(c.getUUID("id"), c.getString("instrument"), about.getDouble("bpm"), 4, PoseSet.read(c.getCompound("poses"))); }
         Library.Entry e = Library.get(t.getString("hash"));
         if (e == null || !e.song().charts.containsKey(t.getString("diff"))) { send(Msg.of("loaded")); return; }
-        song = e.song();
-        chart = song.charts.get(t.getString("diff"));
         mode = t.getString("mode");
         solo = mode.equals("solo");
+        diff = t.getString("diff");
+        cue = 0;
+        java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
+        song = Twists.apply(e.song(), twists, solo);
+        chart = song.charts.get(diff);
         local = false;
         turns = t.getBoolean("turns") && !chart.parts.containsKey("opponent");
         rate = Math.max(.5, Math.min(2, t.getDouble("rate")));
@@ -219,7 +242,7 @@ public final class Session {
             if (c.getInt("side") == 2) continue;
             Player p = player(c.getUUID("id"), c.getString("name"), c.getString("instrument"), c.getInt("side"), c.getString("part"));
             p.poses = PoseSet.read(c.getCompound("poses"));
-            if (p.id.equals(self)) { me = p; p.me = true; }
+            if (p.id.equals(self)) { me = p; p.me = true; p.twists = twists; }
         }
         watching = me == null;
         opponent();
@@ -227,7 +250,9 @@ public final class Session {
         loading = true;
         int gen = ++generation;
         Song s = song;
-        CompletableFuture.supplyAsync(() -> tracks(e, s)).whenComplete((tracks, err) -> mc().execute(() -> {
+        boolean backwards = solo && twists.contains("backwards");
+        pictures(e, s, gen);
+        CompletableFuture.supplyAsync(() -> tracks(e, s, backwards)).whenComplete((tracks, err) -> mc().execute(() -> {
             if (gen != generation) return;
             loading = false;
             if (err != null) { RhythmMod.LOG.error("Loading {}", s.title, err); say("Couldn't load the music: " + (err.getCause() == null ? err : err.getCause()).getMessage()); }
@@ -279,15 +304,60 @@ public final class Session {
     }
 
     /** Decodes the recordings and plays the written notes. Away from the game's thread. */
-    private static List<SongPlayer.Track> tracks(Library.Entry e, Song s) {
+    static List<SongPlayer.Track> tracks(Library.Entry e, Song s, boolean backwards) {
         List<SongPlayer.Track> out = new ArrayList<>();
         java.util.Set<String> have = new java.util.HashSet<>();
-        for (Song.Stem st : s.stems) try { out.add(new SongPlayer.Track(st.part, Pcm.read(st.file, Files.readAllBytes(e.folder().resolve(st.file))))); } catch (Exception x) { RhythmMod.LOG.warn("Skipped {}", st.file, x); have.add(st.file + ": " + x.getMessage()); }
+        for (Song.Stem st : s.stems) try { out.add(new SongPlayer.Track(st.part, turned(Pcm.read(st.file, Files.readAllBytes(e.folder().resolve(st.file))), s.length, backwards))); } catch (Exception x) { RhythmMod.LOG.warn("Skipped {}", st.file, x); have.add(st.file + ": " + x.getMessage()); }
         if (out.isEmpty() && !have.isEmpty()) throw new IllegalStateException(have.iterator().next());
         Map<String, List<SynthTrack>> groups = new LinkedHashMap<>();
         for (SynthTrack t : s.synth) groups.computeIfAbsent(t.part == null ? "" : t.part, k -> new ArrayList<>()).add(t);
         groups.forEach((k, v) -> out.add(new SongPlayer.Track(k.isEmpty() ? null : k, new Pcm(Synth.render(v, s.length), 1, Synth.RATE))));
         return out;
+    }
+
+    private static Pcm turned(Pcm p, double length, boolean backwards) { return backwards ? p.backwards(length) : p; }
+    /** The pictures a mod shows over the song. */
+    private static void pictures(Library.Entry e, Song s, int gen) {
+        for (var l : PICTURES.values()) mc().getTextureManager().release(l);
+        PICTURES.clear();
+        SIZES.clear();
+        if (e.folder() == null || s.pictures.isEmpty()) return;
+        for (String f : s.pictures) CompletableFuture.supplyAsync(() -> { try (var in = Files.newInputStream(e.folder().resolve(f))) { return com.mojang.blaze3d.platform.NativeImage.read(in); } catch (Exception x) { RhythmMod.LOG.warn("Skipped the picture {}: {}", f, x.toString()); return null; } }).thenAccept(i -> mc().execute(() -> {
+            if (i == null) return;
+            if (gen != generation || i.getWidth() > 8192 || i.getHeight() > 8192) { i.close(); return; }
+            SIZES.put(f, new int[]{i.getWidth(), i.getHeight()});
+            PICTURES.put(f, mc().getTextureManager().register("rhythmmod_picture", new net.minecraft.client.renderer.texture.DynamicTexture(i)));
+        }));
+    }
+
+    /** What the song's events do to the people in it. What they do to the screen is up to Show. */
+    private static void cues(double t) {
+        for (; cue < song.cues.size() && song.cues.get(cue).time() <= t; cue++) {
+            dev.rhythmmod.song.Cue c = song.cues.get(cue);
+            if (Config.now.effects == 0 || !List.of("singer", "pose", "alt").contains(c.type())) continue;
+            for (Player p : players.values()) {
+                if (!p.part.id.equals(c.who())) continue;
+                if (c.type().equals("alt")) p.alt = c.a() > 0;
+                if (c.type().equals("pose")) {
+                    String a = c.text().toLowerCase();
+                    Performers.pose(p.id, a.contains("left") ? "left" : a.contains("down") ? "down" : a.contains("up") ? "up" : a.contains("right") ? "right" : a.contains("miss") || a.contains("hurt") || a.contains("scared") || a.contains("hit") ? "miss" : "middle");
+                }
+                if (c.type().equals("singer")) {
+                    boolean first = p.known.add(c.text());
+                    p.singer = c.text();
+                    p.singerAt = System.nanoTime();
+                    if (first && !c.text().isEmpty()) { Performers.pose(p.id, "middle"); puff(p, colorOf(c.text())); }
+                }
+            }
+        }
+        for (Player p : players.values()) Performers.aura(p.id, p.run.boosting(t) ? Overdrive.GOLD : p.singer.isEmpty() ? 0 : colorOf(p.singer));
+    }
+    static int colorOf(String who) { return new int[]{0xFF4A5E, 0xB45CFF, 0x35D6FF, 0x74E84A, 0xFFA23A, 0xFF4FA3, 0x4A7DFF, 0xFFE04A, 0x3BE0B0, 0xF08CFF}[Math.floorMod(who.toLowerCase().hashCode() * 31 >> 3, 10)]; }
+    private static void puff(Player p, int c) {
+        Vec3 v = whereIs(p, 1);
+        if (v == null || mc().level == null) return;
+        var dust = new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f), 1.7f);
+        for (int i = 0; i < 70; i++) { double a = i * .7, r = .5 + i % 5 * .12; mc().level.addParticle(dust, v.x + Math.cos(a) * r, v.y + i * .03, v.z + Math.sin(a) * r, 0, .05, 0); if (i % 3 == 0) mc().level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD, v.x, v.y + 1, v.z, Math.cos(a) * .12, .04, Math.sin(a) * .12); }
     }
 
     private static void go() {
@@ -309,6 +379,7 @@ public final class Session {
         double t = time();
         sound.mix(part -> { for (Player p : players.values()) if (p.part.id.equals(part) && System.nanoTime() - p.missedAt < 900_000_000L && p.missedAt != 0) return true; return false; });
         if (!on || !sound.running()) return;
+        cues(t);
         for (Player p : players.values()) {
             if (p.bot) bot(p, t);
             if (p.me && !failed) {
@@ -331,10 +402,11 @@ public final class Session {
         List<Note> n = p.run.notes;
         for (; p.next < n.size() && n.get(p.next).time() <= t; p.next++) {
             Note x = n.get(p.next);
+            if (x.kind().avoid()) { p.run.miss(p.next); continue; }
             boolean duel = p.part.id.equals("opponent") || p.part.id.equals("player");
             if (!duel && p.botMiss[p.next] < .05) { p.run.miss(p.next); continue; }
             p.run.hit(p.next, duel || p.botMiss[p.next] > .35 ? Run.Judge.SICK : Run.Judge.GOOD);
-            light(p, x.lane(), x.length() > 0);
+            light(p, x);
             if (x.length() > 0) p.down[x.lane()] = System.nanoTime() + (long) (x.length() / rate * 1e6);
         }
         for (int l = 0; l < p.part.lanes; l++) if (p.down[l] != 0 && !p.run.held(l)) { p.down[l] = 0; Performers.release(p.id, l); }
@@ -345,24 +417,27 @@ public final class Session {
         List<Note> n = p.run.notes;
         for (int l = 0; l < p.part.lanes; l++) if (p.down[l] != 0 && !p.run.held(l) && now - p.down[l] > 90_000_000L) { p.down[l] = 0; ups.add(l); Performers.release(p.id, l); }
         for (int i = p.run.first(); i < n.size() && n.get(i).time() <= t; i++) {
-            if (!p.run.waiting(i)) continue;
             Note x = n.get(i);
+            if (!p.run.waiting(i) || x.kind().avoid()) continue;
             p.run.hit(i, Run.Judge.SICK);
             hits.add(i << 3);
             downs.add(x.lane());
             p.said = Run.Judge.SICK;
             p.saidAt = now;
-            light(p, x.lane(), x.length() > 0);
+            light(p, x);
             p.down[x.lane()] = now;
         }
     }
     static void auto(boolean b) { if (!solo || me == null || Tutorial.on()) return; helped |= b; auto = false; for (int l = 0; l < me.part.lanes; l++) if (me.down[l] != 0) release(l); auto = b; }
-    private static void light(Player p, int lane, boolean hold) { p.lit[lane] = System.nanoTime(); p.missedAt = 0; Performers.hit(p.id, lane, hold); }
+    private static void light(Player p, Note n) { p.lit[n.lane()] = System.nanoTime(); p.missedAt = 0; if (n.kind() != Kind.QUIET) Performers.hit(p.id, n.lane(), n.length() > 0, p.alt || n.kind() == Kind.ALT); }
+    /** A mine went off. */
+    private static void ouch(Player p) { missed(p); p.ouchAt = System.nanoTime(); Performers.miss(p.id); if (p.me && mc().player != null) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE.value(), 1.6f, .5f)); }
     private static void missed(Player p) { p.missedAt = p.saidAt = System.nanoTime(); p.said = Run.Judge.MISS; }
 
     /** Overdrive: everything counts double for a while. */
     static void boost() {
         if (me == null || !on || failed || Tutorial.on() || !me.run.boost(time())) return;
+        boosted = System.nanoTime();
         if (mc().player != null) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 1.4f));
     }
     /** In the styles with two kinds of notes: the lane each key really went to. */
@@ -374,11 +449,12 @@ public final class Session {
             went[lane] = lane;
             Styles.Style s = Styles.now();
             if (s.pairs() && !mode.equals("battle") && !auto) {
-                double best = 1e9;
+                double best = 1e9, bang = 1e9;
                 for (int i = me.run.first(); i < me.run.notes.size(); i++) {
                     Note n = me.run.notes.get(i);
                     if (n.time() > time() + Run.LATE) break;
-                    if (!me.run.waiting(i) || n.time() < time() - Run.LATE || Styles.kind(s, n.lane(), me.part.lanes) != Styles.kind(s, lane, me.part.lanes)) continue;
+                    if (!me.run.waiting(i) || n.time() < time() - Run.LATE || n.kind().avoid() && (best < 1e9 || Math.abs(n.time() - time()) > 75) || Styles.kind(s, n.lane(), me.part.lanes) != Styles.kind(s, lane, me.part.lanes)) continue;
+                    if (n.kind().avoid()) { if (bang == 1e9) { bang = n.time(); went[lane] = n.lane(); } continue; }
                     if (n.time() < best) { best = n.time(); went[lane] = n.lane(); }
                 }
                 lane = went[lane];
@@ -391,9 +467,10 @@ public final class Session {
         int i = me.run.press(lane, time());
         if (i >= 0) {
             hits.add(i << 3 | me.run.last.ordinal());
+            if (me.run.notes.get(i).kind().avoid()) { ouch(me); return; }
             me.said = me.run.last;
             me.saidAt = System.nanoTime();
-            light(me, lane, me.run.held(lane));
+            light(me, me.run.notes.get(i));
         } else if (!again) Performers.hit(me.id, lane, false);
     }
     static void release(int lane) {
@@ -414,7 +491,7 @@ public final class Session {
                 int i = x >> 3, j = x & 7;
                 if (i < 0 || i >= p.run.notes.size() || j > 4) continue;
                 Note n = p.run.notes.get(i);
-                if (j == 4) { p.run.miss(i); missed(p); Performers.miss(u); } else { p.run.hit(i, Run.Judge.values()[j]); p.said = p.run.last; p.saidAt = System.nanoTime(); light(p, n.lane(), n.length() > 0); }
+                if (j == 4 && n.kind().avoid()) { p.run.hit(i, Run.Judge.BAD); ouch(p); } else if (j == 4) { p.run.miss(i); missed(p); Performers.miss(u); } else { p.run.hit(i, Run.Judge.values()[j]); p.said = p.run.last; p.saidAt = System.nanoTime(); light(p, n); }
             }
             for (int l : t.getIntArray("u")) if (l >= 0 && l < p.part.lanes) { p.run.release(l, time()); Performers.release(u, l); }
             p.score = t.getInt("score"); p.combo = t.getInt("combo"); p.health = t.getDouble("health"); p.acc = t.getDouble("acc");
@@ -459,7 +536,8 @@ public final class Session {
         sound.seek(-2000 * rate);
         failed = over = told = false;
         helped = auto;
-        for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
+        cue = 0;
+        for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }
 
@@ -474,6 +552,9 @@ public final class Session {
         me = null;
         watching = false;
         song = null;
+        for (var l : PICTURES.values()) mc().getTextureManager().release(l);
+        PICTURES.clear();
+        SIZES.clear();
         if (botBody != null && mc().level != null) mc().level.removeEntity(botBody.getId(), Entity.RemovalReason.DISCARDED);
         botBody = null;
         hits.clear(); downs.clear(); ups.clear();

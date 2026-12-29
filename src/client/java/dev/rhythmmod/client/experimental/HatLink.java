@@ -1,6 +1,9 @@
-package dev.rhythmmod.client;
+package dev.rhythmmod.client.experimental;
 
 import dev.rhythmmod.RhythmMod;
+import dev.rhythmmod.client.Config;
+import dev.rhythmmod.client.Performers;
+import dev.rhythmmod.client.Session;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,7 +29,7 @@ public final class HatLink {
     static boolean linked() { return viewers > 0 && hat; }
     static String status() { return linked() ? "Hat connected" : viewers > 0 ? "Page open. Press Connect on it." : server != null ? "Press Connect the hat, then Connect on the page that opens" : "Starting..."; }
 
-    static synchronized void set(boolean on) {
+    public static synchronized void set(boolean on) {
         if (!on) { ServerSocket s = server; server = null; if (s != null) try { s.close(); } catch (IOException ignored) {} return; }
         if (server != null) return;
         try {
@@ -82,7 +85,7 @@ public final class HatLink {
     // ---------------------------------------------------------------- the pictures
 
     /** Every frame; makes at most 30 pictures a second, and none when nobody's looking. */
-    static void draw() {
+    public static void draw() {
         if (viewers == 0) return;
         long now = System.nanoTime();
         if (now - made < 33_000_000) return;

@@ -34,7 +34,7 @@ final class Mods {
 
     Mods(Bundle b) {
         this.b = b;
-        if (b.only != null) for (String n : b.names()) index(n); else for (String n : b.names()) index(n);
+        for (String n : b.names()) index(n);
         for (String n : b.names()) {
             String low = n.toLowerCase(Locale.ROOT), id = Bundle.stem(Bundle.base(low));
             if (!low.endsWith(".lua") && !low.endsWith(".hx") && !low.endsWith(".hxc") && !low.endsWith(".hscript")) continue;
@@ -43,7 +43,8 @@ final class Mods {
             if (event) { List<Cue> l = new ArrayList<>(); calls(text(n), 0, l, new Tags(text(n))); if (!l.isEmpty()) events.put(Bundle.plain(id), l); }
         }
     }
-    private void index(String n) { if (Bundle.ext(n).equals("png")) { String low = n.toLowerCase(Locale.ROOT); int i = low.lastIndexOf("images/"); files.putIfAbsent(i >= 0 ? low.substring(i + 7, low.length() - 4) : Bundle.stem(Bundle.base(low)), n); } }
+    private void index(String n) { if (Bundle.ext(n).equals("png") && !b.has(n.substring(0, n.length() - 4) + ".xml") && !b.has(n.substring(0, n.length() - 4) + ".txt")) { // sheets of many pictures are no overlays
+            String low = n.toLowerCase(Locale.ROOT); int i = low.lastIndexOf("images/"); files.putIfAbsent(i >= 0 ? low.substring(i + 7, low.length() - 4) : Bundle.stem(Bundle.base(low)), n); } }
     private String text(String n) { try { return b.bytes(n).length > 2 << 20 ? "" : b.text(n); } catch (java.io.IOException e) { return ""; } }
 
     // ---------------------------------------------------------------- notes

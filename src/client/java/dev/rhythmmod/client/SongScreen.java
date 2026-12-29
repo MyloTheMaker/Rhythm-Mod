@@ -16,7 +16,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 
 /** The song menu: pick one, set it up, play it alone or with others. Drop files onto it to import them. */
-public class SongScreen extends Screen {
+public class SongScreen extends Screen implements Pad.Spots {
     private static final int ROW = 24;
     private static String chosen = "", part = "", search = "";
     private static double rate = 1;
@@ -61,7 +61,10 @@ public class SongScreen extends Screen {
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Play as", () -> { Part p = part(); return p == null ? "-" : p.name + " (" + p.notes.size() + ")"; }, d -> { Chart c = chart(); if (c != null) { List<String> l = List.copyOf(c.parts.keySet()); part = l.get(Ui.wrap(l.indexOf(part().id) + d, l.size())); suit(); } })
                 .tip("Whose notes you play. The number is how many there are.")); y += h;
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Song speed", () -> String.format(Locale.ROOT, "%.2fx", rate), d -> rate = Math.max(.5, Math.min(2, Math.round((rate + d * .05) * 20) / 20.0))).tip("Slow it down to practice, or speed it up.")); y += h + 2;
-            addRenderableWidget(new Ui.Flat(right, y, rightW, 16, "Game style: " + Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK).tip("Play it like a different rhythm game. There are " + Styles.Style.values().length + ".")); y += 19;
+            int third = (rightW - 8) / 3, tw = Config.now.twists.size();
+            addRenderableWidget(new Ui.Flat(right, y, third, 16, Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK).tip("Game style: play it like a different rhythm game. There are " + Styles.Style.values().length + "."));
+            addRenderableWidget(new Ui.Flat(right + third + 4, y, third, 16, "Twists" + (tw > 0 ? " (" + tw + ")" : ""), () -> minecraft.setScreen(new TwistScreen(this))).accent(Highway.GOLD).on(tw > 0).tip("Mirror, mines, backwards, hidden and more: changes for songs you know too well"));
+            addRenderableWidget(new Ui.Flat(right + (third + 4) * 2, y, rightW - (third + 4) * 2, 16, "Preview", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new PreviewScreen(this, e, diff(), part().id, rate)); }).accent(Highway.CYAN).tip("Watch it play itself first")); y += 19;
             addRenderableWidget(new InstrumentPicker(right, y, rightW, height - 90 - y, () -> Config.now.instrument, i -> { Config.now.instrument = i; Config.save(); }));
         }
         int by = height - 28, bw = (rightW - 4) / 2;
@@ -106,7 +109,11 @@ public class SongScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onFilesDrop(List<Path> files) { Library.add(files); }
 
+    void start() { if (forGroup) use(); else play(); }
+    @Override public List<int[]> spots() { List<int[]> l = new ArrayList<>(); for (int i = 0; i < list.size(); i++) { int y = top + 1 + i * ROW - scroll; if (y >= top - 2 && y + ROW <= bottom + 2) l.add(new int[]{left + 2, y, listW - 6, ROW}); } return l; }
+
     @Override public void tick() {
+        Preview.want(entry());
         if (!Config.now.met && !forGroup) { Config.now.met = true; Config.save(); minecraft.setScreen(new GuideScreen(this, 0)); return; }
         if (!had.equals(Library.newest)) { chosen = had = Library.newest; Library.Entry e = Library.get(chosen); if (e != null && !e.song().pack.isBlank()) OPEN.add(e.song().pack); rebuildWidgets(); }
         if (seen == Library.version) return;
@@ -153,6 +160,7 @@ public class SongScreen extends Screen {
                 continue;
             }
             int in = w.pack.isEmpty() ? 0 : 9;
+            if (e.song().id.equals(Preview.playing())) for (int b = 0; b < 3; b++) { int k = (int) (3 + 5 * Math.abs(Math.sin(System.nanoTime() / 1.7e8 + b * 1.9))); g.fill(left + listW - 46 + b * 3, y + 12 - k, left + listW - 44 + b * 3, y + 12, 0xFF000000 | Highway.PINK); }
             String len = String.format("%d:%02d", (int) (e.song().length / 60000), (int) (e.song().length / 1000) % 60);
             g.drawString(font, len, left + listW - 6 - font.width(len), y + 4, Ui.SOFT, false);
             g.drawString(font, Ui.fit(e.song().title, listW - 50 - in), left + 9 + in, y + 4, Ui.TEXT, false);
@@ -172,6 +180,7 @@ public class SongScreen extends Screen {
             g.drawString(font, Ui.fit(now.song().artist.isBlank() ? now.song().source : now.song().artist, rightW), right, top + 17, Ui.SOFT, false);
             g.drawString(font, Ui.fit((now.song().pack.isBlank() ? "" : now.song().pack + "   ") + Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), rightW), right, top + 30, 0xFF7F79A3, false);
         }
+        if (Pad.active() && Pad.there()) g.drawString(font, "A choose   B back   Y play   LB/RB scroll", right, 13, Ui.SOFT, false);
         // what importing is up to
         List<String> news = new ArrayList<>(Library.NEWS);
         if (!news.isEmpty() || Library.busy > 0) {

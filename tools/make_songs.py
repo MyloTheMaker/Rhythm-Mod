@@ -8,9 +8,10 @@ def chord(s):
     r = s[:2] if len(s) > 1 and s[1] == 'b' else s[:1]
     return N[r], CH[s[len(r):]]
 class Song:
-    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[]); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
+    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[], cues=[], special=[], mines=[]); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
     def track(s, name, inst, program, drums=False): t = dict(name=name, instrument=inst, program=program, drums=drums, notes=[]); s.d['tracks'].append(t); return t
     def add(s, t, beat, length, pitch, vel=.8): t['notes'].append([round(beat * s.b, 1), round(length * s.b * .94, 1), pitch, vel])
+    def cue(s, beat, type, text='', a=0, b=0, who=''): s.d['cues'].append([round(beat * s.b, 1), type, who, text, a, b])
     def near(s, p):
         while p % 12 not in s.scale: p -= 1
         return p
@@ -160,4 +161,43 @@ def street_lights():
     for t, p in ((sx, 72), (gt, 67), (ky, 63), (bs, 36)): s.add(t, at, 4, p)
     s.add(dr, at, 1, 36, .9)
     return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights()], sys.stdout)
+def glitch():
+    """shows off what songs can do to the game: other singers, special notes, overlays, flips"""
+    s = Song('Glitch in the System', 144, MIN, 2)
+    you, them = s.track('Player', 'microphone', 80), s.track('Opponent', 'microphone', 87)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'keytar', 90)
+    A, B, C = ['Dm', 'Bb', 'Gm', 'A7'], ['Bb', 'C', 'Dm', 'F'], ['Dm', 'Dm', 'Eb', 'A7']
+    s.cue(0, 'overlay', 'vignette', 0, .7); s.cue(0, 'hud', '', .15, 0); s.cue(4, 'text', 'something is wrong with the signal', 2.6)
+    drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['Dm', 'Dm'], 50); at = 8
+    s.cue(6.5, 'hud', '', 1, .6)
+    plan = [(A, ['calm', 'walk', 'calm', 'hold'], 'root', 'four'), (B, ['sync', 'walk', 'sync', 'hold'], 'eight', 'four'), (C, ['run', 'sync', 'run', 'calm'], 'funk', 'break'), (A, ['gallop', 'run', 'gallop', 'hold'], 'eight', 'break'), (B, ['run', 'fast', 'run', 'fast'], 'eight', 'four')]
+    names = [None, 'Virus', 'Mirror You', 'Virus', 'Glitch King']
+    for n, (ch, rh, b, d) in enumerate(plan):
+        m = melody(s, 700 + n, ch, rh, 62, 81, 69); mine = [x for x in m if x[0] < 12] + [(q + 12, l, p) for q, l, p in melody(s, 720 + n, ch[3:], rh[3:], 65, 84, 74)]
+        o = at
+        for k, (t, notes) in enumerate(((them, [(q, l, p - 12) for q, l, p in m]), (you, mine))):
+            s.d['focus'].append([round(at * s.b, 1), 1 - k]); play(s, t, at, notes, 0, .85)
+            drums(s, dr, at, 4, d); bass(s, bs, at, ch, b); pads(s, pd, at, ch, 55, ((0, 1.8), (2.5, 1.2)), .28); at += 16
+        if names[n]: s.cue(o - .5, 'flash', 'FFFFFF', .5); s.cue(o - .5, 'singer', names[n], who='opponent'); s.cue(o - .5, 'shake', '', .5, .7)
+        if n == 0: s.cue(o, 'overlay', 'vignette', 0, 0); s.d['special'].append([o + 16, o + 32, 5])
+        if n == 1:
+            s.cue(o, 'overlay', 'vhs', 0, .8); s.cue(o + 16, 'section', 'Watch out for mines'); s.d['mines'].append([o + 16, o + 32, .75])
+            for q in (o + 4, o + 12, o + 20, o + 28): s.cue(q, 'zoom', '', .12)
+        if n == 2:
+            s.cue(o, 'overlay', 'vhs', 0, 0); s.cue(o, 'overlay', 'rain', 0, .9); s.cue(o, 'flip', '', 1); s.cue(o + 16, 'section', 'Upside down'); s.d['special'].append([o + 16, o + 32, 4])
+            s.cue(o + 32, 'flip', '', 0); s.cue(o + 32, 'overlay', 'rain', 0, 0)
+        if n == 3:
+            s.cue(o, 'overlay', 'glitch', 0, .8); s.cue(o + 15, 'swap', '', 1); s.cue(o + 16, 'section', 'Wrong side'); s.cue(o + 31, 'swap', '', 0); s.cue(o + 16, 'tilt', '', -8, 1); s.cue(o + 24, 'tilt', '', 8, 1); s.cue(o + 31, 'tilt', '', 0, .6); s.d['mines'].append([o + 16, o + 32, .4])
+        if n == 4:
+            s.cue(o, 'overlay', 'glitch', 0, 0); s.cue(o, 'overlay', 'fire', 0, .9); s.cue(o, 'zoomto', '', 1.15, 1); s.cue(o + 16, 'singer', 'Antivirus', who='player'); s.cue(o + 16, 'flash', '35D6FF', .5); s.d['special'].append([o + 16, o + 32, 3])
+            for q in range(4): s.cue(o + 4 + q * 8, 'shake', '', .3, .6)
+    # both together
+    s.cue(at - .3, 'flash', 'FFFFFF', .7); s.cue(at, 'overlay', 'fire', 0, 0); s.cue(at, 'kiai', '', 1); s.cue(at, 'overlay', 'stars', 0, .9); s.cue(at, 'speed', '', 1.2, 1); s.cue(at, 'section', 'Clean up')
+    m = melody(s, 760, B + A, ['run', 'sync', 'gallop', 'run', 'fast', 'sync', 'fast', 'run'], 64, 83, 72)
+    play(s, you, at, m); play(s, them, at, [(q, l, p - 12) for q, l, p in m if q % 1 == 0]); drums(s, dr, at, 8, 'four'); bass(s, bs, at, B + A, 'eight'); pads(s, pd, at, B + A, 57, ((0, 1.8), (2.5, 1.2)), .3)
+    s.d['special'].append([at, at + 32, 6]); s.d['focus'].append([round(at * s.b, 1), 0])
+    s.cue(at + 16, 'spin', '', 1, 1.2); s.cue(at + 28, 'spin', '', -1, 1.2); s.cue(at + 24, 'wobble', '', 1); s.cue(at + 31, 'wobble', '', 0); at += 32
+    s.cue(at, 'singer', '', who='opponent'); s.cue(at, 'singer', '', who='player'); s.cue(at, 'overlay', 'stars', 0, 0); s.cue(at, 'kiai', '', 0); s.cue(at, 'text', 'signal restored', 2.5); s.cue(at, 'pose', 'hey', who='player'); s.cue(at, 'pose', 'hey', who='opponent')
+    s.add(you, at, 4, 74); s.add(them, at, 4, 62); s.add(bs, at, 4, 26); s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
+    return s.d
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), glitch()], sys.stdout)

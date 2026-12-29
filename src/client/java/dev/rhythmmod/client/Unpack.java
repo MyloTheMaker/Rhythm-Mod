@@ -48,9 +48,10 @@ final class Unpack {
         }
     }
 
-    /** Pictures, videos of cutscenes and programs aren't songs: leaving them out saves most of the work. */
-    private static boolean want(String n) {
-        return switch (dev.rhythmmod.song.imports.Bundle.ext(n)) { case "png", "jpg", "jpeg", "gif", "webp", "bmp", "astc", "dds", "exe", "dll", "so", "dylib", "ndll", "ttf", "otf", "fnt", "frag", "vert", "glsl", "hx", "hxc", "lua", "swf", "pdb", "psd", "fla", "avi", "wmv", "mkv" -> false; default -> true; };
+    /** Most pictures, videos of cutscenes and programs aren't songs: leaving them out saves most of the work. Small pictures may be overlays, and scripts say when. */
+    private static boolean want(String n, long size) {
+        if (dev.rhythmmod.song.imports.Bundle.ext(n).equals("png")) return size > 0 && size < 3 << 20 && !n.toLowerCase().replace('\\', '/').matches(".*/(characters|icons|noteskins|notesplashes|dialogue|credits|storymenu|menucharacters|mainmenu|achievements|freeplay)/.*");
+        return switch (dev.rhythmmod.song.imports.Bundle.ext(n)) { case "jpg", "jpeg", "gif", "webp", "bmp", "astc", "dds", "exe", "dll", "so", "dylib", "ndll", "ttf", "otf", "fnt", "frag", "vert", "glsl", "swf", "pdb", "psd", "fla", "avi", "wmv", "mkv" -> false; default -> true; };
     }
 
     static void unpack(Path archive, Path to) throws IOException {
@@ -66,7 +67,7 @@ final class Unpack {
         try (SevenZFile z = new SevenZFile(a.toFile())) {
             byte[] b = new byte[1 << 16];
             for (SevenZArchiveEntry e; (e = z.getNextEntry()) != null; ) {
-                if (e.isDirectory() || e.getName() == null || !want(e.getName())) continue;
+                if (e.isDirectory() || e.getName() == null || !want(e.getName(), e.getSize())) continue;
                 Path to = o.place(e.getName());
                 if (to == null) continue;
                 try (OutputStream out = o.open(to)) { for (int k; (k = z.read(b)) > 0; ) out.write(b, 0, k); }
@@ -78,7 +79,7 @@ final class Unpack {
         try (Archive r = new Archive(a.toFile())) {
             if (r.isEncrypted()) throw new IOException("it has a password");
             for (FileHeader h : r.getFileHeaders()) {
-                if (h.isDirectory() || !want(h.getFileName())) continue;
+                if (h.isDirectory() || !want(h.getFileName(), h.getFullUnpackSize())) continue;
                 Path to = o.place(h.getFileName());
                 if (to == null) continue;
                 try (OutputStream out = o.open(to)) { r.extractFile(h, out); }
@@ -102,7 +103,7 @@ final class Unpack {
             }
             TarArchiveInputStream t = new TarArchiveInputStream(s);
             for (ArchiveEntry e; (e = t.getNextEntry()) != null; ) {
-                if (e.isDirectory() || !want(e.getName()) || e instanceof org.apache.commons.compress.archivers.tar.TarArchiveEntry x && !x.isFile()) continue;
+                if (e.isDirectory() || !want(e.getName(), e.getSize()) || e instanceof org.apache.commons.compress.archivers.tar.TarArchiveEntry x && !x.isFile()) continue;
                 Path to = o.place(e.getName());
                 if (to != null) try (OutputStream out = o.open(to)) { t.transferTo(out); }
             }

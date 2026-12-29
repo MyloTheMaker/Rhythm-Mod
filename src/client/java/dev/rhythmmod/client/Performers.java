@@ -20,6 +20,9 @@ public final class Performers {
         String end;
         long endAt, frame;
         int flip;
+        /** colour of the energy running over them, 0 = none, and since when */
+        int aura;
+        long auraAt;
         PoseSet style = new PoseSet();
         /** the pose editor: hold this pose */
         String fixed;
@@ -36,7 +39,7 @@ public final class Performers {
     static void clear() { ALL.clear(); }
 
     /** Which arrow a lane is: with more than four, the outer ones are left and right and the rest take turns. 4 = the star in the middle */
-    static int dir(int lane, int lanes) {
+    public static int dir(int lane, int lanes) {
         int[][] d = {{0, 1, 2, 3}, {0, 1, 4, 2, 3}, {0, 1, 3, 0, 2, 3}, {0, 1, 3, 4, 0, 2, 3}, {0, 1, 2, 3, 0, 1, 2, 3}, {0, 1, 2, 3, 4, 0, 1, 2, 3}};
         return lanes < 4 || lanes > 9 ? lane & 3 : d[lanes - 4][Math.max(0, Math.min(lanes - 1, lane))];
     }
@@ -44,9 +47,16 @@ public final class Performers {
     /** The moment of a clip that shows its pose best. */
     static float peak(String name, Anim.Clip c) { return Math.min(c.length, switch (name) { case "miss" -> .06f; case "win" -> 1.6f; case "lose" -> .8f; default -> .1f; }); }
 
-    static void hit(UUID u, int lane, boolean hold) {
+    static void aura(UUID u, int c) { P p = of(u); if (p != null && p.aura != c) { p.aura = c; p.auraAt = System.nanoTime(); } }
+    /** One of the poses by name, just once. */
+    static void pose(UUID u, String clip) { P p = of(u); if (p == null || !Anim.of(p.instrument).clips.containsKey(clip)) return; Move m = new Move(); m.clip = clip; m.lane = -1; m.start = System.nanoTime(); p.moves.add(m); if (p.moves.size() > 6) p.moves.remove(0); }
+
+    static void hit(UUID u, int lane, boolean hold) { hit(u, lane, hold, false); }
+    /** other = the other version of the pose, whichever's turn it is */
+    static void hit(UUID u, int lane, boolean hold, boolean other) {
         P p = of(u);
         if (p == null) return;
+        if (other) p.flip = 1;
         Move m = new Move();
         m.lane = lane;
         m.clip = DIRS[dir(lane, p.lanes)];

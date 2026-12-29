@@ -13,7 +13,14 @@ public final class Config {
     public static Config now = new Config();
 
     public String skin = "arrow", style = "classic", hatLook = "lanes", instrument = "microphone", diff = "normal";
-    public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true, met = false, botplay = false;
+    public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true, met = false, botplay = false, listen = true, strum = false;
+    /** changes to the song, see Twists */
+    public java.util.TreeSet<String> twists = new java.util.TreeSet<>();
+    /** what songs may do to the screen: 2 = everything, 1 = no flashing or shaking, 0 = nothing */
+    public int effects = 2;
+    /** controller buttons for 4 to 9 lanes (null = the normal ones), and for Overdrive */
+    public int[][][] pads;
+    public int[] padBoost = {Pad.RT, Pad.LT};
     public double speed = 1, volume = .8, delay = 0, cover = .45;
     public int hatPort = 36505;
     /** keys for 4, 5, ... 9 lanes */
@@ -33,6 +40,10 @@ public final class Config {
         if (now.hatLook == null) now.hatLook = "lanes";
         if (!RhythmMod.INSTRUMENTS.containsKey(now.instrument)) now.instrument = "microphone";
         if (now.diff == null) now.diff = "normal";
+        if (now.twists == null) now.twists = new java.util.TreeSet<>();
+        now.twists.retainAll(dev.rhythmmod.song.Twists.ALL.keySet());
+        if (now.padBoost == null) now.padBoost = new Config().padBoost;
+        now.effects = Math.max(0, Math.min(2, now.effects));
     }
     public static void save() {
         try { Files.createDirectories(dir()); Files.writeString(dir().resolve("settings.json"), GSON.toJson(now)); } catch (Exception e) { RhythmMod.LOG.warn("Couldn't save the settings: {}", e.toString()); }

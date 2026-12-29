@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /** Finds songs on the internet and brings them straight in. */
-public class BrowseScreen extends Screen {
+public class BrowseScreen extends Screen implements Pad.Spots {
     private static final int ROW = 24;
     private static int tab;
     private static String text = "";
@@ -27,6 +27,8 @@ public class BrowseScreen extends Screen {
     /** which of its files is on top */
     private int first;
     private boolean broken;
+    private Online.Item heard;
+    @Override public List<int[]> spots() { List<int[]> l = new ArrayList<>(); if (site() != null) for (int i = 0; i < items.size(); i++) { int y = top + 1 + i * ROW - scroll; if (y >= top - 2 && y + ROW <= bottom + 2) l.add(new int[]{left + 2, y, listW - 6, ROW}); } return l; }
 
     BrowseScreen(Screen from) { super(Component.literal("Find songs")); this.from = from; }
     private Online.Site site() { return tab < Online.SITES.size() ? Online.SITES.get(tab) : null; }
@@ -66,7 +68,9 @@ public class BrowseScreen extends Screen {
                 y += 23;
                 if (chosen.mature && sure != chosen) break;
             }
-            if (!chosen.page.isBlank()) addRenderableWidget(new Ui.Flat(right, height - 56, rightW, 18, "Open its page", () -> ConfirmLinkScreen.confirmLinkNow(this, chosen.page)));
+            boolean hear = !chosen.sound.isBlank() && !chosen.mature;
+            if (hear) addRenderableWidget(new Ui.Flat(right, height - 56, (rightW - 4) / 2, 18, Preview.playing().equals(chosen.sound) || heard == chosen ? "Stop" : "Listen", () -> { if (heard == chosen) { heard = null; Preview.stop(); } else { heard = chosen; String u = chosen.sound; Preview.want(u, () -> List.of(new SongPlayer.Track(null, Online.listen(u))), 0); } rebuildWidgets(); }).accent(Highway.LIME));
+            if (!chosen.page.isBlank()) addRenderableWidget(new Ui.Flat(hear ? right + (rightW + 4) / 2 : right, height - 56, hear ? (rightW - 4) / 2 : rightW, 18, "Open its page", () -> ConfirmLinkScreen.confirmLinkNow(this, chosen.page)));
         }
         if (chosen == null && broken) addRenderableWidget(new Ui.Flat(right, top + 16, rightW, 18, "Open the website instead", () -> ConfirmLinkScreen.confirmLinkNow(this, site().home)));
         if (Online.busy()) addRenderableWidget(new Ui.Flat(right, height - 28, rightW - 104, 20, "Stop the download", Online::cancel).accent(Highway.RED));
@@ -95,6 +99,8 @@ public class BrowseScreen extends Screen {
     }
     private void choose(Online.Item i) {
         chosen = i;
+        heard = null;
+        Preview.stop();
         first = 0;
         said = "";
         if (i.files == null) {

@@ -1,9 +1,7 @@
 package dev.rhythmmod.client;
 
 import dev.rhythmmod.song.Chart;
-import dev.rhythmmod.song.Note;
 import dev.rhythmmod.song.Part;
-import dev.rhythmmod.song.Run;
 import dev.rhythmmod.song.Song;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,12 +22,7 @@ public class StyleScreen extends Screen {
         Chart c = song.charts.get("hard");
         if (c == null) c = song.charts.values().iterator().next();
         Part x = c.parts.values().iterator().next();
-        p = new Session.Player();
-        p.part = x;
-        p.run = new Run(x);
-        p.me = true;
-        p.lit = new long[x.lanes];
-        p.down = new long[x.lanes];
+        p = Auto.of(x);
         // straight to where it gets busy
         began = System.nanoTime() - (long) ((x.notes.get(0).time() - 1500) * 1e6);
     }
@@ -51,16 +44,12 @@ public class StyleScreen extends Screen {
         Ui.panel(g, x, 30, w, h);
         double t = (System.nanoTime() - began) / 1e6;
         if (t > p.run.notes.get(p.run.notes.size() - 1).time() + 1500) { again(); t = (System.nanoTime() - began) / 1e6; }
-        long now = System.nanoTime();
-        for (int l = 0; l < p.part.lanes; l++) if (p.down[l] != 0 && !p.run.held(l) && now - p.down[l] > 90_000_000L) p.down[l] = 0;
-        for (int i = p.run.first(); i < p.run.notes.size() && p.run.notes.get(i).time() <= t; i++) { Note n = p.run.notes.get(i); if (!p.run.waiting(i)) continue; p.run.hit(i, Run.Judge.SICK); p.said = Run.Judge.SICK; p.saidAt = p.lit[n.lane()] = p.down[n.lane()] = now; }
-        p.run.update(t);
-        p.combo = p.run.combo;
+        Auto.play(p, t);
         g.enableScissor(x + 1, 31, x + w - 1, 29 + h);
         PlayScreen.board(g, s, p, song, t, 1, 1, x + 4, 34, x + w - 4, 26 + h, true);
         g.disableScissor();
         int y = height - 54;
         for (var l : font.split(Component.literal(s.tip), w - 4)) { g.drawString(font, l, x + 2, y, Ui.TEXT, false); y += 10; }
-        g.drawString(font, "Overdrive works in all of them: press Shift when the meter is half full", x + 2, height - 20, 0xFF7F79A3, false);
+        g.drawString(font, "Overdrive works in all of them: press " + Pad.boostName() + " when the meter is half full", x + 2, height - 20, 0xFF7F79A3, false);
     }
 }
