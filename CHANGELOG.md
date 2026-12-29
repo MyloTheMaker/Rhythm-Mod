@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.1]
 
 - Fixed people without a portrait being cut in half in the dialogue
 
