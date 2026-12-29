@@ -44,7 +44,7 @@ final class Preview {
 
     static void frame() {
         Minecraft mc = Minecraft.getInstance();
-        if (!wanted.isEmpty() && (Session.sound != null || !(mc.screen instanceof SongScreen) && !(mc.screen instanceof BrowseScreen))) stop();
+        if (!wanted.isEmpty() && (Session.sound != null || !(mc.screen instanceof SongScreen) && !(mc.screen instanceof BrowseScreen) && !(mc.screen instanceof WeekScreen))) stop();
         if (sound != null) {
             double t = sound.time();
             boolean going = !playing.equals(wanted);

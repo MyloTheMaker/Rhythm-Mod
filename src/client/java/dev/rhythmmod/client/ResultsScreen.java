@@ -15,7 +15,8 @@ public class ResultsScreen extends Screen {
     private final double late;
     private final boolean solo = Session.solo;
     private CameraType view;
-    private boolean again, set, hidden;
+    private boolean again, set, hidden, kept, best;
+    private final boolean story = Week.story;
 
     ResultsScreen(CompoundTag r, Session.Player me) { super(Component.literal("Results")); this.r = r; late = me == null || me.run.offCount < 20 ? 0 : me.run.offBy / me.run.offCount / Session.rate; }
 
@@ -23,6 +24,7 @@ public class ResultsScreen extends Screen {
         if (view == null) { view = minecraft.options.getCameraType(); hidden = minecraft.options.hideGui; if (!StageCamera.Vr.on()) minecraft.options.hideGui = true; if (Config.now.camera && !StageCamera.Vr.on()) minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
         int y = height - 28;
         if (solo && Session.me != null) Week.count(Session.me.run.score, Session.me.run.accuracy());
+        if (!kept && solo && Session.me != null && !Session.helped && !Session.failed && Session.rate >= 1 && Session.song != null) { kept = true; best = Scores.add(Scores.song(Session.song.id, Session.diff, Session.me.part.id), Session.me.run.score, Session.me.run.accuracy(), Session.me.run.counts[4]); }
         Library.Entry next = solo && Session.me != null ? Week.next() : null;
         if (next != null) {
             addRenderableWidget(new Ui.Flat(width / 2 - 158, y, 100, 20, "Again", this::retry).accent(Highway.LIME));
@@ -44,7 +46,7 @@ public class ResultsScreen extends Screen {
         Session.playSolo(e, d, part, inst, rate, false, null);
     }
     @Override public void removed() { if (view != null) { minecraft.options.setCameraType(view); minecraft.options.hideGui = hidden; } if (!again) { Session.stop(); Week.stop(); } }
-    @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : null); }
+    @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : story ? new WeekScreen(null) : null); }
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float p) {
@@ -54,6 +56,8 @@ public class ResultsScreen extends Screen {
         for (Tag t : l) if (minecraft.player != null && ((CompoundTag) t).getUUID("id").equals(minecraft.player.getUUID())) me = (CompoundTag) t;
         String head = win == 2 ? "It's a tie!" : win >= 0 ? (win == me.getInt("side") ? "You win!" : "Side " + (win == 0 ? "A" : "B") + " wins!") : me.getBoolean("failed") ? "So close!" : me.getInt("miss") == 0 ? "Full combo!" : "Song complete!";
         if (solo && Session.helped) head = "Botplay did that one";
+        if (story && Week.on() && Week.next() == null && !me.getBoolean("failed")) head = Week.record ? "Week complete! New record" : "Week complete!";
+        else if (best && solo && !Session.helped) head += "  New record";
         Highway.text(g, head, width / 2.0, 26, 2.6, 0xFFFFFFFF);
         if (l.size() <= 1) {
             int x = Math.min(width - 212, (int) (width * .73) - 100), y = 50; // beside the player taking a bow

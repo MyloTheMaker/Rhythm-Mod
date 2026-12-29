@@ -50,9 +50,9 @@ public final class Twists {
     private static boolean inOrder(List<Integer> l) { for (int i = 0; i < l.size(); i++) if (l.get(i) != i) return false; return true; }
 
     /** Turns about one in so many notes into something else. */
-    public static void special(Part p, Random r, int every) {
-        Kind[] k = {Kind.GOLD, Kind.BACK, Kind.HEAL, Kind.GHOST, Kind.SWAP, Kind.GOLD, Kind.MUST};
-        int next = 3 + r.nextInt(every);
+    public static void special(Part p, Random r, int every) { special(p, r, every, Kind.GOLD, Kind.BACK, Kind.HEAL, Kind.GHOST, Kind.SWAP, Kind.GOLD, Kind.MUST); }
+    public static void special(Part p, Random r, int every, Kind... k) {
+        int next = k.length > 3 ? 3 + r.nextInt(every) : 1;
         for (int i = 0; i < p.notes.size(); i++) { if (i < next || p.notes.get(i).kind() != Kind.NORMAL) continue; p.notes.set(i, p.notes.get(i).as(k[r.nextInt(k.length)])); next = i + 1 + every / 2 + r.nextInt(every); }
     }
     /** Mines halfway between beats, in lanes nobody needs just then. chance = how many of the free spots get one */

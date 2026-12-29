@@ -14,6 +14,11 @@ final class Week {
     private static String diff = "", part = "";
     private static double rate = 1;
     private static boolean counted;
+    /** played from the Weeks menu: one song after the other without stopping, everybody with the song's own instrument, and the best score is kept */
+    static boolean story, record;
+    static int missed;
+    private static long goAt;
+    private static int finished;
 
     static List<Library.Entry> of(String pack) { return Library.all().stream().filter(e -> e.song().pack.equals(pack)).sorted(java.util.Comparator.comparingInt((Library.Entry e) -> e.song().order).thenComparing(e -> e.song().title)).toList(); }
 
@@ -21,9 +26,26 @@ final class Week {
         songs = of(from.song().pack);
         at = Math.max(0, songs.indexOf(from));
         name = from.song().pack;
-        diff = d; part = p; rate = r; total = 0; acc = 0; counted = false;
+        diff = d; part = p; rate = r; total = 0; acc = 0; counted = story = record = false; missed = finished = 0; goAt = 0;
         play();
     }
+    static void story(List<Library.Entry> l, String pack, String d) {
+        if (l.isEmpty()) return;
+        songs = l; at = 0; name = pack; diff = d; part = "player"; rate = 1; total = 0; acc = 0; counted = record = false; story = true; missed = finished = 0; goAt = 0;
+        play();
+    }
+    /** A song of the week is over. True = the next one comes by itself, no results in between. */
+    static boolean flow() {
+        if (!story || !on() || Session.failed || Session.me == null) return false;
+        count(Session.me.run.score, Session.me.run.accuracy());
+        if (!Session.helped) finished++;
+        missed += Session.me.run.counts[4];
+        if (next() == null) { if (finished == songs.size()) record = Scores.add(Scores.week(name, diff), total, acc / songs.size(), missed); return false; }
+        goAt = System.currentTimeMillis() + 2600;
+        return true;
+    }
+    static boolean waiting() { return goAt > 0; }
+    static void tick() { if (goAt == 0) return; if (!on()) { goAt = 0; return; } if (System.currentTimeMillis() < goAt) return; goAt = 0; advance(); }
     /** The difficulty that was picked, or the closest thing this song has. */
     private static String diffOf(Song s) { List<String> l = List.copyOf(s.charts.keySet()); return l.contains(diff) ? diff : l.contains(Config.now.diff) ? Config.now.diff : l.get(Math.min(1, l.size() - 1)); }
     private static void play() {
@@ -31,7 +53,8 @@ final class Week {
         String d = diffOf(e.song());
         Chart c = e.song().charts.get(d);
         counted = false;
-        Session.playSolo(e, d, c.parts.containsKey(part) ? part : c.parts.keySet().iterator().next(), Config.now.instrument, rate, false, null);
+        String p = c.parts.containsKey(part) ? part : c.parts.keySet().iterator().next();
+        Session.playSolo(e, d, p, story && dev.rhythmmod.RhythmMod.INSTRUMENTS.containsKey(c.parts.get(p).instrument) ? c.parts.get(p).instrument : Config.now.instrument, rate, false, null);
     }
 
     static boolean on() { return !songs.isEmpty() && Session.solo && Session.song != null && at < songs.size() && songs.get(at).song().id.equals(Session.song.id); }
@@ -39,7 +62,7 @@ final class Week {
     static void count(long score, double a) { if (on() && !counted) { counted = true; total += score; acc += a; } }
     static void uncount(long score, double a) { if (on() && counted) { counted = false; total -= score; acc -= a; } }
     static void advance() { at++; play(); }
-    static void stop() { songs = List.of(); }
+    static void stop() { songs = List.of(); story = false; goAt = 0; }
     static int place() { return at + 1; }
     static int size() { return songs.size(); }
     private Week() {}

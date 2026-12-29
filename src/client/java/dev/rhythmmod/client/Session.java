@@ -103,6 +103,8 @@ public final class Session {
     static Scene scene;
     /** where to begin when a chart is tried out in the editor (ms) */
     static double start;
+    /** the game style the song itself switched to, "" = the one you picked */
+    static String styled = "";
     static boolean testing() { return song != null && EditorScreen.ID.equals(song.id); }
     /** when Overdrive last began */
     static long boosted;
@@ -232,6 +234,7 @@ public final class Session {
         solo = mode.equals("solo");
         Session.diff = t.getString("diff");
         cue = 0;
+        styled = "";
         java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || EditorScreen.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
         song = Twists.apply(e.song(), twists, solo);
         chart = song.charts.get(Session.diff);
@@ -349,6 +352,7 @@ public final class Session {
     private static void cues(double t) {
         for (; cue < song.cues.size() && song.cues.get(cue).time() <= t; cue++) {
             dev.rhythmmod.song.Cue c = song.cues.get(cue);
+            if (c.type().equals("style") && Config.now.effects > 0) styled = c.text();
             if (Config.now.effects == 0 || !List.of("singer", "pose", "alt").contains(c.type())) continue;
             for (Player p : players.values()) {
                 if (!p.part.id.equals(c.who())) continue;
@@ -538,6 +542,7 @@ public final class Session {
     /** The show's over: the results come up while everybody takes a bow. */
     private static void finish() {
         if (testing()) { stop(); mc().setScreen(EditorScreen.back); }
+        else if (solo && Week.flow()) return;
         else if (Tutorial.on()) { stop(); mc().setScreen(new GuideScreen(null, 1)); }
         else if (mc().screen instanceof PlayScreen) mc().setScreen(new ResultsScreen(results, me));
         else if (watching) { // don't put a screen in front of somebody who's walking around
@@ -554,6 +559,7 @@ public final class Session {
         failed = over = told = false;
         helped = auto;
         cue = 0;
+        styled = "";
         for (Player p : players.values()) { p.run = new Run(p.part); if (p.me) either(); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); if (start > 0) p.run.begin(start - 20); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }
@@ -571,6 +577,7 @@ public final class Session {
         song = null;
         if (scene != null) scene.close();
         scene = null;
+        styled = "";
         for (var l : PICTURES.values()) mc().getTextureManager().release(l);
         PICTURES.clear();
         SIZES.clear();
@@ -581,6 +588,7 @@ public final class Session {
 
     /** Twenty times a second. */
     static void tick() {
+        Week.tick();
         if (mc().level == null) { shown = -1; asked = ""; if (song != null || lobby != null) { lobby = null; stop(); } Performers.clear(); return; }
         if (me != null) { for (int i : me.run.let) hits.add(i << 3 | 5); me.run.let.clear(); }
         if (on) {

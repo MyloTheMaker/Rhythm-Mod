@@ -82,14 +82,15 @@ public class PreviewScreen extends Screen {
         if (t > song.length + 300) { go(0); t = now(); }
         if (!paused) Auto.play(p, t);
         Show show = Show.at(song, t);
+        Styles.Style look = show.style.isEmpty() ? Styles.now() : Styles.of(show.style);
         p.flip = twists.contains("flip") ? 1 - show.flip : show.flip;
         p.wave = Math.max(show.wobble, twists.contains("wobble") ? 1 : 0);
         int top = 28, bottom = height - 52;
         g.enableScissor(8, top, width - 8, bottom);
         show.back(g, width, height, java.util.Map.of(), java.util.Map.of(), song.beatAt(t));
-        double at = t, speed = (song.charts.get(diff) == null ? 1 : song.charts.get(diff).speed) * Config.now.speed * show.speed, x0 = Styles.now().strip ? 8 : width * .2, x1 = Styles.now().strip ? width - 8 : width * .8;
+        double at = t, speed = (song.charts.get(diff) == null ? 1 : song.charts.get(diff).speed) * Config.now.speed * show.speed, x0 = look.strip ? 8 : width * .2, x1 = look.strip ? width - 8 : width * .8;
         if (scene != null) PlayScreen.board(g, Styles.Style.ORBIT, p, song, at, speed, rate, 8, top, width - 8, bottom, true);
-        else show.board(g, width / 2.0, (top + bottom) / 2.0, () -> PlayScreen.board(g, Styles.now(), p, song, at, speed, rate, x0, top + 4, x1, bottom - 4, true));
+        else show.board(g, width / 2.0, (top + bottom) / 2.0, () -> PlayScreen.board(g, look, p, song, at, speed, rate, x0, top + 4, x1, bottom - 4, true));
         show.front(g, width, height);
         g.disableScissor();
         g.drawString(font, Ui.fit(song.title + (song.artist.isBlank() ? "" : " - " + song.artist), width - 160), 8, 12, Ui.TEXT, false);

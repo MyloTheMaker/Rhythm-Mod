@@ -4,4 +4,9 @@ overtime_groove
 pixel_rush
 paper_boats
 street_lights
+warm_up
+backstage
+spotlight
+loose_wires
+channel_surfing
 glitch_in_the_system

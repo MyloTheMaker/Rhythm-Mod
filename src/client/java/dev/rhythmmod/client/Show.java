@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 final class Show {
     double speed = 1, zoom = 1, tilt, spin, shake, wobble, flip, swap, hud = 1, fade, flash, textAge = 99, textFor, sectionAge = 99;
     int fadeColor, flashColor = 0xFFFFFF;
-    String text = "", section = "";
+    String text = "", section = "", style = "";
     boolean kiai;
     final Map<String, Double> overlays = new LinkedHashMap<>(), pictures = new LinkedHashMap<>();
 
@@ -40,6 +40,7 @@ final class Show {
                 case "section" -> { o.section = c.text(); o.sectionAge = age; }
                 case "kiai" -> o.kiai = a > 0;
                 case "text" -> { o.text = c.text(); o.textAge = age; o.textFor = a; }
+                case "style" -> { if (fx > 0) o.style = c.text(); }
                 default -> { if (fx == 0) continue; }
             }
             switch (c.type()) {

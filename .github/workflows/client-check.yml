@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick ffmpeg libgl1-mesa-dri libopenal1 zip p7zip-full python3-evdev >/dev/null; sudo apt-get install -y -qq rar >/dev/null || echo "no rar here"
+      - run: sudo timeout 240 apt-get update -qq; sudo apt-get install -y -qq xvfb imagemagick ffmpeg libgl1-mesa-dri libopenal1 zip p7zip-full python3-evdev >/dev/null; sudo apt-get install -y -qq rar >/dev/null || echo "no rar here"
       - name: The other two mods
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -28,7 +28,7 @@ jobs:
           rm -f run/others/*sources*; ls -la run/others
       - run: ./gradlew build --no-daemon
       - timeout-minutes: 23
-        run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || contains(github.event.head_commit.message, 'level]') && 'level' || 'solo') }} 2>&1 | tee check.log
+        run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || contains(github.event.head_commit.message, 'level]') && 'level' || contains(github.event.head_commit.message, 'weeks]') && 'weeks' || 'solo') }} 2>&1 | tee check.log
       - name: Pictures on a throwaway branch
         if: always()
         run: |

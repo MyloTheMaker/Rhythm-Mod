@@ -22,6 +22,7 @@ final class Demo {
         }
         ticks++;
         if (MODE.equals("level")) { levels(mc); return; }
+        if (MODE.equals("weeks")) { weeks(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
         if (ticks == 55) shot(mc, "guide");
@@ -130,6 +131,31 @@ final class Demo {
             for (int l = 0; l < Session.me.part.lanes; l++) if (Session.me.down[l] != 0 && !Session.me.run.held(l) && System.nanoTime() - Session.me.down[l] > 60_000_000) Session.release(l);
         }
     }
+
+    /** The new menus, and a week from the first song to its results. */
+    private static void weeks(Minecraft mc) {
+        if (ticks == 60) { Config.now.met = true; RhythmMod.openMenu.open(null, null); }
+        if (ticks == 90) { shot(mc, "home"); mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); }
+        if (ticks == 130) shot(mc, "weeks1");
+        if (ticks == 132) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0);
+        if (ticks == 160) { shot(mc, "weeks2"); Config.now.botplay = false; press(mc, "Play the week"); stage = 0; wait = 0; }
+        if (ticks < 165) return;
+        if (Session.on && Session.me != null && Session.sound != null) {
+            play();
+            double t = Session.time();
+            String id = Session.song.title;
+            double[] see = switch (id) { case "Channel Surfing" -> new double[]{10000, 14000, 25000, 40000, 55000, 70000, 80000}; case "Loose Wires" -> new double[]{11500, 24000}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000, 26000}; };
+            if (!id.equals(was)) { was = id; look = 0; }
+            if (look < see.length && t >= see[look]) { shot(mc, id.toLowerCase().replace(' ', '_') + look); RhythmMod.LOG.info("DEMO {} at {} style {} score {} missed {} ouch {} instrument {}", id, (int) t, Styles.now(), Session.me.score, Session.me.run.counts[4], Session.me.run.ouch, Session.me.instrument); look++; }
+            else if (look == see.length && !Week.waiting() && t < Session.song.length - 1500) { Session.sound.seek(Session.song.length - 800); Session.sound.play(); }
+            if (Week.waiting() && wait++ == 20) shot(mc, "next" + Week.place());
+            if (!Week.waiting()) wait = 0;
+        }
+        if (mc.screen instanceof ResultsScreen && ++stage == 30) { shot(mc, "week_results"); RhythmMod.LOG.info("DEMO week {} total {} record {} best {}", Week.name, Week.total, Week.record, Scores.of(Scores.week(Week.name, "normal")) != null); mc.screen.onClose(); }
+        if (stage >= 30 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks3"); mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
+        if (stage >= 60 && ++stage == 90) { shot(mc, "freeplay"); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+    }
+    private static String was = "";
 
     /** A level from A Dance of Fire and Ice with its looks, and the chart editor. */
     private static final double[] SEE = {2600, 5200, 7800, 10800, 13800, 17600, 21000, 24000};

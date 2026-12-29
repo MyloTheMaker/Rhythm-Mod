@@ -8,7 +8,7 @@ def chord(s):
     r = s[:2] if len(s) > 1 and s[1] == 'b' else s[:1]
     return N[r], CH[s[len(r):]]
 class Song:
-    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[], cues=[], special=[], mines=[]); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
+    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[], cues=[], special=[], mines=[], doubles=[], pack='', order=0); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
     def track(s, name, inst, program, drums=False): t = dict(name=name, instrument=inst, program=program, drums=drums, notes=[]); s.d['tracks'].append(t); return t
     def add(s, t, beat, length, pitch, vel=.8): t['notes'].append([round(beat * s.b, 1), round(length * s.b * .94, 1), pitch, vel])
     def cue(s, beat, type, text='', a=0, b=0, who=''): s.d['cues'].append([round(beat * s.b, 1), type, who, text, a, b])
@@ -161,6 +161,112 @@ def street_lights():
     for t, p in ((sx, 72), (gt, 67), (ky, 63), (bs, 36)): s.add(t, at, 4, p)
     s.add(dr, at, 1, 36, .9)
     return s.d
+def versus(s, you, them, bs, dr, pd, at, plan, seed, lo=62, hi=81, start=69, down=12):
+    """call and response, four bars each: they play it, you play it back with an ending of your own. Gives back where each round starts"""
+    out = []
+    for n, (ch, rh, b, d) in enumerate(plan):
+        m = melody(s, seed + n, ch, rh, lo, hi, start); mine = [x for x in m if x[0] < 12] + [(q + 12, l, p) for q, l, p in melody(s, seed + 40 + n, ch[3:], rh[3:], lo + 3, hi + 3, start + 5)]
+        out.append(at)
+        for k, (t, notes) in enumerate(((them, [(q, l, p - down) for q, l, p in m]), (you, mine))):
+            s.d['focus'].append([round(at * s.b, 1), 1 - k]); play(s, t, at, notes, 0, .85)
+            drums(s, dr, at, 4, d); bass(s, bs, at, ch, b); pads(s, pd, at, ch, 55, ((0, 1.8), (2.5, 1.2)), .3); at += 16
+    return out, at
+def together(s, you, them, bs, dr, pd, at, chords, rh, seed, d='four', b='eight', lo=64, hi=83):
+    m = melody(s, seed, chords, rh, lo, hi, 72)
+    play(s, you, at, m); play(s, them, at, [(q, l, p - 12) for q, l, p in m if q % 1 == 0]); drums(s, dr, at, len(chords), d); bass(s, bs, at, chords, b); pads(s, pd, at, chords, 57, ((0, 1.8), (2.5, 1.2)), .3)
+    s.d['focus'].append([round(at * s.b, 1), 0]); return at + 4 * len(chords)
+def ending(s, at, notes, dr):
+    for t, p in notes: s.add(t, at, 4, p)
+    s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
+def week(s, pack, order): s.d['pack'] = pack; s.d['order'] = order; return s.d
+W1, W2 = 'Week 1: Soundcheck', 'Week 2: System Failure'
+
+def warm_up():
+    """gold, healing and long notes, one at a time"""
+    s = Song('Warm Up', 112, MAJ, 0)
+    you, them = s.track('Player', 'electric_guitar', 27), s.track('Opponent', 'piano', 4)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 33), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'keytar', 89)
+    A, B, C = ['C', 'G', 'Am', 'F'], ['F', 'G', 'Em', 'Am'], ['Am', 'F', 'C', 'G']
+    drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['C', 'G'], 55); s.cue(1, 'text', 'Listen first, then play it back', 3.4)
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['calm', 'calm', 'calm', 'hold'], 'root', 'rock'), (B, ['calm', 'walk', 'calm', 'hold'], 'root', 'rock'), (C, ['walk', 'calm', 'walk', 'long'], 'eight', 'four'), (A, ['walk', 'walk', 'sync', 'hold'], 'eight', 'four')], 800)
+    for n, k, t in ((1, 'GOLD', 'Gold notes are worth more'), (2, 'HEAL', 'Green notes heal you'), (3, 'GOLD HEAL', 'Now both')):
+        s.d['special'].append([o[n] + 16, o[n] + 32, 3, k]); s.cue(o[n] + 12, 'text', t, 3)
+    s.cue(at, 'kiai', '', 1); s.cue(at, 'section', 'Together!'); s.cue(at, 'overlay', 'glow', 0, .7)
+    e = together(s, you, them, bs, dr, pd, at, A + C, ['walk', 'calm', 'sync', 'hold', 'walk', 'walk', 'sync', 'hold'], 870)
+    s.d['special'].append([at, e, 5, 'GOLD HEAL']); s.cue(e, 'kiai', '', 0); s.cue(e, 'overlay', 'glow', 0, 0); s.cue(e, 'pose', 'hey', who='player'); s.cue(e, 'pose', 'hey', who='opponent')
+    ending(s, e, ((you, 72), (them, 60), (bs, 36)), dr); return week(s, W1, 1)
+def backstage():
+    """notes that move: boomerangs, lane changes, ghosts, and two at once"""
+    s = Song('Backstage', 134, MIN, 9)
+    you, them = s.track('Player', 'saxophone', 65), s.track('Opponent', 'double_bass', 32)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 36), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'organ', 16)
+    A, B, C = ['Am7', 'Dm7', 'G', 'C'], ['F', 'G', 'Em7', 'Am'], ['Dm7', 'Am7', 'F', 'E7']
+    drums(s, dr, 0, 2, 'break'); bass(s, bs, 0, ['Am', 'Am'], 'funk')
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['walk', 'calm', 'walk', 'hold'], 'funk', 'break'), (B, ['sync', 'walk', 'sync', 'hold'], 'funk', 'break'), (C, ['walk', 'sync', 'walk', 'calm'], 'eight', 'four'), (A, ['run', 'sync', 'run', 'hold'], 'funk', 'four')], 900, down=24)
+    for n, k, t in ((0, 'BACK', 'Boomerangs turn round and come again'), (1, 'SWAP', 'These change lanes on the way'), (2, 'GHOST', 'Ghosts disappear. Remember them!'), (3, 'BACK SWAP GHOST', 'All of them')):
+        s.d['special'].append([o[n] + 16, o[n] + 32, 3, k]); s.cue(o[n] + 11, 'text', t, 3)
+    s.cue(o[2] + 16, 'overlay', 'snow', 7, .5)
+    for q in range(at, at + 32, 4): s.cue(q, 'zoom', '', .12)
+    s.cue(at, 'section', 'Two at once'); s.cue(at - 3, 'text', 'Two at once! One key can be enough: Settings, Double notes', 4)
+    e = together(s, you, them, bs, dr, pd, at, B + A, ['calm', 'walk', 'calm', 'hold', 'walk', 'sync', 'walk', 'hold'], 970, 'break', 'funk')
+    s.d['doubles'].append([at, e, 2])
+    ending(s, e, ((you, 69), (them, 45), (bs, 33)), dr); return week(s, W1, 2)
+def spotlight():
+    """the show: singers take turns on one track, overlays, speed, tilt"""
+    s = Song('Spotlight', 126, MAJ, 7)
+    you, them = s.track('Player', 'microphone', 80), s.track('Opponent', 'trumpet', 56)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'keytar', 62)
+    A, B, C = ['G', 'D', 'Em', 'C'], ['C', 'D', 'Bm', 'Em'], ['Em', 'C', 'G', 'D']
+    s.cue(0, 'overlay', 'spotlight', 0, .85); s.cue(0, 'overlay', 'bars', 0, 1); s.cue(2, 'text', 'Tonight, live on stage...', 2.8)
+    drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['G', 'D'], 55)
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['calm', 'walk', 'sync', 'hold'], 'root', 'hat'), (B, ['sync', 'walk', 'sync', 'hold'], 'eight', 'four'), (C, ['run', 'walk', 'run', 'hold'], 'eight', 'four'), (B, ['gallop', 'run', 'gallop', 'hold'], 'eight', 'break')], 1000)
+    s.cue(o[1], 'overlay', 'spotlight', 0, 0); s.cue(o[1], 'overlay', 'bars', 0, 0); s.cue(o[1], 'flash', 'FFF0C0', .6)
+    for n, names in ((1, ('Nova', 'You')), (2, ('Echo', 'Nova')), (3, ('Nova', 'Echo'))): # several singers on one track
+        s.cue(o[n], 'singer', names[0], who='opponent')
+        s.cue(o[n] + 8, 'singer', names[1] if names[1] != 'You' else 'Echo', who='opponent')
+    s.cue(o[2], 'overlay', 'hearts', 0, .8); s.cue(o[2] + 16, 'tilt', '', -9, 1); s.cue(o[2] + 24, 'tilt', '', 9, 1); s.cue(o[2] + 31, 'tilt', '', 0, .6)
+    s.cue(o[3], 'overlay', 'hearts', 0, 0); s.cue(o[3] + 15, 'text', 'Faster!', 1.4); s.cue(o[3] + 16, 'speed', '', 1.4, .5); s.cue(at, 'speed', '', 1, .5)
+    s.cue(at, 'singer', 'Superstar', who='player'); s.cue(at, 'flash', 'FFFFFF', .6); s.cue(at, 'kiai', '', 1); s.cue(at, 'overlay', 'stars', 0, .9); s.cue(at, 'section', 'Finale')
+    e = together(s, you, them, bs, dr, pd, at, A + B, ['run', 'sync', 'run', 'walk', 'gallop', 'sync', 'run', 'hold'], 1070)
+    s.d['special'].append([at, e, 5, 'GOLD']); s.cue(at + 16, 'spin', '', 1, 1.4)
+    s.cue(e, 'kiai', '', 0); s.cue(e, 'overlay', 'stars', 0, 0); s.cue(e, 'pose', 'hey', who='player'); s.cue(e, 'text', 'Thank you, good night!', 2.5)
+    ending(s, e, ((you, 79), (them, 67), (bs, 31)), dr); return week(s, W1, 3)
+def loose_wires():
+    """mines and warnings"""
+    s = Song('Loose Wires', 148, MIN, 4)
+    you, them = s.track('Player', 'keytar', 81), s.track('Opponent', 'theremin', 80)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 39), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'keytar', 90)
+    A, B, C = ['Em', 'C', 'Am', 'B7'], ['C', 'D', 'Em', 'Em'], ['Am', 'Em', 'C', 'B7']
+    s.cue(0, 'overlay', 'vignette', 0, .7); s.cue(3, 'overlay', 'static', .6, .8); drums(s, dr, 0, 2, 'break'); bass(s, bs, 0, ['Em', 'Em'], 'eight')
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['calm', 'walk', 'calm', 'hold'], 'eight', 'four'), (B, ['walk', 'sync', 'walk', 'hold'], 'eight', 'four'), (C, ['sync', 'run', 'sync', 'calm'], 'funk', 'break'), (A, ['run', 'gallop', 'run', 'hold'], 'eight', 'break')], 1100)
+    s.cue(8, 'singer', 'Sparks', who='opponent')
+    s.cue(o[0] + 11, 'text', "Round ones with spikes are mines. Don't press them!", 3.4); s.d['mines'].append([o[0] + 16, o[0] + 32, .6])
+    s.cue(o[1] + 12, 'text', "Yellow means: don't miss this one", 3); s.d['special'].append([o[1] + 16, o[1] + 32, 4, 'MUST'])
+    for n in (2, 3): s.d['mines'].append([o[n] + 16, o[n] + 32, .5]); s.d['special'].append([o[n] + 16, o[n] + 32, 6, 'MUST HEAL'])
+    for n in range(4):
+        for q in (0, 8): s.cue(o[n] + q, 'shake', '', .3, .5)
+        s.cue(o[n] + 15.5, 'overlay', 'static', .35, .7)
+    s.cue(o[2], 'overlay', 'vhs', 0, .8); s.cue(o[3], 'fade', '000000', 1, .55); s.cue(o[3] + 16, 'fade', '000000', .5, 0); s.cue(o[3] + 16, 'flash', 'FFE23A', .5)
+    s.cue(at, 'section', 'Short circuit'); s.cue(at, 'kiai', '', 1); s.cue(at, 'wobble', '', 1)
+    e = together(s, you, them, bs, dr, pd, at, B + A, ['run', 'gallop', 'run', 'sync', 'gallop', 'run', 'gallop', 'hold'], 1170, 'break')
+    s.d['mines'].append([at, e, .3]); s.cue(e, 'kiai', '', 0); s.cue(e, 'wobble', '', 0); s.cue(e, 'overlay', 'vhs', 0, 0); s.cue(e, 'overlay', 'vignette', 0, 0); s.cue(e, 'flash', 'FFFFFF', .8)
+    ending(s, e, ((you, 76), (them, 64), (bs, 28)), dr); return week(s, W2, 1)
+def channel_surfing():
+    """a different kind of rhythm game every few bars"""
+    s = Song('Channel Surfing', 128, MIN, 0)
+    you, them = s.track('Player', 'launchpad', 81), s.track('Opponent', 'dj_deck', 62)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'keytar', 89)
+    A, B, C = ['Cm', 'Ab', 'Eb', 'Bb'], ['Fm', 'Cm', 'Ab', 'G7'], ['Ab', 'Bb', 'Cm', 'Cm']
+    drums(s, dr, 0, 2, 'four'); s.cue(0, 'overlay', 'static', 1.4, .9); s.cue(2, 'text', 'Who has the remote?', 2.6)
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['walk', 'calm', 'walk', 'hold'], 'eight', 'four'), (B, ['sync', 'walk', 'sync', 'hold'], 'funk', 'break'), (C, ['walk', 'sync', 'walk', 'hold'], 'eight', 'four'), (A, ['run', 'walk', 'run', 'hold'], 'eight', 'break'), (B, ['walk', 'run', 'walk', 'hold'], 'funk', 'four')], 1200)
+    tv = [('stage', 'Main Stage'), ('rock', 'Rock Neck'), ('tiles', 'Piano Tiles'), ('drum', 'Festival Drum'), ('blocks', 'Block Slicer')]
+    for k, (n, (id, name)) in enumerate(zip(o, tv)):
+        s.cue(n, 'overlay', 'static', .5, .9); s.cue(n, 'style', id); s.cue(n + .5, 'text', 'Channel %d: %s' % (k + 2, name), 2.4)
+    s.cue(at, 'overlay', 'static', .5, .9); s.cue(at, 'style', 'orbit'); s.cue(at + .5, 'text', 'Channel 7: Orbit', 2.4)
+    e = together(s, you, them, bs, dr, pd, at, A + C, ['walk', 'sync', 'walk', 'calm', 'walk', 'run', 'sync', 'hold'], 1270)
+    s.cue(e, 'style', ''); s.cue(e, 'overlay', 'static', .5, .9); s.cue(e, 'text', 'Off', 2)
+    ending(s, e, ((you, 72), (them, 60), (bs, 36)), dr); return week(s, W2, 2)
+
 def glitch():
     """shows off what songs can do to the game: other singers, special notes, overlays, flips"""
     s = Song('Glitch in the System', 144, MIN, 2)
@@ -199,5 +305,5 @@ def glitch():
     s.cue(at + 16, 'spin', '', 1, 1.2); s.cue(at + 28, 'spin', '', -1, 1.2); s.cue(at + 24, 'wobble', '', 1); s.cue(at + 31, 'wobble', '', 0); at += 32
     s.cue(at, 'singer', '', who='opponent'); s.cue(at, 'singer', '', who='player'); s.cue(at, 'overlay', 'stars', 0, 0); s.cue(at, 'kiai', '', 0); s.cue(at, 'text', 'signal restored', 2.5); s.cue(at, 'pose', 'hey', who='player'); s.cue(at, 'pose', 'hey', who='opponent')
     s.add(you, at, 4, 74); s.add(them, at, 4, 62); s.add(bs, at, 4, 26); s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
-    return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), glitch()], sys.stdout)
+    return week(s, W2, 3)
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch()], sys.stdout)

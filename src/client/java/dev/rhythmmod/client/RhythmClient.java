@@ -39,7 +39,7 @@ public final class RhythmClient implements ClientModInitializer {
         KeyMapping menu = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.rhythmmod.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH, "key.categories.rhythmmod"));
         RhythmMod.openMenu = (instrument, stage) -> {
             if (instrument != null) Config.now.instrument = instrument;
-            Minecraft.getInstance().setScreen(Session.lobby != null && !Session.lobby.getString("mode").equals("solo") ? new LobbyScreen() : new SongScreen(stage, false));
+            Minecraft.getInstance().setScreen(Session.lobby != null && !Session.lobby.getString("mode").equals("solo") ? new LobbyScreen() : new HomeScreen(stage));
         };
         ClientPlayNetworking.registerGlobalReceiver(Msg.TYPE, (m, c) -> Session.receive(m));
         ClientPlayNetworking.registerGlobalReceiver(Chunk.TYPE, (m, c) -> Session.chunk(m));

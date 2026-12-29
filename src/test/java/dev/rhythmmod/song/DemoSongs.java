@@ -18,6 +18,8 @@ public final class DemoSongs {
             s.title = o.get("title").getAsString();
             s.artist = o.get("artist").getAsString();
             s.source = "Comes with the mod";
+            s.pack = o.get("pack").getAsString();
+            s.order = o.get("order").getAsInt();
             s.timing.add(new double[]{0, o.get("bpm").getAsDouble()});
             for (JsonElement f : o.getAsJsonArray("focus")) s.focus.add(new double[]{f.getAsJsonArray().get(0).getAsDouble(), f.getAsJsonArray().get(1).getAsDouble()});
             for (JsonElement t : o.getAsJsonArray("tracks")) {
@@ -45,11 +47,19 @@ public final class DemoSongs {
                     Part q = new Part(p.id, p.name, p.instrument).lanes(p.lanes);
                     for (Note n : p.notes) if (n.time() >= from && n.time() < to) q.notes.add(n);
                     p.notes.removeAll(q.notes);
-                    Twists.special(q, r, x.get(2).getAsInt() + (level == 0 ? 3 : 0));
+                    int every = x.get(2).getAsInt() + (level == 0 ? 3 : 0);
+                    if (x.size() > 3) { Kind[] ks = java.util.Arrays.stream(x.get(3).getAsString().split(" ")).map(Kind::valueOf).toArray(Kind[]::new); Twists.special(q, r, every, ks); } else Twists.special(q, r, every);
                     p.notes.addAll(q.notes);
                 }
                 p.tidy();
                 for (JsonElement w : o.getAsJsonArray("mines")) { var x = w.getAsJsonArray(); Twists.mines(s, p, r, x.get(0).getAsDouble() * beat, x.get(1).getAsDouble() * beat - 5, x.get(2).getAsDouble() * (level == 0 ? .5 : 1)); }
+                for (JsonElement w : o.getAsJsonArray("doubles")) { // two at once on the strong beats
+                    var x = w.getAsJsonArray();
+                    java.util.List<Note> more = new java.util.ArrayList<>();
+                    for (Note n : p.notes) { double b = n.time() / beat; if (b >= x.get(0).getAsDouble() - .01 && b < x.get(1).getAsDouble() && Math.abs(b / x.get(2).getAsDouble() - Math.rint(b / x.get(2).getAsDouble())) < .02 && !n.kind().avoid()) more.add(new Note(n.time(), 3 - n.lane(), 0, -1)); }
+                    p.notes.addAll(more);
+                    p.tidy();
+                }
                 level++;
             }
             String id = s.title.toLowerCase().replace(' ', '_');

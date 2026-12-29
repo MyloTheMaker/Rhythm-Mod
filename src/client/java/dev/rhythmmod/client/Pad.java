@@ -175,7 +175,7 @@ final class Pad {
         else if (pressed(B) || pressed(BACK) || pressed(RAW + 1)) s.onClose();
         else if (pressed(LB)) s.mouseScrolled(cx, cy, 0, 2);
         else if (pressed(RB)) s.mouseScrolled(cx, cy, 0, -2);
-        else if (pressed(Y) || pressed(START)) { if (s instanceof SongScreen q) q.start(); }
+        else if (pressed(Y) || pressed(START)) { if (s instanceof SongScreen q) q.start(); else if (s instanceof WeekScreen q) q.play(); }
     }
     private static void click(Screen s, int button) { s.mouseClicked(cx, cy, button); s.mouseReleased(cx, cy, button); }
     private static void point(Minecraft mc, Screen s, double x, double y) {

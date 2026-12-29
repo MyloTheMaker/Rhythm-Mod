@@ -79,6 +79,12 @@ public class PlayScreen extends Screen {
         }
         if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
         bars(g, me, foe, show);
+        if (Week.waiting()) { // on to the next one
+            Library.Entry n = Week.next();
+            g.fillGradient(0, height / 3, width, height * 2 / 3, 0xC0100E1A, 0xC0100E1A);
+            Overdrive.big(g, "Next: " + (n == null ? "" : n.song().title), width / 2.0, height * .46, 2.6, 0xFFFFFFFF, 0x3A1440);
+            Overdrive.big(g, "Song " + (Week.place() + 1) + " of " + Week.size() + "     " + String.format("%,d", Week.total) + " so far", width / 2.0, height * .57, 1.1, 0xFFFFD34A, 0x2A1A00);
+        }
         tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
         if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
         show.front(g, width, height);
@@ -207,7 +213,7 @@ public class PlayScreen extends Screen {
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;
     }
-    private void quit() { boolean test = Session.testing(); Week.stop(); Session.leave(); minecraft.setScreen(test ? EditorScreen.back : null); }
+    private void quit() { boolean test = Session.testing(), story = Week.story; Week.stop(); Session.leave(); minecraft.setScreen(test ? EditorScreen.back : story ? new WeekScreen(null) : null); }
     @Override public void onClose() { if (Session.song != null && Pad.justNow()) return; minecraft.setScreen(null); }
 
     private void gamepad() {

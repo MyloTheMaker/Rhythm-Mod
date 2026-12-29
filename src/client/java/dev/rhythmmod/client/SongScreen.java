@@ -35,7 +35,7 @@ public class SongScreen extends Screen implements Pad.Spots {
     private long sure;
     private String doomed = "";
 
-    public SongScreen(BlockPos stage, boolean forGroup) { super(Component.literal("Songs")); this.stage = stage; this.forGroup = forGroup; Library.check(); }
+    public SongScreen(BlockPos stage, boolean forGroup) { super(Component.literal("Freeplay")); this.stage = stage; this.forGroup = forGroup; Library.check(); }
 
     private Library.Entry entry() { Library.Entry e = Library.get(chosen); if (e != null) return e; for (Row w : list) if (w.song != null) return w.song; return null; }
     private List<String> diffs() { Library.Entry e = entry(); return e == null ? List.of() : List.copyOf(e.song().charts.keySet()); }
@@ -108,7 +108,7 @@ public class SongScreen extends Screen implements Pad.Spots {
         Session.send(m);
     }
     private void use() { if (entry() != null) Session.send(about(Msg.of("set"))); minecraft.setScreen(new LobbyScreen()); }
-    @Override public void onClose() { minecraft.setScreen(forGroup && Session.lobby != null ? new LobbyScreen() : null); }
+    @Override public void onClose() { minecraft.setScreen(forGroup && Session.lobby != null ? new LobbyScreen() : forGroup ? null : new HomeScreen(stage)); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onFilesDrop(List<Path> files) { Library.add(files); }
 
@@ -184,6 +184,10 @@ public class SongScreen extends Screen implements Pad.Spots {
             g.drawString(font, Ui.fit((now.song().pack.isBlank() ? "" : now.song().pack + "   ") + Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), rightW), right, top + 30, 0xFF7F79A3, false);
         }
         if (Pad.active() && Pad.there()) g.drawString(font, "A choose   B back   Y play   LB/RB scroll", right, 13, Ui.SOFT, false);
+        if (now != null && !forGroup && part() != null) {
+            Scores.Best b = Scores.of(Scores.song(now.song().id, diff(), part().id));
+            if (b != null) { String q = "Best " + String.format("%,d", b.score) + "  " + String.format(Locale.ROOT, "%.1f%%", b.acc * 100) + (b.missed == 0 ? "  FC" : ""); g.drawString(font, q, width - 8 - font.width(q), top + 17, 0xFF000000 | Highway.GOLD, false); }
+        }
         // what importing is up to
         List<String> news = new ArrayList<>(Library.NEWS);
         if (!news.isEmpty() || Library.busy > 0) {
@@ -207,6 +211,7 @@ public class SongScreen extends Screen implements Pad.Spots {
             if (e == null) {
                 String pack = list.get(i).pack;
                 if (button == 1) { // right click twice: the whole pack goes
+                    if (Week.of(pack).stream().allMatch(x -> x.folder() == null)) return true; // it came with the mod
                     if (("p" + pack).equals(doomed) && System.currentTimeMillis() < sure) { for (Library.Entry x : Week.of(pack)) Library.remove(x); Library.NEWS.add("Removed " + pack); }
                     else { doomed = "p" + pack; sure = System.currentTimeMillis() + 3000; Library.NEWS.add("Right click again to remove all of " + pack); }
                     return true;

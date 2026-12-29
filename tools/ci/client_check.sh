@@ -41,7 +41,7 @@ sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
 python3 tools/ci/adofai_level.py /tmp/lvl && (cd /tmp/lvl && zip -qr "$OLDPWD/$I/level.zip" .)
-[ $MODE = level ] && DEMO=-Pdemo=level || DEMO=-Pdemo
+[ $MODE = solo ] && DEMO=-Pdemo || DEMO=-Pdemo=$MODE
 (timeout 1020 ./gradlew packedClient $DEMO --no-daemon > client.log 2>&1)
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
 grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|ERROR|mixin" client.log | grep -viE "realms|telemetry|authlib|narrator|refmap" | cut -c1-260 | head -120
