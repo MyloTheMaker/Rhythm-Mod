@@ -353,7 +353,7 @@ public final class Session {
     private static void cues(double t) {
         for (; cue < song.cues.size() && song.cues.get(cue).time() <= t; cue++) {
             dev.rhythmmod.song.Cue c = song.cues.get(cue);
-            if (c.type().equals("style") && Config.now.effects > 0) styled = c.text();
+            if (c.type().equals("style") && (Config.now.effects > 0 || Secret.is(song))) styled = c.text();
             if (Config.now.effects == 0 || !List.of("singer", "pose", "alt").contains(c.type())) continue;
             for (Player p : players.values()) {
                 if (!p.part.id.equals(c.who())) continue;

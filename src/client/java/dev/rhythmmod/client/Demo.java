@@ -154,8 +154,26 @@ final class Demo {
         }
         if (mc.screen instanceof ResultsScreen && ++stage == 30) { shot(mc, "week_results"); RhythmMod.LOG.info("DEMO week {} total {} record {} best {}", Week.name, Week.total, Week.record, Scores.of(Scores.week(Week.name, "normal")) != null); mc.screen.onClose(); }
         if (stage >= 30 && stage < 60 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks" + (3 + again)); if (again++ == 0) { mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_UP, 0, 0); press(mc, "Play the week"); stage = 0; return; } mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
-        if (stage >= 60 && ++stage == 90) { shot(mc, "freeplay"); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+        if (stage >= 60 && ++stage == 90) { shot(mc, "freeplay"); secret = 1; }
+        if (secret > 0) hidden(mc);
     }
+    private static int secret;
+    /** The hidden song, found the way a player would. */
+    private static void hidden(Minecraft mc) {
+        if (secret == 1) { Config.now.effects = 0; RhythmMod.LOG.info("DEMO hidden from freeplay {}", Secret.hidden(find("Identity Crisis").song())); mc.setScreen(new SettingsScreen(null)); }
+        if (secret == 10) shot(mc, "secret_settings");
+        if (secret == 20) for (String s : new String[]{"?", "Nothing here", "Really", "Please stop", "Last warning"}) press(mc, s);
+        if (secret++ < 30) return;
+        if (Session.on && Session.me != null && Session.sound != null) {
+            double t = Session.time(), beat = 400;
+            if (Styles.now() != last) { last = Styles.now(); at = (int) t; RhythmMod.LOG.info("DEMO secret {} at {} missed {} score {}", last, at, Session.me.run.counts[4], Session.me.score); taken = false; }
+            if (!taken && t > at + 1400) { taken = true; shot(mc, "secret" + String.format("%02d", shots++)); }
+        }
+        if (mc.screen instanceof ResultsScreen) { RhythmMod.LOG.info("DEMO secret done, found {}, missed {}", Config.now.found, Session.me.run.counts[4]); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+    }
+    private static Styles.Style last;
+    private static int at, shots;
+    private static boolean taken;
     private static String was = "";
     private static int again;
 

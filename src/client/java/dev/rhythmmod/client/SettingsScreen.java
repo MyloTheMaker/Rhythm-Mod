@@ -38,6 +38,10 @@ public class SettingsScreen extends Screen {
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Song previews", () -> yes(c.listen), d -> { c.listen = !c.listen; if (!c.listen) Preview.stop(); }).tip("Plays a bit of the song you click in the song menu"));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Sparks", () -> c.splash ? "Many" : "Few", d -> c.splash = !c.splash));
         addRenderableWidget(new Ui.Flat(b, y += h, w, 16, "Experimental...", () -> minecraft.setScreen(new ExperimentalScreen(this))).tip("Things that need more testing, like the LED hat"));
+        // nothing to see here
+        String odd = Secret.says();
+        int ow = font.width(odd) + 10;
+        addRenderableWidget(new Ui.Flat(width - ow - 4, height - 18, ow, 14, odd, () -> { if (minecraft.level != null && !Session.on && !Session.loading && !Secret.ask()) rebuildWidgets(); }));
         addRenderableWidget(new Ui.Flat(width / 2 - 50, height - 28, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
     @Override public void onClose() { Config.save(); minecraft.setScreen(from); }

@@ -126,6 +126,7 @@ public class SongScreen extends Screen implements Pad.Spots {
         java.util.TreeMap<String, List<Library.Entry>> packs = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         List<Library.Entry> all = new ArrayList<>(Library.all());
         all.sort(java.util.Comparator.comparing(e -> e.song().title.toLowerCase(Locale.ROOT)));
+        all.removeIf(e -> Secret.hidden(e.song()));
         for (Library.Entry e : all) {
             if (!q.isEmpty()) { if ((e.song().title + " " + e.song().artist + " " + e.song().source + " " + e.song().pack).toLowerCase(Locale.ROOT).contains(q)) l.add(new Row("", e, 0)); }
             else if (!e.song().pack.isBlank()) packs.computeIfAbsent(e.song().pack, k -> new ArrayList<>()).add(e);

@@ -306,4 +306,31 @@ def glitch():
     s.cue(at, 'singer', '', who='opponent'); s.cue(at, 'singer', '', who='player'); s.cue(at, 'overlay', 'stars', 0, 0); s.cue(at, 'kiai', '', 0); s.cue(at, 'text', 'signal restored', 2.5); s.cue(at, 'pose', 'hey', who='player'); s.cue(at, 'pose', 'hey', who='opponent')
     s.add(you, at, 4, 74); s.add(them, at, 4, 62); s.add(bs, at, 4, 26); s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
     return week(s, W2, 3)
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch()], sys.stdout)
+def identity_crisis():
+    """the hidden one: every game style there is, first four bars each, then two, then one"""
+    s = Song('Identity Crisis', 150, MIN, 9)
+    you = s.track('Player', 'keytar', 81)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'synth_stack', 90)
+    A, B, C = ['Am', 'F', 'C', 'G'], ['F', 'G', 'Am', 'E'], ['Dm', 'Am', 'F', 'E']
+    G = [('classic', 'Arrows'), ('stage', 'Main Stage'), ('drum', 'Festival Drum'), ('circles', 'Circles'), ('rock', 'Rock Neck'), ('ring', 'Ring'), ('runner', 'Runner'), ('tiles', 'Piano Tiles'), ('blocks', 'Block Slicer'), ('sheet', 'Sheet Music'), ('targets', 'Targets'), ('keys', 'Key Machine'), ('dance', 'Dance Pad'), ('orbit', 'Orbit')]
+    s.cue(0, 'overlay', 'vignette', 0, .6); s.cue(1, 'text', 'You found it.', 2); s.cue(5, 'text', 'Which game is this, again?', 2.2)
+    drums(s, dr, 0, 3, 'hat'); pads(s, pd, 0, ['Am', 'Am', 'E'], 50); at = 12
+    def turn(k, bars, ch, rh, b, d, seed, gap, up=0):
+        """one style; the player gets a breath before the next one, and its name while the breath lasts"""
+        nonlocal at
+        n = bars * 4
+        s.cue(at - gap * .6, 'style', G[k][0]); s.cue(at - gap * .6, 'overlay', 'static', .3, .8); s.cue(at - gap, 'text', G[k][1] + '!', 1.5 if bars > 1 else .9)
+        s.cue(at, 'zoom', '', .1)
+        m = [(q, min(l, n - gap - q), p) for q, l, p in melody(s, seed, ch, rh, 64, 84, 72) if q < n - gap - .01]
+        play(s, you, at, m, up, .85); drums(s, dr, at, bars, d, bars > 1); bass(s, bs, at, ch, b); pads(s, pd, at, ch, 55, ((0, 1.8), (2.5, 1.2)), .3)
+        at += n
+    s.cue(at, 'overlay', 'vignette', 0, 0)
+    R = [['calm', 'walk', 'calm', 'walk'], ['walk', 'sync', 'walk', 'calm'], ['walk', 'walk', 'run', 'walk'], ['sync', 'walk', 'sync', 'walk']]
+    for k in range(14): turn(k, 4, (A, B, C)[k // 2 % 3], R[k % 4], ('eight', 'funk')[k % 2], ('four', 'break')[k // 2 % 2], 1500 + k, 1.5)
+    s.cue(at, 'section', 'Faster'); s.cue(at, 'kiai', '', 1); s.cue(at, 'overlay', 'glitch', 0, .5)
+    for i, k in enumerate((4, 2, 7, 1, 11, 6, 13, 0)): turn(k, 2, (A[:2], A[2:], B[:2], B[2:])[i % 4], ['walk', ('run', 'sync')[i % 2]], 'eight', 'four', 1540 + i, 1)
+    s.cue(at, 'section', 'FASTER'); s.cue(at, 'overlay', 'glitch', 0, 0); s.cue(at, 'overlay', 'fire', 0, .8)
+    for i, k in enumerate((1, 8, 3, 9, 4, 12, 5, 10)): turn(k, 1, [(A + B)[i]], [('walk', 'sync')[i % 2]], 'eight', 'four', 1560 + i, 1)
+    s.cue(at - .6, 'style', ''); s.cue(at, 'overlay', 'fire', 0, 0); s.cue(at, 'flash', 'FFFFFF', .6); s.cue(at, 'kiai', '', 0); s.cue(at + .5, 'text', 'Oh. This one.', 2.4); s.cue(at, 'pose', 'hey', who='player')
+    ending(s, at, ((you, 69), (bs, 33)), dr); return s.d
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), identity_crisis()], sys.stdout)
