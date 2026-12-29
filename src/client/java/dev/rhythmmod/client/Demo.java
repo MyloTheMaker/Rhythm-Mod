@@ -166,13 +166,13 @@ final class Demo {
         if (secret++ < 30) return;
         if (Session.on && Session.me != null && Session.sound != null) {
             double t = Session.time(), beat = 400;
-            if (Styles.now() != last) { last = Styles.now(); at = (int) t; RhythmMod.LOG.info("DEMO secret {} at {} missed {} score {}", last, at, Session.me.run.counts[4], Session.me.score); taken = false; }
-            if (!taken && t > at + 1400) { taken = true; shot(mc, "secret" + String.format("%02d", shots++)); }
+            if (Styles.now() != last) { last = Styles.now(); since = (int) t; RhythmMod.LOG.info("DEMO secret {} at {} missed {} score {}", last, since, Session.me.run.counts[4], Session.me.score); taken = false; }
+            if (!taken && t > since + 1400) { taken = true; shot(mc, "secret" + String.format("%02d", shots++)); }
         }
         if (mc.screen instanceof ResultsScreen) { RhythmMod.LOG.info("DEMO secret done, found {}, missed {}", Config.now.found, Session.me.run.counts[4]); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
     }
     private static Styles.Style last;
-    private static int at, shots;
+    private static int since, shots;
     private static boolean taken;
     private static String was = "";
     private static int again;
