@@ -15,7 +15,6 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
@@ -33,7 +32,7 @@ public class TalkScreen extends Screen {
     private final int color;
     private final Runnable then;
     private final Map<String, Face> faces = new HashMap<>();
-    private final Map<String, RemotePlayer> bodies = new HashMap<>();
+    private final Map<String, Npc> bodies = new HashMap<>();
     private final Talk.Line[] stand = new Talk.Line[2];
     private final double[] lit = new double[2], in = new double[2];
     private CameraType view;
@@ -101,8 +100,8 @@ public class TalkScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     private LivingEntity body(String who) {
-        if (Talk.you(who) || who.equalsIgnoreCase("Mirror You") || minecraft.level == null) return minecraft.player;
-        return bodies.computeIfAbsent(who.toLowerCase(), k -> new RemotePlayer(minecraft.level, new GameProfile(UUID.nameUUIDFromBytes(("rhythmmod " + k).getBytes(StandardCharsets.UTF_8)), "Someone")));
+        if (Talk.you(who) || minecraft.level == null) return minecraft.player;
+        return bodies.computeIfAbsent(who.toLowerCase(), k -> new Npc(minecraft.level, new GameProfile(UUID.nameUUIDFromBytes(("rhythmmod " + k).getBytes(StandardCharsets.UTF_8)), "Someone"), who));
     }
     private void person(GuiGraphics g, int side, int floor, float partial) {
         Talk.Line l = stand[side];

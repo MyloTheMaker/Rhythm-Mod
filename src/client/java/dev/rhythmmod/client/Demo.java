@@ -138,7 +138,7 @@ final class Demo {
         if (ticks == 60) { Config.now.met = true; RhythmMod.openMenu.open(null, null); }
         if (ticks == 90) { shot(mc, "home"); mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); }
         if (ticks == 130) shot(mc, "weeks1");
-        if (ticks == 132) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0);
+        if (ticks == 132 || ticks == 134) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0);
         if (ticks == 160) { shot(mc, "weeks2"); Config.now.botplay = false; press(mc, "Play the week"); stage = 0; wait = 0; }
         if (ticks < 165) return;
         if (mc.screen instanceof TalkScreen q) {
@@ -150,10 +150,10 @@ final class Demo {
         chat = 0;
         if (ticks == 1300 && !Session.on && again == 0 && !(mc.screen instanceof PlayScreen)) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
         if (Session.on && Session.me != null && Session.sound != null) {
-            play();
             double t = Session.time();
+            if (!(Session.song.title.equals("Power Cut") && t > 47500 && t < 52500)) play();
             String id = Session.song.title;
-            double[] see = switch (id) { case "Channel Surfing" -> new double[]{14000}; case "Loose Wires" -> new double[]{11500}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000}; };
+            double[] see = switch (id) { case "Power Cut" -> new double[]{12000, 32000, 52000}; case "Follow Me" -> new double[]{18000, 28000, 47000, 66000}; case "Daybreak" -> new double[]{14000, 20000, 33000, 37000, 62000, 78000}; case "Channel Surfing" -> new double[]{14000}; case "Loose Wires" -> new double[]{11500}; case "Glitch in the System" -> new double[]{12000, 34000, 58000}; default -> new double[]{12000}; };
             if (!id.equals(was)) { was = id; look = 0; }
             if (look < see.length && t >= see[look]) { shot(mc, id.toLowerCase().replace(' ', '_') + look); RhythmMod.LOG.info("DEMO {} at {} style {} score {} missed {} ouch {} instrument {}", id, (int) t, Styles.now(), Session.me.score, Session.me.run.counts[4], Session.me.run.ouch, Session.me.instrument); look++; }
             else if (secret == 0 && look == see.length && !Week.waiting() && t < Session.song.length - 1500) { Session.sound.seek(Session.song.length - 800); Session.sound.play(); }
@@ -163,9 +163,9 @@ final class Demo {
         if (mc.screen instanceof ResultsScreen && ++stage == 30) { shot(mc, "week_results"); RhythmMod.LOG.info("DEMO week {} total {} record {} best {}", Week.name, Week.total, Week.record, Scores.of(Scores.week(Week.name, "normal")) != null); mc.screen.onClose(); }
         if (stage >= 30 && stage < 60 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks" + (3 + again)); if (again++ == 0) { mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_UP, 0, 0); press(mc, "Play the week"); stage = 0; return; } mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
         if (stage < 60) return;
-        if (++stage == 90) { shot(mc, "freeplay"); List<Library.Entry> l = Library.all().stream().filter(e -> e.song().pack.contains("Test Mod")).toList(); RhythmMod.LOG.info("DEMO mod story {}", l.isEmpty() ? "no mod" : Stories.text(l.get(0))); if (l.isEmpty()) { secret = 1; stage = 200; return; } mod = Week.of(l.get(0).song().pack); mc.setScreen(new StoryScreen(new HomeScreen(null), mod, Highway.PINK)); }
+        if (++stage == 90) { shot(mc, "freeplay"); List<Library.Entry> l = Library.all().stream().filter(e -> e.song().pack.contains("Test Mod")).toList(); RhythmMod.LOG.info("DEMO mod story {}", l.isEmpty() ? "no mod" : Stories.text(l.get(0))); if (l.isEmpty()) { mc.stop(); return; } mod = Week.of(l.get(0).song().pack); mc.setScreen(new StoryScreen(new HomeScreen(null), mod, Highway.PINK)); }
         if (stage == 110) { shot(mc, "story_editor"); mc.setScreen(null); Week.story(mod, mod.get(0).song().pack, "hard"); }
-        if (stage == 190) { shot(mc, "mod_playing"); Week.stop(); Session.leave(); mc.setScreen(null); secret = 1; }
+        if (stage == 190) { shot(mc, "mod_playing"); Week.stop(); Session.leave(); mc.setScreen(null); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
         if (secret > 0) hidden(mc);
     }
     private static int secret, chat, talks;

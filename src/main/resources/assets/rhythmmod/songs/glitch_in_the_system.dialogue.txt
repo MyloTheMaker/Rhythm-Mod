@@ -1,22 +1,23 @@
-Vee: The whole building is on its frequency now. If the song ends on its beat, the stage is its stage.
-You: And if it ends on mine?
-Vee: Then I can switch it off and on again. I've been waiting to say that all night.
-Virus [happy]: i learned your voice. listen
-You: That is not what I sound like.
-Mirror You: That is not what I sound like.
-You: Okay. That's a little bit what I sound like.
-Virus: from the top. no more channels. just me
+Vee: Hey, um. The street lights are blinking now too. In time.
+You: Is that you?
+Virus [sad]: yeah. it got kind of big. i don't know how to make it smaller
+You: Okay. What happens when the song ends?
+Virus [sad]: i don't want it to end. you'll go home
+Mirror You: You'll go home.
+You: Is that me? Is that what I sound like?
+Vee: A little bit, yeah.
+Vee: Just play it to the end with them, okay? I think somebody has to.
 
 == after the song ==
-Virus [sad]: you ended it. on your beat
-You: You were good. Really. You just didn't leave room for anybody else.
-Virus [sad]: ...nobody ever stayed long enough to play the second half
-Vee: I've got a drum machine nobody is using. It has very good cables.
-Virus [sad]: is it quiet in there
-Vee: Not if you're in it.
-The light over the stage comes back on. In the rack behind it, a small red lamp is blinking in time.
-You: Same time tomorrow?
-Vee: Bring earplugs.
+You: You still there?
+Virus: yeah. smaller
+Virus [sad]: sorry about the street lights. and your save file
+Vee: What did you do to my save file?
+Virus: i beat level 4 for you
+Vee: Oh.
+Vee: Okay, you can stay. There's a drum machine in the back nobody uses. It's warm in there and it has a little screen.
+You: I'm here tomorrow anyway. We could do another one.
+Virus [happy]: ok. i'll be here. obviously
 
 @face Virus = virus.png
 @face Virus [happy] = virus_happy.png

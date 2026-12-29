@@ -26,7 +26,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -65,6 +64,8 @@ public final class Session {
         long ouchAt;
         /** who they are right now, when the song changes singers */
         String singer = "";
+        /** how much of the notes is hidden, when a song wants them played from memory */
+        double veil;
         long singerAt;
         boolean alt;
         /** the level a song from A Dance of Fire and Ice came from */
@@ -113,7 +114,7 @@ public final class Session {
     public static double rate = 1;
     public static CompoundTag results;
     private static int generation;
-    private static RemotePlayer botBody;
+    private static Npc botBody;
     private static final IntArrayList hits = new IntArrayList(), downs = new IntArrayList(), ups = new IntArrayList();
     private static boolean told;
 
@@ -300,7 +301,8 @@ public final class Session {
         if (me == null || !(mode.equals("battle") && empty || solo && duel)) return;
         String part = !duel ? me.part.id : me.part.id.equals("opponent") ? "player" : "opponent";
         String inst = chart.parts.get(part).instrument;
-        Player b = player(BOT, "Rhythm Bot", RhythmMod.INSTRUMENTS.containsKey(inst) ? inst : "microphone", 1, part);
+        String foe = Npc.foe(song, part);
+        Player b = player(BOT, foe, RhythmMod.INSTRUMENTS.containsKey(inst) ? inst : "microphone", 1, part);
         b.bot = true;
         Random r = new Random(7);
         b.botMiss = new double[b.run.notes.size()];
@@ -310,7 +312,7 @@ public final class Session {
             double a = Math.toRadians(yaw);
             Vec3 from = me.id.equals(mc().player.getUUID()) ? mc().player.position() : center;
             Vec3 at = from.add(-Math.cos(a) * 4.6, 0, -Math.sin(a) * 4.6);
-            botBody = new RemotePlayer(mc().level, new GameProfile(BOT, "Rhythm Bot"));
+            botBody = new Npc(mc().level, new GameProfile(BOT, "Rhythm Bot"), foe);
             for (double dy : new double[]{0, 1, -1, 2, -2}) if (mc().level.noCollision(botBody.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(at.add(0, dy, 0)))) { at = at.add(0, dy, 0); break; }
             float turn = yaw - (mode.equals("battle") ? 32 : 25);
             botBody.setId(-77_041);
@@ -370,7 +372,11 @@ public final class Session {
                 }
             }
         }
-        for (Player p : players.values()) Performers.aura(p.id, p.run.boosting(t) ? Overdrive.GOLD : p.singer.isEmpty() ? 0 : colorOf(p.singer));
+        for (Player p : players.values()) {
+            // the ones with a skin of their own don't need to glow to be somebody else
+            if (p.bot && botBody != null) botBody.who = !p.singer.isEmpty() && Npc.known(p.singer) ? p.singer : p.name;
+            Performers.aura(p.id, p.run.boosting(t) ? Overdrive.GOLD : p.singer.isEmpty() || p.bot && Npc.known(p.singer) && !Npc.mirror(p.singer) ? 0 : colorOf(p.singer));
+        }
     }
     static int colorOf(String who) { return new int[]{0xFF4A5E, 0xB45CFF, 0x35D6FF, 0x74E84A, 0xFFA23A, 0xFF4FA3, 0x4A7DFF, 0xFFE04A, 0x3BE0B0, 0xF08CFF}[Math.floorMod(who.toLowerCase().hashCode() * 31 >> 3, 10)]; }
     private static void puff(Player p, int c) {

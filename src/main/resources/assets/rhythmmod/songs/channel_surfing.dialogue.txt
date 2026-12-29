@@ -1,9 +1,11 @@
-Vee: It got into the video wall! It's flipping through everything it can find!
-You: What does it want?
-Virus: i have watched every game you ever played with music in it
-Virus [happy]: i liked all of them. i can not choose
-You: So you're not going to.
-Virus [happy]: no :)
+Virus [happy]: that was so fun. can we do it again but like the one with the drums
+You: Which one with the drums?
+Virus: or the guitar one. or the one with the blocks. people leave their games on here overnight so i've seen all of them
+Vee: Is it going through my save files? That's my save file!
+Virus: you're stuck on level 4
+Vee: I know I'm stuck on level 4.
+You: Just pick one and we'll play it.
+Virus [happy]: i can't pick. let's do all of them
 
 @face Virus = virus.png
 @face Virus [happy] = virus_happy.png

@@ -24,6 +24,7 @@ public final class Twists {
         ALL.put("wobble", new String[]{"Wobble", "Everything sways about"});
         ALL.put("flip", new String[]{"Upside down", "Notes come from the other side (Arrows and Dance Pad), the rest leans over"});
         ALL.put("dark", new String[]{"Lights out", "You only see a circle of light"});
+        ALL.put("power", new String[]{"Power cut", "The light runs on you: it gets dark when you stop hitting notes"});
     }
     public static final Set<String> ALONE = Set.of("mirror", "shuffle", "mines", "special", "backwards");
 

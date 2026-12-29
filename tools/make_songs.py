@@ -8,7 +8,7 @@ def chord(s):
     r = s[:2] if len(s) > 1 and s[1] == 'b' else s[:1]
     return N[r], CH[s[len(r):]]
 class Song:
-    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[], cues=[], special=[], mines=[], doubles=[], pack='', order=0); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
+    def __init__(s, title, bpm, scale, root): s.d = dict(title=title, artist='Rhythm Mod', bpm=bpm, tracks=[], focus=[], lyrics=[], cues=[], special=[], mines=[], doubles=[], echo=[], pack='', order=0); s.b = 60000 / bpm; s.scale = [(root + x) % 12 for x in scale]
     def track(s, name, inst, program, drums=False): t = dict(name=name, instrument=inst, program=program, drums=drums, notes=[]); s.d['tracks'].append(t); return t
     def add(s, t, beat, length, pitch, vel=.8): t['notes'].append([round(beat * s.b, 1), round(length * s.b * .94, 1), pitch, vel])
     def cue(s, beat, type, text='', a=0, b=0, who=''): s.d['cues'].append([round(beat * s.b, 1), type, who, text, a, b])
@@ -179,7 +179,7 @@ def ending(s, at, notes, dr):
     for t, p in notes: s.add(t, at, 4, p)
     s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
 def week(s, pack, order): s.d['pack'] = pack; s.d['order'] = order; return s.d
-W1, W2 = 'Week 1: Soundcheck', 'Week 2: System Failure'
+W1, W2, W3 = 'Week 1: Soundcheck', 'Week 2: System Failure', 'Week 3: Lights Out'
 
 def warm_up():
     """gold, healing and long notes, one at a time"""
@@ -306,6 +306,64 @@ def glitch():
     s.cue(at, 'singer', '', who='opponent'); s.cue(at, 'singer', '', who='player'); s.cue(at, 'overlay', 'stars', 0, 0); s.cue(at, 'kiai', '', 0); s.cue(at, 'text', 'signal restored', 2.5); s.cue(at, 'pose', 'hey', who='player'); s.cue(at, 'pose', 'hey', who='opponent')
     s.add(you, at, 4, 74); s.add(them, at, 4, 62); s.add(bs, at, 4, 26); s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
     return week(s, W2, 3)
+def power_cut():
+    """the light runs on your playing"""
+    s = Song('Power Cut', 118, MIN, 2)
+    you, them = s.track('Player', 'electric_guitar', 27), s.track('Opponent', 'trombone', 57)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 33), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'organ', 17)
+    A, B, C = ['Dm', 'C', 'Bb', 'A7'], ['Gm', 'Dm', 'Bb', 'A7'], ['Bb', 'C', 'Dm', 'Dm']
+    s.cue(0, 'npc', 'Juno', who='opponent'); s.cue(0, 'fade', '03050C', .1, .45); s.cue(1, 'text', 'Okay, the generator is on. Sort of', 3)
+    drums(s, dr, 0, 2, 'hat'); bass(s, bs, 0, ['Dm', 'Dm'], 'root')
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(A, ['calm', 'walk', 'calm', 'hold'], 'root', 'rock'), (B, ['walk', 'calm', 'walk', 'hold'], 'eight', 'rock'), (C, ['walk', 'sync', 'walk', 'hold'], 'eight', 'rock'), (A, ['sync', 'walk', 'run', 'hold'], 'funk', 'break')], 1600, down=17)
+    s.cue(o[1] - 1, 'flash', 'FFF6D0', .4); s.cue(o[1] - 1, 'lights', '', 1, 1.2); s.cue(o[1] + 1, 'text', 'Keep playing and it stays on', 3.4)
+    s.cue(o[1] + 16, 'section', 'You are the power company'); s.d['special'].append([o[2] + 16, o[2] + 32, 5, 'HEAL GOLD'])
+    s.cue(o[3] + 13, 'text', 'Do not stop now', 2); s.cue(at, 'section', 'Louder')
+    e = together(s, you, them, bs, dr, pd, at, B + A, ['walk', 'run', 'walk', 'sync', 'run', 'walk', 'run', 'hold'], 1670, 'four')
+    s.d['special'].append([at, e, 6, 'GOLD']); s.cue(e, 'lights', '', 0, 1); s.cue(e, 'fade', '03050C', 1, .3); s.cue(e, 'pose', 'hey', who='opponent')
+    ending(s, e, ((you, 74), (them, 57), (bs, 38)), dr); return week(s, W3, 1)
+
+def follow_me():
+    """hear it, then play it back without seeing it"""
+    s = Song('Follow Me', 100, MIN, 4)
+    you, them = s.track('Player', 'flute', 73), s.track('Opponent', 'ocarina', 79)
+    bs, dr, pd = s.track('Bass', 'double_bass', 32), s.track('Drums', 'bongos', 0, True), s.track('Backing', 'harp', 89)
+    P = [['Em', 'Em'], ['C', 'D'], ['Em', 'Bm'], ['C', 'D']]
+    R = [['hold', 'calm'], ['calm', 'hold'], ['calm', 'walk'], ['walk', 'hold'], ['walk', 'calm'], ['calm', 'sync'], ['walk', 'walk'], ['sync', 'hold'], ['walk', 'sync'], ['calm', 'hold']]
+    s.cue(0, 'npc', 'Moth', who='opponent'); s.cue(0, 'fade', '05030F', .1, .5); s.cue(0, 'overlay', 'snow', 0, .35); s.cue(1, 'text', "I'll go first", 2.6)
+    pads(s, pd, 0, ['Em', 'Em'], 55); at = 8
+    veil = {2: .5, 4: .8, 6: 1}; says = {2: 'They get harder to see. You know how it goes though', 4: 'Listen first', 6: 'You do not need to see it'}
+    for n, rh in enumerate(R):
+        ch = P[n % 4]; m = melody(s, 1700 + n, ch, rh, 64, 81, 71)
+        if n in veil: s.cue(at, 'veil', '', veil[n], 1.5); s.cue(at + .5, 'text', says[n], 3.2)
+        for k, (t, down) in enumerate(((them, 0), (you, 0))):
+            s.d['focus'].append([round(at * s.b, 1), 1 - k]); play(s, t, at, m, 0, .85)
+            if n: drums(s, dr, at, 2, 'rock' if n > 3 else 'hat', False)
+            bass(s, bs, at, ch, 'root'); pads(s, pd, at, ch, 55, ((0, 1.9), (2, 1.9)), .32); at += 8
+        s.d['echo'].append([at - 16, 8])
+    s.cue(at, 'veil', '', 0, .8); s.cue(at, 'section', 'Both of us'); s.cue(at, 'overlay', 'stars', 0, .8)
+    e = together(s, you, them, bs, dr, pd, at, ['Em', 'C', 'D', 'Bm', 'C', 'D', 'Em', 'Em'], ['walk', 'calm', 'walk', 'sync', 'walk', 'calm', 'walk', 'hold'], 1770, 'rock', 'root')
+    s.cue(e, 'overlay', 'stars', 0, 0); s.cue(e, 'pose', 'hey', who='opponent'); s.cue(e, 'text', 'You heard all of it', 2.4)
+    ending(s, e, ((you, 76), (them, 71), (bs, 28)), dr); return week(s, W3, 2)
+
+def daybreak():
+    """everything from this week, everybody from the street, and then the sun"""
+    s = Song('Daybreak', 138, MAJ, 2)
+    you, them = s.track('Player', 'keytar', 81), s.track('Opponent', 'violin', 48)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'piano', 88)
+    A, B, C = ['D', 'A', 'Bm', 'G'], ['G', 'A', 'Gbm', 'Bm'], ['Bm', 'G', 'D', 'A']
+    s.cue(0, 'npc', 'Moth', who='opponent'); s.cue(0, 'fade', '04040E', .1, .55); s.cue(0, 'overlay', 'stars', 0, .6); s.cue(1, 'text', '5:12 in the morning', 2.8)
+    pads(s, pd, 0, ['D', 'D'], 57); drums(s, dr, 4, 1, 'hat')
+    o, at = versus(s, you, them, bs, dr, pd, 8, [(C, ['calm', 'walk', 'calm', 'hold'], 'root', 'hat'), (A, ['walk', 'sync', 'walk', 'hold'], 'eight', 'rock'), (B, ['run', 'walk', 'sync', 'hold'], 'eight', 'four'), (C, ['gallop', 'walk', 'gallop', 'hold'], 'eight', 'break')], 1800, down=7)
+    s.cue(o[0], 'lights', '', 1, 1); s.cue(o[0] + 14, 'veil', '', .6, 1); s.cue(o[1], 'veil', '', 0, 1)
+    s.cue(o[1], 'singer', 'Juno', who='opponent'); s.cue(o[2], 'singer', 'Virus', who='opponent'); s.cue(o[2] + 8, 'singer', 'Vee', who='opponent'); s.cue(o[3], 'singer', 'Moth', who='opponent')
+    s.cue(o[3], 'text', "Okay. I'm letting it go", 2.6); s.cue(o[3] + 16, 'dawn', '', .35, 7); s.d['special'].append([o[2] + 16, o[2] + 32, 5, 'GOLD HEAL'])
+    s.cue(at, 'lights', '', 0, 1.5); s.cue(at, 'dawn', '', 1, 16); s.cue(at, 'fade', '04040E', 5, 0); s.cue(at, 'overlay', 'stars', 0, 0); s.cue(at, 'kiai', '', 1); s.cue(at, 'section', 'Morning'); s.cue(at, 'flash', 'FFE0A0', .7)
+    e = together(s, you, them, bs, dr, pd, at, A + B + A, ['run', 'walk', 'sync', 'walk', 'gallop', 'walk', 'run', 'sync', 'run', 'gallop', 'run', 'hold'], 1870)
+    s.d['special'].append([at, e, 5, 'GOLD']); s.d['doubles'].append([at + 32, e, 4])
+    for n, w in enumerate(('Vee', 'Juno', 'Virus', 'Moth')): s.cue(at + 16 + n * 8, 'singer', w, who='opponent')
+    s.cue(e, 'kiai', '', 0); s.cue(e, 'pose', 'hey', who='player'); s.cue(e, 'pose', 'hey', who='opponent'); s.cue(e, 'text', 'Good morning', 2.8)
+    ending(s, e, ((you, 74), (them, 69), (bs, 38)), dr); return week(s, W3, 3)
+
 def identity_crisis():
     """the hidden one: every game style there is, first four bars each, then two, then one"""
     s = Song('Identity Crisis', 150, MIN, 9)
@@ -333,4 +391,4 @@ def identity_crisis():
     for i, k in enumerate((1, 8, 3, 9, 4, 12, 5, 10)): turn(k, 1, [(A + B)[i]], [('walk', 'sync')[i % 2]], 'eight', 'four', 1560 + i, 1)
     s.cue(at - .6, 'style', ''); s.cue(at, 'overlay', 'fire', 0, 0); s.cue(at, 'flash', 'FFFFFF', .6); s.cue(at, 'kiai', '', 0); s.cue(at + .5, 'text', 'Oh. This one.', 2.4); s.cue(at, 'pose', 'hey', who='player')
     ending(s, at, ((you, 69), (bs, 33)), dr); return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), identity_crisis()], sys.stdout)
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), identity_crisis()], sys.stdout)

@@ -19,8 +19,9 @@ public class WeekScreen extends Screen implements Pad.Spots {
     private record Wk(String pack, List<Library.Entry> songs) {}
     /** what the ones that come with the mod say about themselves */
     private static final Map<String, Object[]> OURS = Map.of(
-        "Week 1: Soundcheck", new Object[]{"Learn the special notes, then put on a show", Highway.CYAN},
-        "Week 2: System Failure", new Object[]{"Mines, broken televisions, and somebody in the wires", Highway.RED});
+        "Week 1: Soundcheck", new Object[]{"The show is tonight and nobody else turned up. Learn the special notes as you go", Highway.CYAN},
+        "Week 2: System Failure", new Object[]{"The screen is on. It isn't plugged in", Highway.RED},
+        "Week 3: Lights Out", new Object[]{"The whole street lost its power. Keep playing and you can see", 0xFFB347});
     private static String chosen = "", diff = "normal";
     private final Screen from;
     private List<Wk> weeks = List.of();

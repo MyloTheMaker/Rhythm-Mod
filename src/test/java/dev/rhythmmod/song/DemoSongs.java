@@ -41,6 +41,13 @@ public final class DemoSongs {
                 Part p = c.parts.get("player");
                 java.util.Random r = new java.util.Random(4);
                 if (p == null) break;
+                for (JsonElement w : o.getAsJsonArray("echo")) { // you play exactly what they just played
+                    var x = w.getAsJsonArray();
+                    double from = x.get(0).getAsDouble() * beat - 5, len = x.get(1).getAsDouble() * beat;
+                    p.notes.removeIf(n -> n.time() >= from + len && n.time() < from + 2 * len);
+                    for (Note n : java.util.List.copyOf(c.parts.get("opponent").notes)) if (n.time() >= from && n.time() < from + len) p.notes.add(n.at(n.time() + len));
+                    p.tidy();
+                }
                 for (JsonElement w : o.getAsJsonArray("special")) {
                     var x = w.getAsJsonArray();
                     double from = x.get(0).getAsDouble() * beat - 5, to = x.get(1).getAsDouble() * beat - 5;

@@ -90,9 +90,11 @@ final class Styles {
         if (n.kind() == Kind.GHOST) a = Math.min(a, (q - .42) / .16);
         if (p.twists.contains("hidden")) a = Math.min(a, (q - .3) / .18);
         if (p.twists.contains("sudden")) a = Math.min(a, (.48 - q) / .12);
-        return Math.max(0, Math.min(1, a));
+        return Math.max(0, Math.min(1, a)) * Math.max(.001, 1 - p.veil);
     }
-    private boolean skip(int i, Note n) { return p.run.passed(i) || p.run.waiting(i) && seen(p, n, d(n)) < (style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS ? .02 : .5); }
+/** can't draw a note half there; when they have to be played from memory these show them for a moment, far away */
+    private boolean solid() { return !(style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS); }
+    private boolean skip(int i, Note n) { return p.run.passed(i) || p.run.waiting(i) && (solid() ? p.veil > 0 && d(n) < p.veil * .6 : false) || p.run.waiting(i) && seen(p, n, d(n)) / (solid() ? Math.max(.001, 1 - p.veil) : 1) < (style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS ? .02 : .5); }
     /** Boomerang notes nearly arrive, turn round, and come back. */
     static double bend(double q) { return q > .5 ? .3 + (q - .5) * 1.4 : q > .3 ? .3 + (.5 - q) * 2.25 : q > 0 ? q * 2.5 : q; }
 

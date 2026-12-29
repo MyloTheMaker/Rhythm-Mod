@@ -33,6 +33,20 @@ public class PlayScreen extends Screen {
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void renderBackground(GuiGraphics g, int x, int y, float p) {}
+    /** how bright it is when the light runs on playing: every hit adds a bit, and it fades by itself */
+    private double power = .75;
+    private int lit, hurt;
+    private long when;
+    private void power(Session.Player me, Session.Player foe) {
+        int hits = sum(me) * 2 + (foe == null ? 0 : sum(foe)), bad = me.run.counts[4] + me.run.ouch;
+        long now = System.nanoTime();
+        double dt = when == 0 ? 0 : Math.min(.1, (now - when) / 1e9);
+        if (when != 0 && hits >= lit) power += (hits - lit) * .055;
+        if (when != 0 && bad > hurt) power -= (bad - hurt) * .16;
+        power = Math.max(0, Math.min(1, power - dt * .17));
+        lit = hits; hurt = bad; when = now;
+    }
+    private static int sum(Session.Player p) { int[] c = p.run.counts; return c[0] + c[1] + c[2] + c[3]; }
     @Override protected void renderBlurredBackground(float p) {}
 
     /** Where each highway goes, and how big a lane can be there. */
@@ -49,6 +63,9 @@ public class PlayScreen extends Screen {
         if (boost) Overdrive.screen(g, width, height, beat, since, me.run.boostLeft(t) * 16 / 8);
         Session.Player foe = null;
         for (Session.Player p : Session.players.values()) if (p.side != me.side && (foe == null || p.part.id.equals("opponent") && !foe.part.id.equals("opponent"))) foe = p;
+        // easier levels leave a trace of the notes to go by
+        me.veil = show.veil * (Session.diff.equals("easy") ? .55 : Session.diff.equals("normal") ? .82 : 1);
+        double dark = Math.max(show.lights, me.twists.contains("power") ? 1 : 0);
         for (Session.Player p : Session.players.values()) { boolean own = p.twists.contains("flip"); p.flip = own ? 1 - show.flip : show.flip; p.wave = Math.max(show.wobble, p.twists.contains("wobble") ? 1 : 0); }
         boolean duel = foe != null, alone = Config.now.center && !duel || !Config.now.camera && !duel;
         double room = duel ? width * .4 : width * .5, lane = Math.min(height / 8.2, Math.min(44, room / (me.part.lanes + .3)));
@@ -78,6 +95,11 @@ public class PlayScreen extends Screen {
             }
         }
         if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
+        if (dark > .01) {
+            power(me, foe);
+            double k = power * power * (3 - 2 * power), flick = power < .3 ? .9 + .1 * Math.sin(System.nanoTime() / 4e7) * Math.sin(System.nanoTime() / 9e7) : 1;
+            Show.light(g, at, style.strip ? height * .6 : height * .5, height * (.34 + 1.15 * k) * flick, .95 * dark * (1 - k * k * .85), width, height);
+        } else { power = .75; lit = hurt = 0; when = 0; }
         bars(g, me, foe, show);
         if (Week.waiting()) { // on to the next one
             Library.Entry n = Week.next();

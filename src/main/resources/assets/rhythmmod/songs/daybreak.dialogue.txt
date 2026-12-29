@@ -1,0 +1,22 @@
+Juno: The bakery just came back on! And the traffic light!
+Vee: What time is it?
+Virus: 5:12
+You: We've been up here all night?
+Moth: There's still some left. It's the big one. I'm a bit scared to let go of it, honestly.
+You: What is it?
+Moth: I think I got some of the morning by accident.
+Vee: You ate the sunrise?
+Moth: Not all of it!
+You: Okay. Same as before, you start and I'll follow you. Everybody else, just play whatever you've got.
+
+== after the song ==
+Nobody says anything for a bit. The sun comes up over the bank.
+Juno: My boss just texted. He's still in the elevator.
+Vee: Oh my god. Go!
+Moth: Can I come back sometime? I'll eat before I come.
+You: We practice on Thursdays. Six o'clock.
+Virus: can somebody carry me downstairs
+
+@face Virus = virus.png
+@face Virus [happy] = virus_happy.png
+@face Virus [sad] = virus_sad.png

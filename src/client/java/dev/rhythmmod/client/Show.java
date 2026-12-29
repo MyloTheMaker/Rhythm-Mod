@@ -13,7 +13,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** What a song's own events make the screen look like at one moment. Worked out from scratch each time, so jumping about in a song just works. */
 final class Show {
-    double speed = 1, zoom = 1, tilt, spin, shake, wobble, flip, swap, hud = 1, fade, flash, textAge = 99, textFor, sectionAge = 99;
+    double speed = 1, zoom = 1, tilt, spin, shake, wobble, flip, swap, lights, veil, dawn, hud = 1, fade, flash, textAge = 99, textFor, sectionAge = 99;
     int fadeColor, flashColor = 0xFFFFFF;
     String text = "", section = "", style = "";
     boolean kiai;
@@ -30,7 +30,7 @@ final class Show {
     static Show at(Song s, double t) {
         Show o = new Show();
         int fx = Config.now.effects;
-        Ramp speed = new Ramp(1), zoom = new Ramp(1), tilt = new Ramp(0), hud = new Ramp(1), fade = new Ramp(0), flip = new Ramp(0), swap = new Ramp(0), wobble = new Ramp(0);
+        Ramp speed = new Ramp(1), zoom = new Ramp(1), tilt = new Ramp(0), hud = new Ramp(1), fade = new Ramp(0), flip = new Ramp(0), swap = new Ramp(0), wobble = new Ramp(0), lights = new Ramp(0), veil = new Ramp(0), dawn = new Ramp(0);
         Map<String, double[]> over = new LinkedHashMap<>(), pics = new LinkedHashMap<>();
         double lastFlash = -1e9;
         for (Cue c : s.cues) {
@@ -56,6 +56,9 @@ final class Show {
                 case "flip" -> flip.go(c.time(), a, .35);
                 case "swap" -> swap.go(c.time(), a, .5);
                 case "wobble" -> wobble.go(c.time(), a, .6);
+                case "lights" -> lights.go(c.time(), a, b);
+                case "veil" -> veil.go(c.time(), a, b);
+                case "dawn" -> dawn.go(c.time(), a, b);
                 case "spin" -> { if (age < b) { double f = age / b; o.spin += 360 * a * f * f * (3 - 2 * f); } }
                 case "overlay" -> { if (b <= 0) { double[] w = over.get(c.text()); if (w != null) w[3] = c.time(); } else over.put(c.text(), new double[]{c.time(), a, b, 1e12}); }
                 case "picture" -> { if (b <= 0) pics.remove(c.text()); else pics.put(c.text(), new double[]{c.time(), a, b, 1e12}); }
@@ -64,7 +67,7 @@ final class Show {
         }
         o.zoom = Math.max(.6, Math.min(1.35, 1 + (o.zoom - 1) * .7 + (zoom.at(t) - 1) * .45));
         o.speed = Math.max(.1, speed.at(t));
-        o.tilt = tilt.at(t); o.hud = Math.max(0, Math.min(1, hud.at(t))); o.fade = fade.at(t); o.flip = flip.at(t); o.swap = swap.at(t); o.wobble = wobble.at(t);
+        o.tilt = tilt.at(t); o.hud = Math.max(0, Math.min(1, hud.at(t))); o.fade = fade.at(t); o.flip = flip.at(t); o.swap = swap.at(t); o.wobble = wobble.at(t); o.lights = lights.at(t); o.veil = veil.at(t); o.dawn = dawn.at(t);
         o.tilt = Math.max(-40, Math.min(40, o.tilt));
         over.forEach((k, w) -> o.overlays.put(k, seen(w, t)));
         pics.forEach((k, w) -> o.pictures.put(k, seen(w, t)));
@@ -95,6 +98,18 @@ final class Show {
     /** Behind the notes, so they can always be read. */
     void back(GuiGraphics g, int w, int h, Map<String, ResourceLocation> files, Map<String, int[]> sizes, double beat) {
         if (fade > .01) g.fill(0, 0, w, h, argb(fade * .92, fadeColor));
+        if (dawn > .01) { // the sun comes up
+            var p = Styles.pen(g);
+            p.quad(0, 0, argb(dawn * .5, 0x3A4FA8), w, 0, argb(dawn * .5, 0x3A4FA8), w, h * .55, argb(dawn * .6, 0xE86A7A), 0, h * .55, argb(dawn * .6, 0xE86A7A));
+            p.quad(0, h * .55, argb(dawn * .6, 0xE86A7A), w, h * .55, argb(dawn * .6, 0xE86A7A), w, h, argb(dawn * .75, 0xFFC25A), 0, h, argb(dawn * .75, 0xFFC25A));
+            double x = w * .5, y = h * (1.12 - .62 * dawn), r = h * .13;
+            Glow.begin(g);
+            Glow.spot(x, y, r * 5, 0xFFB45A, .7 * dawn);
+            for (int i = 0; i < 12; i++) { double q = i * Math.PI / 6 + System.nanoTime() / 1.4e10, s = r * 7; Glow.quad(x, y, .22 * dawn, x, y, .22 * dawn, x + Math.cos(q + .11) * s, y + Math.sin(q + .11) * s, 0, x + Math.cos(q - .11) * s, y + Math.sin(q - .11) * s, 0, 0xFFD890); }
+            Glow.end();
+            p.oval(x, y, r, r, argb(Math.min(1, dawn * 1.4), 0xFFF1C4));
+            g.flush();
+        }
         if (kiai) { double p = Math.exp(-(beat - Math.floor(beat)) * 4); Glow.begin(g); Glow.quad(0, h, .28 + .22 * p, w, h, .28 + .22 * p, w, h * .55, 0, 0, h * .55, 0, (int) Math.floor(beat) % 2 == 0 ? Highway.PINK : Highway.CYAN); Glow.end(); }
         pictures.forEach((k, a) -> {
             ResourceLocation r = files.get(k);
