@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- A main menu with Weeks, Freeplay (the old song menu), Find songs, Poses, Settings and Help
+- Weeks: play a week from the first song to the last without stopping, with one score, and your best kept for each difficulty. Weeks from imported FNF mods show up there too
+- Two weeks of songs, five of them new. Week 1: Soundcheck teaches the special notes, Week 2: System Failure has mines, a song that switches game styles as it goes, and Glitch in the System as the finale
+- Best scores for every song in Freeplay
+- Songs can switch the game style by themselves
+
 ## [1.1.0]
 
 - A Dance of Fire and Ice levels look the way they do in the original game: their own path, tile colours and styles, moving tiles, camera, backgrounds, decorations, texts, flashes, bloom and filters. **Levels you imported before need importing again**

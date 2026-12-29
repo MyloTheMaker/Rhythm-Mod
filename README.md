@@ -6,9 +6,9 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 
 ## Playing
 
-New to rhythm games? Press **Help** in the song menu and play the tutorial. It shows the keys one at a time and repeats a step that goes wrong.
+New to rhythm games? Press **Help** in the menu and play the tutorial. It shows the keys one at a time and repeats a step that goes wrong.
 
-- Press **\\** (backslash), use an instrument, or use a **Rhythm Stage** block. Pick a song and press **Play**.
+- Press **\\** (backslash), use an instrument, or use a **Rhythm Stage** block. The menu has **Weeks**, **Freeplay** and everything else.
 - Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes (Clone Hero has 5) use more keys, and a star for the one in the middle, on the **space bar**; change them in Settings > Keys. Controllers: see below.
 - **Esc** pauses when you play alone. In a group, press it twice to leave.
 - **Battle:** up to 4 against 4. With nobody on the other side, the Rhythm Bot plays.
@@ -16,7 +16,10 @@ New to rhythm games? Press **Help** in the song menu and play the tutorial. It s
 - Others join from the message in chat, the **Join** button or `/rhythm join <number>`. `/rhythm watch <number>` is for the audience, who hear the song too. Players who don't have the song get it from the host.
 - With a Rhythm Stage, the band stands behind the block and faces the way it faces.
 
-- **Weeks:** songs from an FNF week or a pack are grouped in the list. **Play from here on** plays the rest of the week in a row with one total score.
+- **Weeks:** a few songs in a row without stopping, with one score for all of them. Everybody plays the instrument the song asks for, and your best is kept for each difficulty. Two weeks come with the mod, and the weeks of FNF mods you import show up by themselves.
+  - **Week 1: Soundcheck** (Warm Up, Backstage, Spotlight) introduces the special notes one at a time, then puts on a show.
+  - **Week 2: System Failure** (Loose Wires, Channel Surfing, Glitch in the System) has mines, a song that keeps switching to another kind of rhythm game, and a finale with everything at once.
+- **Freeplay:** every song by itself, with any style, twist and instrument. It remembers your best score for each one. **Play from here on** still plays the rest of a pack in a row.
 
 - **Botplay:** the mod plays the song for you, to watch it or learn it. Settings > **Botplay**, or press **B** while a song is paused. Only when you play alone.
 
@@ -53,11 +56,11 @@ Events can change who is singing on a track (with a name and an aura), play pose
 
 ## Twists
 
-Song menu > **Twists**, any number at once: Mirror, Shuffle, Minefield, Special notes, Backwards (music included), Surprise show, Hidden, Sudden, Wobble, Upside down, Lights out. The ones that change the notes only work when you play alone.
+Freeplay > **Twists**, any number at once: Mirror, Shuffle, Minefield, Special notes, Backwards (music included), Surprise show, Hidden, Sudden, Wobble, Upside down, Lights out. The ones that change the notes only work when you play alone.
 
 ## Game styles
 
-Song menu > **Game style** (also in Settings) plays any song as a different kind of rhythm game, with a preview of each:
+Freeplay > **Game style** (also in Settings) plays any song as a different kind of rhythm game, with a preview of each:
 
 | Style | Like |
 |---|---|
@@ -82,7 +85,7 @@ The notes and keys are the same in all of them, so everybody in a group can pick
 
 ## Your own poses
 
-Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, the star in the middle, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
+Freeplay > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, the star in the middle, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
 
 ### Animating them
 
@@ -96,7 +99,7 @@ Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock
 
 ## Finding songs in the game
 
-Song menu > **Find songs** searches and downloads without leaving the game:
+Freeplay > **Find songs** searches and downloads without leaving the game:
 
 - **FNF** mods from GameBanana
 - **osu!** maps from the public mirrors osu.direct and Mino

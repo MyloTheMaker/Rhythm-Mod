@@ -140,6 +140,7 @@ final class Demo {
         if (ticks == 132) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0);
         if (ticks == 160) { shot(mc, "weeks2"); Config.now.botplay = false; press(mc, "Play the week"); stage = 0; wait = 0; }
         if (ticks < 165) return;
+        if (ticks == 300 && !Session.on) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
         if (Session.on && Session.me != null && Session.sound != null) {
             play();
             double t = Session.time();

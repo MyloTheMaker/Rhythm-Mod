@@ -34,7 +34,7 @@ public class HomeScreen extends Screen implements Pad.Spots {
     private int top() { return Math.max(46, height / 5); }
     private int row() { return Math.min(34, (height - top() - 24) / ways.size()); }
     @Override public List<int[]> spots() { List<int[]> l = new ArrayList<>(); for (int i = 0; i < ways.size(); i++) l.add(new int[]{16, top() + i * row(), width / 2 - 20, row()}); return l; }
-    private int at(double mx, double my) { int i = (int) Math.floor((my - top()) / row()); return mx < 8 || mx > width * .55 || i < 0 || i >= ways.size() ? -1 : i; }
+    private int at(double mx, double my) { int i = (int) Math.floor((my - top()) / row()); return mx < 8 || mx > width * .45 || i < 0 || i >= ways.size() ? -1 : i; }
 
     private void go() { minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.2f)); ways.get(on).go.run(); }
     @Override public boolean mouseClicked(double mx, double my, int b) { int i = at(mx, my); if (i < 0) return super.mouseClicked(mx, my, b); on = i; go(); return true; }
@@ -51,7 +51,7 @@ public class HomeScreen extends Screen implements Pad.Spots {
     @Override public void onFilesDrop(List<java.nio.file.Path> files) { Library.add(files); minecraft.setScreen(new SongScreen(stage, false)); }
 
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float p) {
-        if (mx != mouseX || my != mouseY) { mouseX = mx; mouseY = my; int i = at(mx, my); if (i >= 0) on = i; }
+        if (mx != mouseX || my != mouseY) { boolean moved = mouseX >= 0; mouseX = mx; mouseY = my; int i = at(mx, my); if (moved && i >= 0) on = i; } // only once the mouse really moves
         Ui.back(g, width, height);
         double t = System.nanoTime() / 1e9, beat = Math.exp(-(t * 2 % 1) * 4);
         Way w = ways.get(on);
