@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.3.0]
+
+- Animate your own poses: a timeline with up to 16 moments for each pose, four ways to move between them, ready-made ideas, and animations you can share as text. Others see them
+- A tutorial that shows the keys one at a time and repeats a step that goes wrong, and help pages for everything else
+- Botplay: the mod plays the song for you. In the settings, or B while a song is paused
+- Songs with a note in the middle (Clone Hero and others) show it as a star, with its own pose for all 50 instruments. The arrow keys work in 5-lane songs too, and controllers use the shoulder buttons for the star
+- More places to find songs: osu!, Trombone Champ, folk tunes, free music, classical and netlabels. The Deltarune finder is gone
+- More kinds of songs: tracker modules (.mod .xm .s3m .it), maimai, Chunithm .c2s, Cytoid, O2Jam, Synth Riders, Audica, Rhythia, Deemo, Dynamix, BanG Dream, Project Sekai .usc, K-Shoot Mania .kson, Rocksmith, Guitar Pro, MuseScore, UTAU, OpenUtau, Synthesizer V, VOCALOID and ringtones
+- Three new songs: Pixel Rush, Paper Boats and Street Lights
+
 ## [0.2.0]
 
 - 26 more instruments (50 now), from ukulele, sitar and tuba to bongos, steel drum, bagpipes and laser harp, each with its own left, down, up and right poses
