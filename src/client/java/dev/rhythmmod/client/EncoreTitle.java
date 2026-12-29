@@ -31,7 +31,7 @@ public class EncoreTitle extends TitleScreen {
     private static final String[] WHO = {"Moth", "Nova", "Echo", null, "Rhythm Bot", "Juno", "Virus"}, PLAYS = {"violin", "saxophone", "bass_guitar", "", "keytar", "trombone", "launchpad"}, PART = {"violin", "saxophone", "bass", "player", "keytar", "trombone", "launchpad"};
     private static final int[] COLOR = {Highway.PINK, Highway.CYAN, Highway.LIME, Highway.RED, Highway.GOLD, 0xA98BFF, 0xD8D8E8};
     /** where they stand, from 0 to 1 */
-    private static final double[] AT = {.082, .206, .334, .5, .668, .792, .915};
+    private static final double[] AT = {.082, .206, .334, .5, .668, .79, .9};
     private static final String[] LETTERS = {"11111 10000 10000 11110 10000 10000 11111", "10001 11001 11001 10101 10011 10011 10001", "01111 10000 10000 10000 10000 10000 01111", "01110 10001 10001 10001 10001 10001 01110", "11110 10001 10001 11110 10100 10010 10001", "11111 10000 10000 11110 10000 10000 11111"};
 
     /** One of the seven at the bottom. */
@@ -47,7 +47,12 @@ public class EncoreTitle extends TitleScreen {
             g.fill(getX(), getY(), getX() + width, getY() + height, (int) (255 * k) << 24 | c);
             g.fill(getX(), getY(), getX() + width, getY() + 4, 0xFF000000 | c);
             var f = Minecraft.getInstance().font;
-            g.drawString(f, Ui.fit(getMessage().getString(), width - 4), getX() + (width - f.width(Ui.fit(getMessage().getString(), width - 4))) / 2, getY() + (height - 4) / 2, !active ? 0xFF6F6A88 : k > .5 ? 0xFF120E1C : 0xFFE4DEFA, false);
+            float s = Math.min(1, (width - 6f) / f.width(getMessage()));
+            g.pose().pushPose();
+            g.pose().translate(getX() + width / 2f - f.width(getMessage()) * s / 2, getY() + 4 + (height - 4) / 2f - 4 * s, 0);
+            g.pose().scale(s, s, 1);
+            g.drawString(f, getMessage(), 0, 0, !active ? 0xFF6F6A88 : k > .5 ? 0xFF120E1C : 0xFFE4DEFA, false);
+            g.pose().popPose();
         }
     }
     /** Small ones in the corner. */
@@ -143,11 +148,13 @@ public class EncoreTitle extends TitleScreen {
         // the band, and you
         double size = Math.min(height * .2, width * .115);
         for (int i = 0; i < 7; i++) if (i != YOU) band[i].draw(g, width * AT[i], back + height * .055 + 5 * lit[i], 70, size * (1 + .13 * lit[i]), (YOU - i) * -7, .42 + .58 * lit[i], beat);
-        band[YOU].draw(g, width * AT[YOU], front, 190, Math.min(height * .285, width * .17), 0, 1, beat);
+        band[YOU].draw(g, width * AT[YOU], front, 190, Math.min(height * .275, width * .17), 0, 1, beat);
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         String name = minecraft.getUser().getName();
-        int nw = font.width(name), ny = (int) (front - Math.min(height * .285, width * .17) * 2.02) - 8;
+        int nw = font.width(name), ny = (int) (front - Math.min(height * .275, width * .17) * 2.02) - 8;
+        int cell = Math.max(3, Math.min(width / 2 / 35, height / 40));
+        ny = Math.max(ny, Math.max(6, height / 28) + 7 * cell + cell / 2 + 4); // never over the logo
         g.fill(width / 2 - nw / 2 - 3, ny - 2, width / 2 + nw / 2 + 3, ny + 10, 0xA0000000);
         g.drawCenteredString(font, name, width / 2, ny, 0xFFFFFFFF);
         g.fill(0, (int) floor, width, height, 0xFF0B0914);

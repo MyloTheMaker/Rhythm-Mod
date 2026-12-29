@@ -2,6 +2,8 @@ package dev.rhythmmod.client;
 
 import dev.rhythmmod.RhythmMod;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.BackupConfirmScreen;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -47,13 +49,20 @@ final class Stagehand {
     static void forget() { here = false; then = null; }
 
     static void tick(Minecraft mc) {
-        if (!here || then == null || mc.player == null || mc.level == null) return;
+        if (!here || then == null) return;
+        if (mc.level == null) {
+            // "make a backup first?" There's nothing in this world that isn't built again
+            if (mc.screen instanceof BackupConfirmScreen b) for (var w : b.children()) if (w instanceof Button q && q.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton"))) { q.onPress(); return; }
+            return;
+        }
+        if (mc.player == null) return;
         var server = mc.getSingleplayerServer();
         if (server == null) { forget(); return; }
         if (!ready) { ready = true; var id = mc.player.getUUID(); server.execute(() -> { ServerPlayer p = server.getPlayerList().getPlayer(id); if (p != null) build(server.overworld(), p); }); return; }
         if (mc.screen != null || ++calm < 12) return;
         Screen s = then.get();
         then = null;
+        if (!Config.now.met) { Config.now.met = true; Config.save(); s = new GuideScreen(s, 0); }
         mc.setScreen(s);
     }
 
