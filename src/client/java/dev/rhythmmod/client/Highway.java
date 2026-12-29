@@ -101,6 +101,7 @@ final class Highway {
             }
         }
         g.setColor(1, 1, 1, 1);
+        if (mine && Tutorial.on()) for (int l = 0; l < lanes; l++) text(g, Tutorial.key(l), x(l, 0), near + (Config.now.down ? w * .52 : -w * .52), 1, 0xFFFFFFFF);
 
         // what the last hit was worth
         if (p.said != null && now - p.saidAt < 550_000_000L) {

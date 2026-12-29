@@ -39,9 +39,9 @@ final class Scores {
             Importer.attempt(n, problems, r);
         }
     }
-    private static boolean has(Bundle b, String n, String s) { try { byte[] d = b.bytes(n); return new String(d, 0, Math.min(4000, d.length), java.nio.charset.StandardCharsets.ISO_8859_1).contains(s); } catch (java.io.IOException e) { return false; } }
+    static boolean has(Bundle b, String n, String s) { try { byte[] d = b.bytes(n); return new String(d, 0, Math.min(4000, d.length), java.nio.charset.StandardCharsets.ISO_8859_1).contains(s); } catch (java.io.IOException e) { return false; } }
 
-    private static void done(Draft d, List<Draft> out, Map<String, SynthTrack> tracks, Map<String, String> names, Map<String, String> instruments) {
+    static void done(Draft d, List<Draft> out, Map<String, SynthTrack> tracks, Map<String, String> names, Map<String, String> instruments) {
         tracks.forEach((k, t) -> { if (t.notes.isEmpty()) return; d.song.synth.add(t); Charter.partFrom(d.song, t, names.getOrDefault(k, Gm.name(t.program)), t.drums ? "drum_kit" : instruments.getOrDefault(k, Gm.instrument(t.program))); });
         Charter.finishParts(d.song);
         out.add(d);
@@ -50,7 +50,7 @@ final class Scores {
     // ---------------------------------------------------------------- XML
 
     /** Reads XML without following anything it points to. */
-    private static Element xml(byte[] d) throws Exception {
+    static Element xml(byte[] d) throws Exception {
         DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
         f.setFeature("http://xml.org/sax/features/external-general-entities", false);
         f.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
@@ -61,16 +61,16 @@ final class Scores {
         p.setErrorHandler(null);
         return p.parse(new ByteArrayInputStream(d)).getDocumentElement();
     }
-    private static List<Element> kids(Node e, String... names) {
+    static List<Element> kids(Node e, String... names) {
         List<Element> l = new ArrayList<>();
         if (e == null) return l;
         for (Node k = e.getFirstChild(); k != null; k = k.getNextSibling()) if (k instanceof Element x) { if (names.length == 0) l.add(x); for (String n : names) if (x.getTagName().equalsIgnoreCase(n)) l.add(x); }
         return l;
     }
-    private static Element kid(Node e, String n) { List<Element> l = kids(e, n); return l.isEmpty() ? null : l.get(0); }
-    private static String text(Node e, String n, String d) { Element k = kid(e, n); return k == null || k.getTextContent().isBlank() ? d : k.getTextContent().trim(); }
-    private static double num(Node e, String n, double d) { return Deltarune.num(text(e, n, ""), d); }
-    private static double attr(Element e, String n, double d) { return e == null ? d : Deltarune.num(e.getAttribute(n), d); }
+    static Element kid(Node e, String n) { List<Element> l = kids(e, n); return l.isEmpty() ? null : l.get(0); }
+    static String text(Node e, String n, String d) { Element k = kid(e, n); return k == null || k.getTextContent().isBlank() ? d : k.getTextContent().trim(); }
+    static double num(Node e, String n, double d) { return Deltarune.num(text(e, n, ""), d); }
+    static double attr(Element e, String n, double d) { return e == null ? d : Deltarune.num(e.getAttribute(n), d); }
 
     private static void musicXml(Bundle b, String n, List<Draft> out) throws Exception {
         Element root = xml(b.bytes(n));

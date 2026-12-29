@@ -1,3 +1,6 @@
 first_steps
 block_battle
 overtime_groove
+pixel_rush
+paper_boats
+street_lights

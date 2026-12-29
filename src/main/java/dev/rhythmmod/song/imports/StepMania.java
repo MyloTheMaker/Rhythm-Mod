@@ -16,7 +16,7 @@ final class StepMania {
     static void read(Bundle b, Set<String> taken, List<Draft> out, List<String> problems) {
         for (String n : b.charts()) {
             String e = Bundle.ext(n);
-            if (!e.equals("ssc") && !(e.equals("sm") && !(b.only == null && b.has(Bundle.stem(n) + ".ssc")))) continue;
+            if (!e.equals("ssc") && !e.equals("sma") && !(e.equals("sm") && !(b.only == null && b.has(Bundle.stem(n) + ".ssc")))) continue;
             taken.add(n);
             Importer.attempt(n, problems, () -> {
                 Draft d = one(b, n);

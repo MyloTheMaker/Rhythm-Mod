@@ -94,12 +94,17 @@ public final class Anim {
         private static final float[] NONE = new float[6];
         float[] get(String b) { return bones.getOrDefault(b, NONE); }
         /** Mixes a clip in, on the bones it has, the way this player likes it. */
-        void mix(Clip c, float t, float weight, PoseSet s, String pose) {
+        void mix(Clip c, float t, float weight, PoseSet s, String pose) { mix(c, t, t, weight, s, pose); }
+        /** t = where in the mod's clip, own = where in the player's own animation of it */
+        void mix(Clip c, float t, float own, float weight, PoseSet s, String pose) {
             float[] v = new float[3];
+            PoseSet.Move mv = s.moves.get(pose);
+            boolean alone = mv != null && mv.alone, idle = pose.equals("idle");
+            if (alone && idle) t = 0;
             boolean robot = s.style.equals("robot");
             for (String name : PoseSet.BONES) {
-                Channel[] ch = c.bones.get(name);
-                float[] more = s.added(pose, name);
+                Channel[] ch = alone && !idle ? null : c.bones.get(name);
+                float[] more = s.added(pose, name, own);
                 if (ch == null && more == null) continue;
                 float[] b = bones.computeIfAbsent(name, k -> new float[6]);
                 float gain = pose.equals("idle") ? 1 : s.gain(name);

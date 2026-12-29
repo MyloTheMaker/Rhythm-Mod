@@ -130,5 +130,12 @@ public final class Run {
         return out;
     }
 
+    /** Everything from here on is still to come (the tutorial does a step again). */
+    public void rewind(double t) {
+        first = notes.size();
+        for (int i = notes.size() - 1; i >= 0 && notes.get(i).time() >= t; i--) { if (state[i] == MISSED) { counts[4]--; seen--; } state[i] = WAITING; first = i; }
+        java.util.Arrays.fill(holding, -1);
+        advance();
+    }
     private void advance() { while (first < state.length && state[first] != WAITING) first++; }
 }

@@ -51,6 +51,7 @@ public class PlayScreen extends Screen {
         if (duel) { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)); new Highway(foe, foe.part.lanes * fl / 2 + 14, fl, height).draw(g, t, false); }
         new Highway(me, at, lane, height).draw(g, t, true);
         bars(g, me, foe);
+        if (Tutorial.on() && Session.on) Tutorial.draw(g, width, height, t);
         String l = Session.song.lyricAt(t);
         if (!l.isEmpty()) { int w = font.width(l), y = height - (duel ? 44 : 34), x = duel || Config.now.center ? width / 2 : (int) (width * .3); g.fill(x - w / 2 - 6, y - 4, x + w / 2 + 6, y + 12, 0xA0000000); g.drawCenteredString(font, l, x, y, 0xFFFFFFFF); }
         if (Session.loading) Highway.text(g, "Loading the song...", width / 2.0, height / 2.0, 1.5, 0xFFFFFFFF);

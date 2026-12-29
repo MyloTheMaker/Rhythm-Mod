@@ -41,7 +41,7 @@ public final class Library {
     static Path inbox() { return Config.dir().resolve("import"); }
 
     public static synchronized List<Entry> all() { return ALL.values().stream().filter(e -> !e.guest).toList(); }
-    public static synchronized Entry get(String id) { return ALL.get(id); }
+    public static synchronized Entry get(String id) { return Tutorial.ID.equals(id) ? Tutorial.entry() : ALL.get(id); }
     private static synchronized void put(Entry e) { Entry o = ALL.get(e.song.id); if (o == null || o.guest) ALL.put(e.song.id, e); version++; }
     public static synchronized void remove(Entry e) { if (e.folder == null) return; ALL.remove(e.song.id); version++; WORK.execute(() -> Store.delete(e.folder)); }
 

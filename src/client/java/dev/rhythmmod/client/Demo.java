@@ -22,16 +22,20 @@ final class Demo {
         }
         ticks++;
         if (!MODE.equals("true")) { duo(mc); return; }
+        if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
+        if (ticks == 55) shot(mc, "guide");
         if (ticks == 60) { mc.setScreen(new SongScreen(null, false)); }
         if (ticks == 110) shot(mc, "menu");
         if (ticks == 120) mc.setScreen(new SettingsScreen(null));
         if (ticks == 130) shot(mc, "settings");
         if (ticks == 105) for (Library.Entry e : Library.all()) RhythmMod.LOG.info("DEMO has {} | pack {} | {} | charts {}", e.song().title, e.song().pack, e.song().source, e.song().charts.keySet());
         if (ticks == 135) { Config.now.instrument = "electric_guitar"; PoseSet s = PoseSet.of("electric_guitar"); s.style = "rock"; s.change("left", "left_arm", true)[0] = -60; mc.setScreen(new PoseScreen(null)); }
-        if (ticks == 165) { shot(mc, "poses"); PoseSet.of("electric_guitar").custom.clear(); PoseSet.of("electric_guitar").style = "classic"; }
-        if (ticks == 170) mc.setScreen(new BrowseScreen(null));
-        if (ticks == 185) shot(mc, "browse");
-        if (ticks == 190) next(mc);
+        if (ticks == 165) { shot(mc, "poses"); PoseSet.of("electric_guitar").custom.clear(); PoseSet.of("electric_guitar").style = "classic"; mc.setScreen(new AnimScreen(null, "electric_guitar", 4)); press(mc, "Ideas"); press(mc, "Ideas"); }
+        if (ticks == 172) { PoseSet.Move m = PoseSet.of("electric_guitar").moves.get("right"); PoseSet.Move c = m == null ? null : m.copy(); RhythmMod.LOG.info("DEMO animation {} moments, copied {} the same {}", m == null ? -1 : m.keys.size(), c == null ? -1 : c.keys.size(), c != null && java.util.Arrays.equals(c.pack(), m.pack()) && PoseSet.read(PoseSet.of("electric_guitar").tag()).moves.containsKey("right")); press(mc, "Share"); press(mc, "Load"); }
+        if (ticks >= 174 && ticks < 190 && (ticks - 174) % 5 == 0) shot(mc, "animate" + (ticks - 174) / 5);
+        if (ticks == 192) mc.setScreen(new BrowseScreen(null));
+        if (ticks == 205) shot(mc, "browse");
+        if (ticks == 210) next(mc);
         if (show < 0) return;
         at++;
         play();
@@ -44,9 +48,17 @@ final class Demo {
         if (at == 740) { shot(mc, "week1"); }
         if (at == 745) { if (Week.next() == null) RhythmMod.LOG.error("DEMO week has no next song"); else { for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().startsWith("Next: ")) { b.onClick(b.getX() + 2, b.getY() + 2); break; } } }
         if (at == 920) shot(mc, "week2");
-        if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+        if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); mc.setScreen(null); lazy = true; Tutorial.start(); }
+        if (at == 1040) shot(mc, "tutorial1");
+        if (lazy && Tutorial.again > 0) { lazy = false; RhythmMod.LOG.info("DEMO tutorial goes back when notes are missed"); shot(mc, "tutorial2"); }
+        if (at > 940 && Tutorial.on() && Session.on && Session.time() > 62_000 && Session.time() < 80_000 && !late) { late = true; shot(mc, "tutorial3"); }
+        if (at > 1000 && !Tutorial.on()) { if (done++ == 10) shot(mc, "tutorial4"); if (done == 20) { RhythmMod.LOG.info("DEMO tutorial ended on {}", mc.screen == null ? "nothing" : mc.screen.getTitle().getString()); RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
     }
+    private static boolean lazy, late;
+    private static int done;
+    private static void press(Minecraft mc, String name) { for (var w : java.util.List.copyOf(mc.screen.children())) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().equals(name)) { b.onClick(b.getX() + 2, b.getY() + 2); return; } RhythmMod.LOG.error("DEMO no button {}", name); }
     private static void play() {
+        if (lazy) return;
         if (Session.on && Session.me != null && Session.sound != null) {
             // hit everything, a bit sloppily
             double t = Session.time();

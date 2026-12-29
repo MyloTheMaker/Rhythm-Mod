@@ -52,8 +52,8 @@ final class Arcade {
         }
     }
 
-    private static Draft song(Map<String, Draft> m, String key, String source) { return m.computeIfAbsent(key, k -> new Draft(source)); }
-    private static void put(Draft d, String diff, Part p, double speed) {
+    static Draft song(Map<String, Draft> m, String key, String source) { return m.computeIfAbsent(key, k -> new Draft(source)); }
+    static void put(Draft d, String diff, Part p, double speed) {
         Chart c = new Chart();
         c.speed = speed;
         c.add(p);
@@ -61,9 +61,9 @@ final class Arcade {
         while (d.song.charts.containsKey(diff)) diff += "'";
         d.song.charts.put(diff, c);
     }
-    private static Part player(String instrument) { return new Part("main", "Player", instrument); }
-    private static String or(String a, String b) { return a == null || a.isBlank() ? b : a.trim(); }
-    private static double num(String s, double d) { return Deltarune.num(s, d); }
+    static Part player(String instrument) { return new Part("main", "Player", instrument); }
+    static String or(String a, String b) { return a == null || a.isBlank() ? b : a.trim(); }
+    static double num(String s, double d) { return Deltarune.num(s, d); }
 
     // ---------------------------------------------------------------- Taiko
 
@@ -298,7 +298,7 @@ final class Arcade {
         d.stem(m != null ? m : b.music(n), null);
         put(d, switch (Bundle.stem(Bundle.base(n))) { case "0" -> "past"; case "1" -> "present"; case "2" -> "future"; case "3" -> "beyond"; case "4" -> "eternal"; default -> Bundle.stem(Bundle.base(n)); }, p, 1.8);
     }
-    private static int lane4(double x) { return (int) Math.max(0, Math.min(3, x)); }
+    static int lane4(double x) { return (int) Math.max(0, Math.min(3, x)); }
 
     // ---------------------------------------------------------------- Chunithm, Project Sekai
 

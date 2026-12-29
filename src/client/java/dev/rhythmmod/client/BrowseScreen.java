@@ -24,33 +24,38 @@ public class BrowseScreen extends Screen {
     private int page, scroll, ask, left, top, bottom, listW, right, rightW;
     /** a second click for mods with grown-up content */
     private Online.Item sure;
+    /** which of its files is on top */
+    private int first;
+    private boolean broken;
 
     BrowseScreen(Screen from) { super(Component.literal("Find songs")); this.from = from; }
     private Online.Site site() { return tab < Online.SITES.size() ? Online.SITES.get(tab) : null; }
 
     @Override protected void init() {
-        left = 8; top = 58; bottom = height - 34;
+        left = 8; top = 78; bottom = height - 34;
         listW = (int) (width * .52);
         right = left + listW + 10;
         rightW = width - right - 8;
-        int n = Online.SITES.size() + 1, w = (width - 16 - (n - 1) * 4) / n;
-        for (int i = 0; i < n; i++) { int k = i; addRenderableWidget(new Ui.Flat(left + i * (w + 4), 10, w, 18, i < n - 1 ? Online.SITES.get(i).name : "More sites", () -> { if (tab == k) return; tab = k; clear(); find(0); rebuildWidgets(); }).accent(Highway.PINK).on(tab == i)); }
+        int n = Online.SITES.size() + 1, row = (n + 1) / 2, w = (width - 16 - (row - 1) * 4) / row;
+        for (int i = 0; i < n; i++) { int k = i; addRenderableWidget(new Ui.Flat(left + i % row * (w + 4), 8 + i / row * 21, w, 18, i < n - 1 ? Online.SITES.get(i).name : "More sites", () -> { if (tab == k) return; tab = k; clear(); find(0); rebuildWidgets(); }).accent(Highway.PINK).on(tab == i)); }
         addRenderableWidget(new Ui.Flat(width - 108, height - 28, 100, 20, "Back", this::onClose));
         if (site() == null) {
-            int y = 40, bw = Math.min(150, width / 3);
-            for (String[] l : Online.LINKS) { if (y > height - 50) break; addRenderableWidget(new Ui.Flat(left, y, bw, 18, l[0], () -> ConfirmLinkScreen.confirmLinkNow(this, l[2])).accent(Highway.CYAN)); y += 21; }
+            int y = 54, bw = Math.min(150, width / 3);
+            for (String[] l : Online.LINKS) { if (y > height - 42) break; addRenderableWidget(new Ui.Flat(left, y, bw, 18, l[0], () -> ConfirmLinkScreen.confirmLinkNow(this, l[2])).accent(Highway.CYAN)); y += 21; }
             return;
         }
-        box = addRenderableWidget(new EditBox(font, left, 36, listW - 58, 16, Component.literal("Search")));
+        box = addRenderableWidget(new EditBox(font, left, 56, listW - 58, 16, Component.literal("Search")));
         box.setHint(Component.literal("Search, then press Enter"));
         box.setMaxLength(80);
         box.setValue(text);
         box.setResponder(s -> text = s);
-        addRenderableWidget(new Ui.Flat(left + listW - 54, 36, 54, 16, "Search", () -> find(0)).accent(Highway.LIME));
+        addRenderableWidget(new Ui.Flat(left + listW - 54, 56, 54, 16, "Search", () -> find(0)).accent(Highway.LIME));
         if (chosen != null) {
             int y = top + 58;
-            if (chosen.files != null) for (Online.FileInfo f : chosen.files) {
-                if (y > height - 60) break;
+            int fit = Math.max(1, (height - 100 - y) / 23), all = chosen.files == null ? 0 : chosen.files.size();
+            if (first >= all) first = 0;
+            if (all > fit) addRenderableWidget(new Ui.Flat(right, top + 36, rightW, 16, "Files " + (first + 1) + " to " + Math.min(all, first + fit) + " of " + all + ". Show more", () -> { first = first + fit >= chosen.files.size() ? 0 : first + fit; rebuildWidgets(); }));
+            if (all > 0) for (Online.FileInfo f : chosen.files.subList(first, Math.min(all, first + fit))) {
                 Online.Item it = chosen;
                 addRenderableWidget(new Ui.Flat(right, y, rightW, 20, chosen.mature && sure != chosen ? "Has mature content. Show the files?" : "Get " + (chosen.files.size() == 1 ? "it" : f.name()) + (f.size() > 0 ? "  (" + Online.size(f.size()) + ")" : ""), () -> {
                     if (it.mature && sure != it) { sure = it; rebuildWidgets(); return; }
@@ -63,6 +68,7 @@ public class BrowseScreen extends Screen {
             }
             if (!chosen.page.isBlank()) addRenderableWidget(new Ui.Flat(right, height - 56, rightW, 18, "Open its page", () -> ConfirmLinkScreen.confirmLinkNow(this, chosen.page)));
         }
+        if (chosen == null && broken) addRenderableWidget(new Ui.Flat(right, top + 16, rightW, 18, "Open the website instead", () -> ConfirmLinkScreen.confirmLinkNow(this, site().home)));
         if (Online.busy()) addRenderableWidget(new Ui.Flat(right, height - 28, rightW - 104, 20, "Stop the download", Online::cancel).accent(Highway.RED));
         if (!asked) find(0);
     }
@@ -74,13 +80,14 @@ public class BrowseScreen extends Screen {
         asked = true;
         if (p == 0) { boolean had = chosen != null; clear(); if (had) rebuildWidgets(); }
         page = p;
+        broken = false;
         loading = true;
         int k = ++ask;
         String q = text.trim();
         Online.ask(() -> Demo.ON ? Demo.samples() : s.search(q, p), (r, err) -> {
             if (k != ask) return; // something else was asked meanwhile
             loading = false;
-            if (r == null) { said = err; more = false; return; }
+            if (r == null) { said = site().name + ": " + err; more = false; broken = true; rebuildWidgets(); return; }
             items.addAll(r.items());
             more = r.more();
             if (items.isEmpty()) said = "Nothing found";
@@ -88,10 +95,11 @@ public class BrowseScreen extends Screen {
     }
     private void choose(Online.Item i) {
         chosen = i;
+        first = 0;
         said = "";
         if (i.files == null) {
             Online.Site s = site();
-            Online.ask(() -> s.files(i), (l, err) -> { i.files = l; if (l == null || l.isEmpty()) said = err == null ? "It has no files here. Look at its page." : err; if (minecraft != null && minecraft.screen == this && chosen == i) rebuildWidgets(); });
+            Online.ask(() -> s.files(i), (l, err) -> { i.files = l; if (l == null || l.isEmpty()) said = err == null ? "It has no files the mod can use. Look at its page." : err; if (minecraft != null && minecraft.screen == this && chosen == i) rebuildWidgets(); });
         }
         rebuildWidgets();
     }
@@ -121,8 +129,8 @@ public class BrowseScreen extends Screen {
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float p) {
         Ui.back(g, width, height);
         if (site() == null) {
-            int y = 40, x = left + Math.min(150, width / 3) + 10;
-            for (String[] l : Online.LINKS) { if (y > height - 50) break; g.drawString(font, Ui.fit(l[1], width - x - 8), x, y + 5, Ui.SOFT, false); y += 21; }
+            int y = 54, x = left + Math.min(150, width / 3) + 10;
+            for (String[] l : Online.LINKS) { if (y > height - 42) break; g.drawString(font, Ui.fit(l[1], width - x - 8), x, y + 5, Ui.SOFT, false); y += 21; }
             g.drawString(font, Ui.fit("Drop what you download onto the song menu.", width - 130), left, height - 22, 0xFF000000 | Highway.LIME, false);
             return;
         }
@@ -148,6 +156,7 @@ public class BrowseScreen extends Screen {
             for (var l : font.split(Component.literal(chosen.title), rightW)) { if (y > top + 20) break; g.drawString(font, l, right, y, Ui.TEXT, false); y += 10; }
             g.drawString(font, Ui.fit(chosen.by, rightW), right, y + 2, Ui.SOFT, false);
             g.drawString(font, Ui.fit(chosen.info, rightW), right, y + 13, 0xFF7F79A3, false);
+            if (chosen.files != null && chosen.files.isEmpty()) g.drawString(font, Ui.fit("The file has to come from its page", rightW), right, top + 62, Ui.SOFT, false);
             if (chosen.files == null && said.isEmpty()) g.drawString(font, "Asking for its files...", right, top + 62, Ui.SOFT, false);
         } else if (items.isEmpty() && !loading) g.drawString(font, "Pick a song on the left", right, top, Ui.SOFT, false);
         String s = said;

@@ -1,0 +1,43 @@
+package dev.rhythmmod.client;
+
+import java.util.function.Function;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** How everything works, a page at a time. The first page starts the practice song. */
+public class GuideScreen extends Screen {
+    private record Page(String name, String text, String button, Function<GuideScreen, Screen> to) {}
+    private static final Page[] PAGES = {
+        new Page("Start here", "Welcome to Rhythm Mod!\n\nNever played a rhythm game? The tutorial is a short song that shows you the keys one at a time. If a step goes wrong, it does it again with you. It takes about a minute and a half.\n\nThe other pages explain the rest. You can come back here any time with the Help button.", "Play the tutorial", null),
+        new Page("Pick a song", "The song menu opens with the backslash key, by using an instrument, or with a Rhythm Stage block.\n\nClick a song, pick a difficulty and an instrument, and press Play. Slow a song down with Song speed to practice.\n\nSongs that came together are in a group: click its name to open it. Play from here on plays the rest of a week in a row.", "Open the song menu", s -> new SongScreen(null, false)),
+        new Page("Get more songs", "Find songs searches ten sites and downloads right into the game: FNF mods, osu! maps, Clone Hero, Beat Saber, Trombone Champ, MIDI files, folk tunes, free music, classical and netlabels.\n\nPlain music works too. The mod listens to it and makes the notes.", "Find songs", BrowseScreen::new),
+        new Page("Use your own files", "Drop files, folders, zips, 7z or rar onto the song menu. Whole FNF mods go in as one file.\n\nMore than 60 kinds of files work: charts from other rhythm games, sheet music, tracker modules, singing synths and any audio.\n\nA chart needs its music beside it. Right-click a song twice to remove it.", "Open the import folder", s -> { net.minecraft.Util.getPlatform().openFile(Library.inbox().toFile()); return s; }),
+        new Page("Play together", "Battle: up to 4 against 4. With nobody on the other side, the Rhythm Bot plays.\n\nBand: up to 8 players, everyone with their own part and instrument.\n\nFriends join from the message in chat or the Join button. Whoever doesn't have the song gets it from you. The server needs the mod too.", null, null),
+        new Page("Pose", "Poses lets you pick a style, then change how you look in every pose: left, down, up, right, between notes, missed, won and lost.\n\nPick a body part and move the sliders. Other players see your poses.", "Open the poses", PoseScreen::new),
+        new Page("Animate", "Animate makes a pose move your own way.\n\n1. Click somewhere on the line at the bottom.\n2. Pick a body part and move the sliders. A diamond appears: that moment is kept.\n3. Click further along and do it again.\n4. Press Play.\n\nIdeas gives you ready-made moves to change. Share copies your animation as text for a friend.", "Start animating", s -> new AnimScreen(s, Config.now.instrument, 1)),
+        new Page("If hits feel off", "Headphones without a wire play sound late, so good hits look bad. Play a song, and the results tell you how early or late you were and can set the delay for you.\n\nIn Settings you can also change the keys, how fast and which way the notes go, how they look, the camera, and the LED hat.", "Open the settings", SettingsScreen::new)};
+    private final Screen from;
+    private int page;
+    GuideScreen(Screen from, int page) { super(Component.literal("Help")); this.from = from; this.page = page; }
+
+    @Override protected void init() {
+        int w = Math.min(130, width / 3), y = 30, h = Math.min(22, (height - 64) / PAGES.length);
+        for (int i = 0; i < PAGES.length; i++) { int k = i; addRenderableWidget(new Ui.Flat(8, y + i * h, w, h - 3, PAGES[i].name, () -> { page = k; rebuildWidgets(); }).accent(i == 0 ? Highway.LIME : Highway.CYAN).on(page == i)); }
+        Page p = PAGES[page];
+        int x = w + 20, r = width - x - 8;
+        if (p.button != null) addRenderableWidget(new Ui.Flat(x, height - 54, Math.min(200, r), 20, p.button, () -> { if (p.to == null) Tutorial.start(); else { Screen n = p.to.apply(this); if (n != this) minecraft.setScreen(n); } }).accent(Highway.PINK).on(true));
+        if (page + 1 < PAGES.length) addRenderableWidget(new Ui.Flat(width - 214, height - 28, 100, 20, "Next page", () -> { page++; rebuildWidgets(); }).accent(Highway.CYAN));
+        addRenderableWidget(new Ui.Flat(width - 108, height - 28, 100, 20, page == 0 ? "Not now" : "Close", this::onClose));
+    }
+    @Override public void onClose() { minecraft.setScreen(from); }
+    @Override public boolean isPauseScreen() { return false; }
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float p) {
+        Ui.back(g, width, height);
+        g.drawString(font, "How to play", 8, 12, Ui.TEXT, false);
+        int x = Math.min(130, width / 3) + 20, w = width - x - 8;
+        Ui.panel(g, x, 30, w, height - 90);
+        int y = 38;
+        for (var l : font.split(Component.literal(PAGES[page].text), w - 16)) { if (y > height - 72) break; g.drawString(font, l, x + 8, y, Ui.TEXT, false); y += 10; }
+    }
+}

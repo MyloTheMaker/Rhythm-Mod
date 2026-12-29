@@ -184,7 +184,7 @@ public final class Bundle implements Closeable {
     }
     /** Endings that archives with songs in them have. */
     public static boolean packed(String n) {
-        return switch (ext(n)) { case "zip", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "osz", "olz", "qp", "mcz", "fnfc", "sng", "mxl", "pez", "mdm", "smzip", "zipx" -> true; default -> false; };
+        return switch (ext(n)) { case "zip", "7z", "rar", "tar", "gz", "tgz", "bz2", "xz", "osz", "olz", "qp", "mcz", "fnfc", "sng", "mxl", "pez", "mdm", "smzip", "zipx", "synth", "audica", "gp", "mscz", "vpr", "cytoidlevel", "ksz", "rdzip" -> true; default -> false; };
     }
 
     private static byte[] read(Path p) throws IOException { if (Files.size(p) > MAX_BYTES) throw new IOException(p.getFileName() + " is too big"); return Files.readAllBytes(p); }

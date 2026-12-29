@@ -15,7 +15,7 @@ public final class Importer {
         public final List<String> looseAudio = new ArrayList<>();
     }
 
-    private static final Format[] FORMATS = {Own::read, Fnf::read, Deltarune::read, Osu::read, StepMania::read, CloneHero::read, Midi::read, NoteBlock::read, Others::read, Bms::read, Arcade::read, Scores::read, Words::read};
+    private static final Format[] FORMATS = {Own::read, Fnf::read, Deltarune::read, Osu::read, Games::read, StepMania::read, CloneHero::read, Midi::read, NoteBlock::read, Others::read, Bms::read, Arcade::read, Scores::read, Sheets::read, Tracker::read, Words::read};
 
     public static Result read(Bundle b) {
         Result r = new Result();

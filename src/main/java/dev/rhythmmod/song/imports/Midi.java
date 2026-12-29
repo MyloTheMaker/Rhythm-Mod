@@ -11,7 +11,7 @@ final class Midi {
     static void read(Bundle b, Set<String> taken, List<Draft> out, List<String> problems) {
         for (String n : b.charts()) {
             String e = Bundle.ext(n);
-            if (!e.equals("mid") && !e.equals("midi") && !e.equals("kar") && !e.equals("rmi") || taken.contains(n)) continue;
+            if (!e.equals("mid") && !e.equals("midi") && !e.equals("kar") && !e.equals("rmi") && !e.equals("smf") || taken.contains(n)) continue;
             taken.add(n);
             Importer.attempt(n, problems, () -> {
                 byte[] raw = b.bytes(n);

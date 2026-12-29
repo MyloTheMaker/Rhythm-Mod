@@ -23,6 +23,8 @@ public final class Performers {
         PoseSet style = new PoseSet();
         /** the pose editor: hold this pose */
         String fixed;
+        /** the animator: at this moment of it (NaN = where the pose shows best) */
+        float fixedAt = Float.NaN;
         Anim.Pose pose = new Anim.Pose();
         P(String instrument, double bpm, int lanes) { this.instrument = instrument; this.bpm = bpm; this.lanes = lanes; }
     }
@@ -58,6 +60,17 @@ public final class Performers {
     static void miss(UUID u) { P p = of(u); if (p == null) return; Move m = new Move(); m.clip = "miss"; m.lane = -1; m.start = System.nanoTime(); p.moves.add(m); }
     static void end(UUID u, String how) { P p = of(u); if (p != null) { p.end = how; p.endAt = System.nanoTime(); p.moves.clear(); } }
 
+    private static float wrap(double b, float len) { return (float) ((b % len + len) % len); }
+    /** One moment of one pose, on top of the body between notes. */
+    static Anim.Pose still(Anim a, PoseSet s, String pose, float at) {
+        Anim.Pose o = new Anim.Pose();
+        Anim.Clip idle = a.clips.get("idle"), c = a.clips.get(pose);
+        boolean self = pose.equals("idle");
+        if (idle != null) o.mix(idle, self ? wrap(at, idle.length) : 0, self ? at : 0, 1, s, "idle");
+        if (c != null && !self) o.mix(c, Math.min(at, c.length), at, 1, s, pose);
+        return o;
+    }
+
     /** The pose for this frame. */
     static Anim.Pose pose(P p, double beat) {
         long now = System.nanoTime();
@@ -68,23 +81,23 @@ public final class Performers {
         Anim.Clip idle = a.clips.get("idle");
         if (Double.isNaN(beat)) beat = (now - p.since) / 60e9 * p.bpm;
         if (p.fixed != null) {
-            if (idle != null) o.mix(idle, 0, 1, p.style, "idle");
             Anim.Clip c = a.clips.get(p.fixed);
-            if (c != null && !p.fixed.equals("idle")) o.mix(c, peak(p.fixed, c), 1, p.style, p.fixed);
-            return p.pose = o;
+            return p.pose = still(a, p.style, p.fixed, !Float.isNaN(p.fixedAt) ? p.fixedAt : c == null || p.fixed.equals("idle") ? 0 : peak(p.fixed, c));
         }
-        if (idle != null) o.mix(idle, (float) ((beat % idle.length + idle.length) % idle.length), 1, p.style, "idle");
+        if (idle != null) o.mix(idle, wrap(beat, idle.length), wrap(beat, p.style.length("idle", idle)), 1, p.style, "idle");
         p.moves.removeIf(m -> {
             Anim.Clip c = a.clips.get(m.clip);
             if (c == null) return true;
-            float t = (now - m.start) / 1e9f, peak = Math.min(.12f, c.length * .4f);
+            String name = m.clip.endsWith("_b") ? m.clip.substring(0, m.clip.length() - 2) : m.clip;
+            PoseSet.Move own = p.style.moves.get(name);
+            float t = (now - m.start) / 1e9f, len = p.style.length(name, c), peak = own != null ? own.hold : Math.min(.12f, len * .4f);
             if (m.held && t < 30) t = Math.min(t, peak);
             else if (m.letGo > 0) t = Math.min(peak, (m.letGo - m.start) / 1e9f) + (now - m.letGo) / 1e9f;
-            if (t > c.length) return true;
-            o.mix(c, t, Math.min(1, (now - m.start) / 3.5e7f) * Math.min(1, (c.length - t) / .13f), p.style, m.clip.endsWith("_b") ? m.clip.substring(0, m.clip.length() - 2) : m.clip);
+            if (t > len) return true;
+            o.mix(c, Math.min(t, c.length), t, Math.min(1, (now - m.start) / 3.5e7f) * Math.min(1, (len - t) / .13f), p.style, name);
             return false;
         });
-        if (p.end != null) { Anim.Clip c = a.clips.get(p.end); if (c != null) { float t = (now - p.endAt) / 1e9f; o.mix(c, Math.min(t, c.length), Math.min(1, t / .2f), p.style, p.end); } }
+        if (p.end != null) { Anim.Clip c = a.clips.get(p.end); if (c != null) { float t = (now - p.endAt) / 1e9f; o.mix(c, Math.min(t, c.length), Math.min(t, p.style.length(p.end, c)), Math.min(1, t / .2f), p.style, p.end); } }
         return p.pose = o;
     }
     private Performers() {}

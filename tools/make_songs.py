@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the three songs that come with the mod (made up for it, free to use). Output goes through the mod's own chart maker:
+"""Writes the songs that come with the mod (made up for it, free to use). Output goes through the mod's own chart maker:
 see DemoSongs.java. Usage: python3 tools/make_songs.py > demos.json"""
 import json, random, sys
 N = {'C': 0, 'Db': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'Gb': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11}
@@ -112,4 +112,52 @@ def overtime():
     for t, p in ((ld, 76), (sx, 71), (pn, 64), (vl, 67), (bs, 28)): s.add(t, at, 4, p)
     s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
     return s.d
-json.dump([first_steps(), block_battle(), overtime()], sys.stdout)
+def pixel_rush():
+    s = Song('Pixel Rush', 170, MIN, 2)
+    ld, ec, bs, dr = s.track('Lead', 'launchpad', 80), s.track('Echo', 'keytar', 81), s.track('Bass', 'synth_stack', 38), s.track('Drums', 'drum_kit', 0, True)
+    A, B, C = ['Dm', 'Bb', 'C', 'Am'] * 2, ['Gm', 'Dm', 'Bb', 'C'] * 2, ['Bb', 'C', 'Dm', 'Dm'] * 2
+    drums(s, dr, 0, 2, 'hat'); bass(s, bs, 0, ['Dm', 'Dm'], 'eight'); at = 8
+    for n, (ch, rh, st) in enumerate([(A, 'run', 'four'), (A, 'gallop', 'break'), (B, 'sync', 'four'), (C, 'fast', 'break'), (B, 'gallop', 'hat'), (A, 'fast', 'four'), (C, 'run', 'break')]):
+        m = melody(s, 400 + n, ch, [rh, rh, 'sync', 'walk'] * 2, 66, 88, 74)
+        play(s, ld, at, m, 0, .8); play(s, ec, at, [(b + .5, l, p - 12) for b, l, p in m if b % 2 == 0 and b < 31], 0, .5)
+        bass(s, bs, at, ch, 'eight'); drums(s, dr, at, 8, st); at += 32
+    for t, p in ((ld, 86), (ec, 74), (bs, 26)): s.add(t, at, 4, p)
+    s.add(dr, at, 1, 49, .9); s.add(dr, at, 1, 36, .9)
+    return s.d
+def paper_boats():
+    s = Song('Paper Boats', 76, MAJ, 7)
+    hp, fl, vc, bl = s.track('Harp', 'harp', 46), s.track('Flute', 'flute', 73), s.track('Cello', 'cello', 42), s.track('Bells', 'hand_bells', 14)
+    A, B = ['G', 'D', 'Em', 'C'], ['C', 'D', 'Bm', 'Em', 'C', 'D', 'G', 'G']
+    def ripple(at, ch, vel=.55):
+        for i, c in enumerate(ch):
+            r, q = chord(c); t = [48 + (r + x - 48) % 12 for x in q[:3]]; t = sorted(t); u = [t[0], t[1], t[2], t[0] + 12, t[2], t[1]]
+            for k in range(8): s.add(hp, at + i * 4 + k * .5, .8, u[k % 6] + (12 if k >= 4 else 0), vel)
+    ripple(0, A); at = 16
+    for n, (ch, rh) in enumerate([(A, ['calm', 'hold', 'walk', 'hold']), (A, ['walk', 'hold', 'calm', 'long']), (B, ['hold', 'walk', 'hold', 'calm'] * 2), (A, ['walk', 'calm', 'walk', 'hold']), (B, ['walk', 'sync', 'walk', 'hold'] * 2)]):
+        ripple(at, ch); m = melody(s, 500 + n, ch, rh, 67, 86, 74); play(s, fl, at, m, 0, .8)
+        play(s, vc, at, melody(s, 520 + n, ch, ['long', 'hold'] * (len(ch) // 2), 45, 62, 52), 0, .6)
+        if n > 1: play(s, bl, at, [(b, 1, p + 12) for b, l, p in m if b % 4 == 0], 0, .4)
+        at += len(ch) * 4
+    for t, p in ((hp, (43, 55, 59, 62)), (fl, (79,)), (vc, (43,)), (bl, (91,))): [s.add(t, at, 5, x, .6) for x in p]
+    return s.d
+def street_lights():
+    s = Song('Street Lights', 92, MIN, 0)
+    sx, ky, gt, bs, dr = s.track('Sax', 'saxophone', 65), s.track('Keys', 'organ', 17), s.track('Guitar', 'electric_guitar', 27), s.track('Bass', 'double_bass', 32), s.track('Drums', 'cajon', 0, True)
+    A, B = ['Cm7', 'Fm7', 'Bb7', 'Eb'] * 2, ['Ab', 'G7', 'Cm7', 'Cm7', 'Fm7', 'G7', 'Cm7', 'Cm7']
+    def beat(at, bars):
+        for i in range(bars):
+            o = at + i * 4
+            for k in (0, 1.75, 2.5): s.add(dr, o + k, .2, 36, .9)
+            for k in (1, 3): s.add(dr, o + k, .2, 38, .85)
+            for k in range(8): s.add(dr, o + k * .5 + (.08 if k % 2 else 0), .1, 42, .5 if k % 2 else .7)
+            if i % 4 == 3: s.add(dr, o + 3.5, .2, 45, .7); s.add(dr, o + 3.75, .2, 41, .7)
+    beat(0, 2); bass(s, bs, 0, ['Cm7', 'Cm7'], 'funk'); at = 8
+    for n, (ch, who, rh) in enumerate([(A, sx, 'walk'), (B, sx, 'sync'), (A, gt, 'gallop'), (B, sx, 'run'), (A, gt, 'sync')]):
+        play(s, who, at, melody(s, 600 + n, ch, [rh, 'walk', 'sync', 'hold'] * 2, 62, 81, 70), 0, .85)
+        o = gt if who is sx else sx
+        play(s, o, at, [(b + 2, 1, p) for b, l, p in melody(s, 640 + n, ch, ['long'] * 8, 58, 72, 63) if l == 3], 0, .5)
+        bass(s, bs, at, ch, 'funk'); beat(at, 8); pads(s, ky, at, ch, 55, ((.5, .4), (1.5, .9), (3.25, .6)), .5); at += 32
+    for t, p in ((sx, 72), (gt, 67), (ky, 63), (bs, 36)): s.add(t, at, 4, p)
+    s.add(dr, at, 1, 36, .9)
+    return s.d
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights()], sys.stdout)

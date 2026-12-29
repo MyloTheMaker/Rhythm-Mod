@@ -14,7 +14,7 @@ import org.joml.Vector3f;
 
 /** Make your own poses: pick an instrument, a pose and a body part, and move the sliders. Others see them when you play. */
 public class PoseScreen extends Screen {
-    private static final String[] POSE_NAMES = {"Between notes", "Left", "Down", "Up", "Right", "Missed", "Won", "Lost"}, BONE_NAMES = {"Whole body", "Chest", "Head", "Right arm", "Left arm", "Right leg", "Left leg", "Instrument"},
+    static final String[] POSE_NAMES = {"Between notes", "Left", "Down", "Up", "Right", "Missed", "Won", "Lost"}, BONE_NAMES = {"Whole body", "Chest", "Head", "Right arm", "Left arm", "Right leg", "Left leg", "Instrument"},
         STYLE_NAMES = {"Classic", "Big", "Chill", "Rock", "Dance", "Cute", "Robot"};
     private static int pose = 1, bone = 3;
     private final Screen from;
@@ -63,7 +63,8 @@ public class PoseScreen extends Screen {
         addRenderableWidget(new Ui.Flat(x, y, bw, 16, "Copy to other side", this::mirror).tip("Left gets a mirror image of Right, or the other way round").enabled(pose == 1 || pose == 4));
         addRenderableWidget(new Ui.Flat(x + bw + 4, y, bw, 16, moving ? "Hold the pose" : "Try it out", () -> { moving = !moving; rebuildWidgets(); }).accent(Highway.LIME).on(moving)); y += 19;
         addRenderableWidget(new Ui.Flat(x, y, bw, 16, "Undo this pose", () -> { set().custom.remove(poseId()); rebuildWidgets(); }).accent(Highway.RED));
-        addRenderableWidget(new Ui.Flat(x + bw + 4, y, bw, 16, "Undo all of them", () -> { set().custom.clear(); set().style = "classic"; rebuildWidgets(); }).accent(Highway.RED).tip("Only for this instrument")); y += 19;
+        addRenderableWidget(new Ui.Flat(x + bw + 4, y, bw, 16, "Undo all of them", () -> { set().custom.clear(); set().moves.clear(); set().style = "classic"; rebuildWidgets(); }).accent(Highway.RED).tip("Only for this instrument. Your animations go too.")); y += 19;
+        addRenderableWidget(new Ui.Flat(width - 260, height - 28, 146, 20, "Animate it...", () -> minecraft.setScreen(new AnimScreen(this, instrument, pose))).accent(Highway.CYAN).on(true).tip("Make this pose move your own way, moment by moment"));
         if (y < height - 46) addRenderableWidget(new Ui.Flat(x, y, w, 16, "Use this style for every instrument", () -> PoseSet.everywhere(set().style)));
         addRenderableWidget(new Ui.Flat(width - 108, height - 28, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
@@ -99,22 +100,27 @@ public class PoseScreen extends Screen {
         g.drawString(font, "Your poses", 8, 12, Ui.TEXT, false);
         int x = width / 2 + 6, w = width - x - 8;
         Ui.panel(g, x, 30, w, height - 66);
-        var e = minecraft.player;
-        if (e == null) return;
-        float a = e.yBodyRot, a0 = e.yBodyRotO, yaw = e.getYRot(), yaw0 = e.yRotO, pitch = e.getXRot(), pitch0 = e.xRotO, hd = e.yHeadRot, hd0 = e.yHeadRotO, to = (float) (180 + spin);
-        e.yBodyRot = e.yBodyRotO = to; e.setYRot(to); e.yRotO = to; e.setXRot(0); e.xRotO = 0; e.yHeadRot = e.yHeadRotO = to;
-        float size = Math.min((height - 66) / 3.1f, w / 2.6f);
-        Quaternionf q = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX(.12f);
-        q.mul(tilt);
-        g.enableScissor(x + 1, 31, x + w - 1, height - 37);
-        InventoryScreen.renderEntityInInventory(g, x + w / 2f, 30 + (height - 66) / 2f, size, new Vector3f(0, e.getBbHeight() / 2 + .06f, 0), q, tilt, e);
-        g.disableScissor();
-        e.yBodyRot = a; e.yBodyRotO = a0; e.setYRot(yaw); e.yRotO = yaw0; e.setXRot(pitch); e.xRotO = pitch0; e.yHeadRot = hd; e.yHeadRotO = hd0;
+        player(g, x, 30, w, height - 66, spin);
         g.drawCenteredString(font, "Drag to turn", x + w / 2, height - 48, 0xFF7F79A3);
     }
 
+    /** You, in a box, turned the way you like. */
+    static void player(GuiGraphics g, int x, int y, int w, int h, double spin) {
+        var e = net.minecraft.client.Minecraft.getInstance().player;
+        if (e == null) return;
+        float a = e.yBodyRot, a0 = e.yBodyRotO, yaw = e.getYRot(), yaw0 = e.yRotO, pitch = e.getXRot(), pitch0 = e.xRotO, hd = e.yHeadRot, hd0 = e.yHeadRotO, to = (float) (180 + spin);
+        e.yBodyRot = e.yBodyRotO = to; e.setYRot(to); e.yRotO = to; e.setXRot(0); e.xRotO = 0; e.yHeadRot = e.yHeadRotO = to;
+        float size = Math.min(h / 3.1f, w / 2.6f);
+        Quaternionf q = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX(.12f);
+        q.mul(tilt);
+        g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);
+        InventoryScreen.renderEntityInInventory(g, x + w / 2f, y + h / 2f, size, new Vector3f(0, e.getBbHeight() / 2 + .06f, 0), q, tilt, e);
+        g.disableScissor();
+        e.yBodyRot = a; e.yBodyRotO = a0; e.setYRot(yaw); e.yRotO = yaw0; e.setXRot(pitch); e.xRotO = pitch0; e.yHeadRot = hd; e.yHeadRotO = hd0;
+    }
+
     /** A thin slider with its number. */
-    private static final class Slide extends AbstractWidget {
+    static final class Slide extends AbstractWidget {
         private final int most;
         private final java.util.function.Supplier<Float> now;
         private final java.util.function.Consumer<Float> set;

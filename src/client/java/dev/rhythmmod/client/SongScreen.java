@@ -52,9 +52,9 @@ public class SongScreen extends Screen {
         box.setHint(Component.literal("Search songs"));
         box.setValue(search);
         box.setResponder(s -> { search = s; scroll = 0; seen = -1; });
-        addRenderableWidget(new Ui.Flat(left + listW - 132, 10, 66, 16, "Find songs", () -> minecraft.setScreen(new BrowseScreen(this))).accent(Highway.PINK).tip("Search GameBanana, Chorus Encore, BeatSaver and BitMidi, and get songs without leaving the game"));
+        addRenderableWidget(new Ui.Flat(left + listW - 132, 10, 66, 16, "Find songs", () -> minecraft.setScreen(new BrowseScreen(this))).accent(Highway.PINK).tip("Search ten song sites and get songs without leaving the game"));
         addRenderableWidget(new Ui.Flat(left + listW - 62, 10, 62, 16, "Import...", () -> Util.getPlatform().openFile(Library.inbox().toFile())).accent(Highway.LIME)
-            .tip("Opens the import folder. Put songs in it and come back, or just drop files onto this window. Zips, 7z and rar work, whole FNF week mods too. It knows over 30 formats, and makes a chart for any plain audio file."));
+            .tip("Opens the import folder. Put songs in it and come back, or just drop files onto this window. Zips, 7z and rar work, whole FNF week mods too. It knows over 60 kinds of files, and makes a chart for any plain audio file."));
         int y = top + 46, h = 18;
         addRenderableWidget(new Ui.Pick(right, y, rightW, "Difficulty", this::diff, d -> { List<String> l = diffs(); if (!l.isEmpty()) { Config.now.diff = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); Config.save(); } })); y += h;
         if (!forGroup) {
@@ -73,11 +73,12 @@ public class SongScreen extends Screen {
             addRenderableWidget(new Ui.Flat(right, by - 24, week ? bw : rightW, 22, "Play", this::play).accent(Highway.PINK).on(true));
             if (week) addRenderableWidget(new Ui.Flat(right + bw + 4, by - 24, bw, 22, "Play from here on", () -> { Part p = part(); if (entry() != null && p != null) Week.start(entry(), diff(), p.id, rate); }).accent(Highway.CYAN).tip("This song and the rest of " + e.song().pack + ", one after the other, with one score"));
             boolean ok = Session.canTalk();
-            int w = (rightW - 16) / 5;
+            int w = (rightW - 20) / 6;
             addRenderableWidget(new Ui.Flat(right, by, w, 18, "Battle", () -> group("battle")).accent(Highway.RED).enabled(ok).tip(ok ? "Up to 4 against 4. Nobody around? The Rhythm Bot plays the other side." : "This server doesn't have the mod, so you can only play alone."));
             addRenderableWidget(new Ui.Flat(right + w + 4, by, w, 18, "Band", () -> group("team")).accent(Highway.LIME).enabled(ok).tip(ok ? "Up to 8 players, each with their own part and instrument." : "This server doesn't have the mod, so you can only play alone."));
             addRenderableWidget(new Ui.Flat(right + (w + 4) * 2, by, w, 18, "Join", () -> minecraft.setScreen(new GroupsScreen(this))).enabled(ok).tip("See who is playing on this server"));
             addRenderableWidget(new Ui.Flat(right + (w + 4) * 3, by, w, 18, "Poses", () -> minecraft.setScreen(new PoseScreen(this))).tip("Pick a style and make your own poses"));
+            addRenderableWidget(new Ui.Flat(right + (w + 4) * 5, by, w, 18, "Help", () -> minecraft.setScreen(new GuideScreen(this, 0))).accent(Highway.LIME).tip("The tutorial, and how everything works"));
             addRenderableWidget(new Ui.Flat(right + (w + 4) * 4, by, w, 18, "Settings", () -> minecraft.setScreen(new SettingsScreen(this))));
         }
     }
@@ -105,6 +106,7 @@ public class SongScreen extends Screen {
     @Override public void onFilesDrop(List<Path> files) { Library.add(files); }
 
     @Override public void tick() {
+        if (!Config.now.met && !forGroup) { Config.now.met = true; Config.save(); minecraft.setScreen(new GuideScreen(this, 0)); return; }
         if (!had.equals(Library.newest)) { chosen = had = Library.newest; Library.Entry e = Library.get(chosen); if (e != null && !e.song().pack.isBlank()) OPEN.add(e.song().pack); rebuildWidgets(); }
         if (seen == Library.version) return;
         seen = Library.version;

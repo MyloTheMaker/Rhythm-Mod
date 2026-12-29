@@ -163,7 +163,7 @@ public final class Session {
         m.put("poses", PoseSet.of(instrument).tag());
         t.put("me", m);
         if (stage != null) t.putLong("stage", stage.asLong());
-        if (canTalk()) { send(new Msg(t)); return; }
+        if (canTalk() && !e.song().id.equals(Tutorial.ID)) { send(new Msg(t)); return; }
         ListTag l = new ListTag();
         m.putUUID("id", mc().player.getUUID());
         m.putString("name", mc().player.getGameProfile().getName());
@@ -310,13 +310,14 @@ public final class Session {
                 List<Integer> m = p.run.update(t);
                 for (int i : m) { hits.add(i << 3 | 4); missed(p); Performers.miss(p.id); }
                 p.score = p.run.score; p.combo = p.run.combo; p.health = p.run.health; p.acc = p.run.accuracy();
-                if (Config.now.fail && p.run.health <= 0 && p.run.seen > 8) { failed = true; if (solo) { over = true; sound.pause(); } }
+                if (Config.now.fail && !Tutorial.on() && p.run.health <= 0 && p.run.seen > 8) { failed = true; if (solo) { over = true; sound.pause(); } }
             } else if (!p.me) {
                 // their notes are only missed when their game says so; holds end by themselves
                 p.run.update(t, p.bot ? Run.LATE : 2500);
                 if (p.bot) { p.score = p.run.score; p.combo = p.run.combo; p.acc = p.run.accuracy(); }
             }
         }
+        if (Tutorial.on()) Tutorial.watch(t);
         if (!told && (t > song.length + 600 || failed && !solo)) done();
     }
 
@@ -396,7 +397,8 @@ public final class Session {
     }
     /** The show's over: the results come up while everybody takes a bow. */
     private static void finish() {
-        if (mc().screen instanceof PlayScreen) mc().setScreen(new ResultsScreen(results, me));
+        if (Tutorial.on()) { stop(); mc().setScreen(new GuideScreen(null, 1)); }
+        else if (mc().screen instanceof PlayScreen) mc().setScreen(new ResultsScreen(results, me));
         else if (watching) { // don't put a screen in front of somebody who's walking around
             CompoundTag top = null;
             for (Tag x : results.getList("list", Tag.TAG_COMPOUND)) if (top == null || ((CompoundTag) x).getInt("score") > top.getInt("score")) top = (CompoundTag) x;

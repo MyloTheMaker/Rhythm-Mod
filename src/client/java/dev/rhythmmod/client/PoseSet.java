@@ -24,6 +24,89 @@ public final class PoseSet {
     /** pose, body part: turn x y z (degrees) and move x y z (pixels), added to the instrument's own animation */
     public Map<String, Map<String, float[]>> custom = new TreeMap<>();
 
+    /** One moment of a player's own animation. Ease = how it goes on to the next one. */
+    public static final class Key { public float t; public String ease = "smooth"; public Map<String, float[]> bones = new TreeMap<>(); }
+    /** A player's own animation of a pose. Times are in seconds, or in beats for the one between notes. */
+    public static final class Move {
+        public float length = 1, hold = .12f;
+        /** starts from standing still instead of from the mod's own animation */
+        public boolean alone;
+        public List<Key> keys = new java.util.ArrayList<>();
+        Key near(float t) { for (Key k : keys) if (Math.abs(k.t - t) < .02f) return k; return null; }
+        void sort() { keys.sort(java.util.Comparator.comparingDouble(k -> k.t)); }
+        /** How far a body part is moved at a time; loops for the one between notes. */
+        void at(String bone, float t, boolean loop, float[] out) {
+            if (keys.isEmpty()) return;
+            Key a = null, b = null;
+            for (Key k : keys) if (k.t <= t) a = k; else { b = k; break; }
+            float from = a == null ? 0 : a.t, to = b == null ? length : b.t;
+            if (loop && keys.size() > 1) { if (a == null) { a = keys.get(keys.size() - 1); from = a.t - length; } if (b == null) { b = keys.get(0); to = length + b.t; } }
+            if (a == null) a = b;
+            if (b == null) b = a;
+            float f = to - from < 1e-4f ? 1 : Math.max(0, Math.min(1, (t - from) / (to - from)));
+            f = switch (a.ease) { case "straight" -> f; case "snap" -> f < 1 ? 0 : 1; case "bounce" -> { float x = f - 1; yield 1 + 2.7f * x * x * x + 1.7f * x * x; } default -> f * f * (3 - 2 * f); };
+            float[] x = a.bones.get(bone), y = b.bones.get(bone);
+            for (int i = 0; i < 6; i++) { float p = x == null ? 0 : x[i], q = y == null ? 0 : y[i]; out[i] += p + (q - p) * f; }
+        }
+        Move copy() { return unpack(pack()); }
+        /** As numbers, for other players and for the clipboard. */
+        int[] pack() {
+            it.unimi.dsi.fastutil.ints.IntArrayList l = new it.unimi.dsi.fastutil.ints.IntArrayList();
+            l.add(alone ? 1 : 0); l.add(Math.round(length * 1000)); l.add(Math.round(hold * 1000)); l.add(keys.size());
+            for (Key k : keys) {
+                int mask = 0;
+                for (int i = 0; i < BONES.size(); i++) if (k.bones.containsKey(BONES.get(i))) mask |= 1 << i;
+                l.add(Math.round(k.t * 1000));
+                l.add(Math.max(0, EASES.indexOf(k.ease)) << 8 | mask);
+                for (int i = 0; i < BONES.size(); i++) if ((mask >> i & 1) != 0) { float[] f = k.bones.get(BONES.get(i)); for (int j = 0; j < 6; j += 2) l.add(Math.round(f[j] * 10) << 16 | Math.round(f[j + 1] * 10) & 0xFFFF); }
+            }
+            return l.toIntArray();
+        }
+        static Move unpack(int[] v) {
+            try {
+                Move m = new Move();
+                m.alone = v[0] == 1; m.length = v[1] / 1000f; m.hold = v[2] / 1000f;
+                int at = 4;
+                for (int n = Math.min(KEYS, v[3]); n > 0; n--) {
+                    Key k = new Key();
+                    k.t = v[at++] / 1000f;
+                    int x = v[at++];
+                    k.ease = EASES.get(x >> 8 & 3);
+                    for (int i = 0; i < BONES.size(); i++) if ((x >> i & 1) != 0) { float[] f = new float[6]; for (int j = 0; j < 6; j += 2) { int p = v[at++]; f[j] = (p >> 16) / 10f; f[j + 1] = (short) p / 10f; } k.bones.put(BONES.get(i), f); }
+                    m.keys.add(k);
+                }
+                return m.tidy() ? m : null;
+            } catch (IndexOutOfBoundsException e) { return null; }
+        }
+        /** False = nothing in it. */
+        boolean tidy() {
+            if (keys == null) keys = new java.util.ArrayList<>();
+            length = Float.isFinite(length) ? Math.max(.2f, Math.min(LONGEST, length)) : 1;
+            hold = Float.isFinite(hold) ? Math.max(0, Math.min(length, hold)) : .12f;
+            keys.removeIf(k -> k == null || k.bones == null || !Float.isFinite(k.t));
+            sort();
+            while (keys.size() > KEYS) keys.remove(keys.size() - 1);
+            for (Key k : keys) { k.t = Math.max(0, Math.min(length, k.t)); if (!EASES.contains(k.ease)) k.ease = "smooth"; k.bones.keySet().retainAll(BONES); limit(k.bones); }
+            return alone || !keys.isEmpty();
+        }
+    }
+    static final int KEYS = 16;
+    static final float LONGEST = 16;
+    static final List<String> EASES = List.of("smooth", "straight", "snap", "bounce");
+    /** pose: the player's own animation of it */
+    public Map<String, Move> moves = new TreeMap<>();
+    float length(String pose, Anim.Clip c) { Move m = moves.get(pose); return m == null ? c.length : m.length; }
+    /** Everything but this pose's own animation: what the animator's sliders start from. */
+    PoseSet without(String pose) {
+        PoseSet s = new PoseSet();
+        s.style = style.equals("robot") ? "classic" : style;
+        s.custom = custom;
+        s.moves = new TreeMap<>(moves);
+        Move m = s.moves.remove(pose);
+        if (m != null && m.alone) { Move x = new Move(); x.alone = true; x.length = m.length; s.moves.put(pose, x); }
+        return s;
+    }
+
     private static Map<String, PoseSet> mine = new TreeMap<>();
     static PoseSet of(String instrument) { return mine.computeIfAbsent(instrument, k -> new PoseSet()); }
     static void everywhere(String style) { for (String i : RhythmMod.INSTRUMENTS.keySet()) of(i).style = style; }
@@ -56,10 +139,16 @@ public final class PoseSet {
         custom.values().removeIf(java.util.Objects::isNull);
         for (Map<String, float[]> m : custom.values()) {
             m.keySet().retainAll(BONES);
-            m.values().removeIf(f -> f == null || f.length != 6 || zero(f));
-            for (float[] f : m.values()) for (int i = 0; i < 6; i++) f[i] = Float.isFinite(f[i]) ? Math.max(i < 3 ? -360 : -48, Math.min(i < 3 ? 360 : 48, f[i])) : 0;
+            limit(m);
         }
         custom.values().removeIf(Map::isEmpty);
+        if (moves == null) moves = new TreeMap<>();
+        moves.keySet().retainAll(POSES);
+        moves.values().removeIf(m -> m == null || !m.tidy());
+    }
+    private static void limit(Map<String, float[]> m) {
+        m.values().removeIf(f -> f == null || f.length != 6 || zero(f));
+        for (float[] f : m.values()) for (int i = 0; i < 6; i++) f[i] = Float.isFinite(f[i]) ? Math.max(i < 3 ? -720 : -48, Math.min(i < 3 ? 720 : 48, f[i])) : 0;
     }
     private static boolean zero(float[] f) { for (float v : f) if (Math.abs(v) > .01f) return false; return true; }
 
@@ -69,6 +158,7 @@ public final class PoseSet {
         t.putString("style", style);
         custom.forEach((p, m) -> { CompoundTag x = new CompoundTag(); m.forEach((b, f) -> { int[] v = new int[6]; for (int i = 0; i < 6; i++) v[i] = Math.round(f[i] * 10); x.putIntArray(b, v); }); c.put(p, x); });
         t.put("custom", c);
+        if (!moves.isEmpty()) { CompoundTag m = new CompoundTag(); moves.forEach((p, v) -> m.putIntArray(p, v.pack())); t.put("moves", m); }
         return t;
     }
     static PoseSet read(CompoundTag t) {
@@ -76,6 +166,8 @@ public final class PoseSet {
         s.style = t.getString("style");
         CompoundTag c = t.getCompound("custom");
         for (String p : c.getAllKeys()) if (c.getTagType(p) == Tag.TAG_COMPOUND) for (String b : c.getCompound(p).getAllKeys()) { int[] v = c.getCompound(p).getIntArray(b); if (v.length == 6 && POSES.contains(p) && BONES.contains(b)) { float[] f = s.change(p, b, true); for (int i = 0; i < 6; i++) f[i] = v[i] / 10f; } }
+        CompoundTag m = t.getCompound("moves");
+        for (String p : m.getAllKeys()) if (POSES.contains(p)) { Move v = Move.unpack(m.getIntArray(p)); if (v != null) s.moves.put(p, v); }
         s.tidy();
         return s;
     }
@@ -104,12 +196,14 @@ public final class PoseSet {
         extra("cute", "up", "head", 0, 0, -10, 0, 0, 0, "root", 0, 0, 0, 0, 2, 0, "right_leg", 24, 0, 0, 0, 0, 0, "left_leg", 24, 0, 0, 0, 0, 0);
     }
     /** What the style and the player's own changes add to a body part in a pose. Null = nothing. */
-    float[] added(String pose, String bone) {
-        Map<String, float[]> e = EXTRA.get(style + "/" + pose);
+    float[] added(String pose, String bone, float t) {
+        Move m = moves.get(pose);
+        Map<String, float[]> e = m != null && m.alone ? null : EXTRA.get(style + "/" + pose);
         float[] a = e == null ? null : e.get(bone), b = change(pose, bone, false);
-        if (a == null || b == null) return a == null ? b : a;
+        if (m == null || m.keys.isEmpty()) { if (a == null || b == null) return a == null ? b : a; }
         float[] o = new float[6];
-        for (int i = 0; i < 6; i++) o[i] = a[i] + b[i];
+        for (int i = 0; i < 6; i++) o[i] = (a == null ? 0 : a[i]) + (b == null ? 0 : b[i]);
+        if (m != null) m.at(bone, t, pose.equals("idle"), o);
         return o;
     }
 }
