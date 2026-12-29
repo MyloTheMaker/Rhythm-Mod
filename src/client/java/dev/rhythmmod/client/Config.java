@@ -13,7 +13,7 @@ public final class Config {
     public static Config now = new Config();
 
     public String skin = "arrow", hatLook = "lanes", instrument = "microphone", diff = "normal";
-    public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true, met = false;
+    public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true, met = false, botplay = false;
     public double speed = 1, volume = .8, delay = 0, cover = .45;
     public int hatPort = 36505;
     /** keys for 4, 5, ... 9 lanes */

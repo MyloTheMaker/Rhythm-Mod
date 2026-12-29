@@ -110,7 +110,7 @@ public class PoseScreen extends Screen {
         if (e == null) return;
         float a = e.yBodyRot, a0 = e.yBodyRotO, yaw = e.getYRot(), yaw0 = e.yRotO, pitch = e.getXRot(), pitch0 = e.xRotO, hd = e.yHeadRot, hd0 = e.yHeadRotO, to = (float) (180 + spin);
         e.yBodyRot = e.yBodyRotO = to; e.setYRot(to); e.yRotO = to; e.setXRot(0); e.xRotO = 0; e.yHeadRot = e.yHeadRotO = to;
-        float size = Math.min(h / 3.1f, w / 2.6f);
+        float size = Math.min(h / 3.3f, w / 2.6f);
         Quaternionf q = new Quaternionf().rotateZ((float) Math.PI), tilt = new Quaternionf().rotateX(.12f);
         q.mul(tilt);
         g.enableScissor(x + 1, y + 1, x + w - 1, y + h - 1);

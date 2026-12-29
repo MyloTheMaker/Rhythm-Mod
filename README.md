@@ -6,6 +6,8 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 
 ## Playing
 
+New to rhythm games? Press **Help** in the song menu and play the tutorial. It shows the keys one at a time and repeats a step that goes wrong.
+
 - Press **\\** (backslash), use an instrument, or use a **Rhythm Stage** block. Pick a song and press **Play**.
 - Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes use more keys; change them in Settings > Keys. Controllers work by themselves (arrows and face buttons, Options pauses).
 - **Esc** pauses when you play alone. In a group, press it twice to leave.
@@ -16,22 +18,35 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 
 - **Weeks:** songs from an FNF week or a pack are grouped in the list. **Play from here on** plays the rest of the week in a row with one total score.
 
+- **Botplay:** the mod plays the song for you, to watch it or learn it. Settings > **Botplay**, or press **B** while a song is paused. Only when you play alone.
+
 If hits feel off, play a song and look at the results: the mod measures how early or late you were and can set the delay for you (Bluetooth headphones need this).
 
 ## Your own poses
 
 Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
 
+### Animating them
+
+**Poses > Animate it** makes a pose move your own way. Click on the line at the bottom, pick a body part and move the sliders: that moment is kept as a diamond, and the body moves from one to the next. Drag diamonds to change when they happen (up to 16 for each pose).
+
+- **Ideas** gives you ready-made moves to change: spin, jump, headbang, kick, wave, bow
+- **Next** is how it gets to the next moment: smooth, straight, all at once, or with a bounce
+- **Base** starts from the mod's own move, or from standing still
+- **Hold here** is where the animation waits during a long note
+- **Share** copies the animation as text; **Load** pastes one
+
 ## Finding songs in the game
 
 Song menu > **Find songs** searches and downloads without leaving the game:
 
-- **FNF** and **Deltarune** mods from GameBanana (Deltarune mods only work if they have rhythm charts inside)
-- **Clone Hero** charts from Chorus Encore
-- **Beat Saber** maps from BeatSaver
-- **MIDI** files from BitMidi
+- **FNF** mods from GameBanana
+- **osu!** maps from the public mirrors osu.direct and Mino
+- **Clone Hero** charts from Chorus Encore, **Beat Saber** maps from BeatSaver, **Trombone** Champ charts from TootTally
+- **MIDI** files from BitMidi, **Folk tunes** from The Session
+- **Free music** (Creative Commons) from Openverse, **Classical** from Wikimedia Commons, **Netlabels** albums from the Internet Archive: the mod makes the charts
 
-**More sites** has links to osu!, Note Block World, StepMania Online, Etterna, Quaver, BMS Search and others. Most of those need an account, so they open in your web browser; drop what you download onto the song menu. The mod only contacts a site when you open its tab.
+**More sites** has links to Note Block World, StepMania Online, Etterna, Quaver, BMS Search and others. Most of those need an account, so they open in your web browser; drop what you download onto the song menu. The mod only contacts a site when you open its tab.
 
 ## Importing songs
 
@@ -45,10 +60,13 @@ Drop files, folders or archives onto the song menu, or put them into `config/rhy
 | Minecraft | Note Block Studio `.nbs` |
 | osu! | `.osz`, `.osu`, all modes |
 | BMS family | `.bms` `.bme` `.bml` `.pms` `.bmson`, DTXMania `.dtx` `.gda`, with their sound clips mixed together |
-| Arcade | Taiko `.tja`, Dance With Intensity `.dwi`, Pump It Up `.ucs`, K-Shoot Mania `.ksh`, Arcaea `.aff`, Chunithm `.sus`, A Dance of Fire and Ice `.adofai`, Phigros and Re:PhiEdit `.json`, Trombone Champ `.tmb`, Sound Space `.txt` |
-| Written music | MusicXML `.musicxml` `.mxl`, ABC `.abc`, LMMS `.mmp` `.mmpz`, BeepBox `.json` |
+| Arcade | maimai (simai `maidata.txt`, `.ma2`), Chunithm `.c2s`, O2Jam `.ojn` with `.ojm`, Dynamix `.xml`, Deemo `.json`, Taiko `.tja`, Dance With Intensity `.dwi`, Pump It Up `.ucs`, K-Shoot Mania `.ksh` `.kson`, Arcaea `.aff`, Chunithm `.sus`, A Dance of Fire and Ice `.adofai`, Phigros and Re:PhiEdit `.json`, Trombone Champ `.tmb`, Sound Space `.txt`, Rhythia `.sspm` |
+| Phones and VR | Cytoid `.cytoidlevel`, BanG Dream (Bestdori `.json`), Project Sekai `.usc`, Synth Riders `.synth`, Audica `.audica`, Muse Dash `.mdm` |
+| Tracker music | `.mod` `.xm` `.s3m` `.it`, played with their own samples |
+| Written music | MusicXML `.musicxml` `.mxl`, ABC `.abc`, LMMS `.mmp` `.mmpz`, BeepBox `.json`, Guitar Pro 7/8 `.gp`, MuseScore `.mscz` `.mscx`, ringtones `.rtttl` |
+| Singing synths | UTAU `.ust`, OpenUtau `.ustx`, Synthesizer V `.svp`, VOCALOID `.vsqx` `.vpr` |
 | Karaoke | UltraStar `.txt`, and `.lrc` lyrics beside an audio file |
-| Others | StepMania/Etterna `.sm` `.ssc`, Clone Hero/YARG `notes.chart` `notes.mid` `.sng`, Quaver `.qp` `.qua`, Malody `.mcz` `.mc`, Beat Saber zips |
+| Others | Rocksmith arrangements `.xml`, StepMania/Etterna `.sm` `.ssc`, Clone Hero/YARG `notes.chart` `notes.mid` `.sng`, Quaver `.qp` `.qua`, Malody `.mcz` `.mc`, Beat Saber zips |
 | Just audio | `.mp3` `.ogg` `.wav` `.flac` `.opus`: the mod finds the beat and writes lead, drums and bass in four difficulties. Anything else (`.m4a`, videos...) needs [ffmpeg](https://ffmpeg.org) installed or placed in `config/rhythmmod` |
 
 Charts need their music beside them. Right-click a song (or a whole pack) twice to remove it. FNF scripts, cutscenes and custom mechanics are not played, only the charts and music.

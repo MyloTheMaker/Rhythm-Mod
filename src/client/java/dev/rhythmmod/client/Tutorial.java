@@ -83,6 +83,7 @@ final class Tutorial {
     static void start() {
         step = tries = again = 0;
         praised = 0;
+        Session.leave();
         Session.playSolo(entry(), "easy", "player", Config.now.instrument, 1, false, null);
     }
 

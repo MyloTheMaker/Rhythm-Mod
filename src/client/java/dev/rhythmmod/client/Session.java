@@ -75,6 +75,8 @@ public final class Session {
     public static final Map<UUID, Player> players = new LinkedHashMap<>();
     public static Player me;
     public static SongPlayer sound;
+    /** the mod plays for you; helped = it did so at some point in this song */
+    public static boolean auto, helped;
     public static boolean on, loading, solo, local, watching, failed, over, turns;
     public static String mode = "solo";
     public static Vec3 center = Vec3.ZERO;
@@ -99,6 +101,8 @@ public final class Session {
 
     public static void receive(Msg m) {
         CompoundTag t = m.tag();
+        // a song only this game knows about (the tutorial): late news about the one before doesn't touch it
+        if (local && song != null && List.of("closed", "go", "results").contains(m.kind())) { if (m.kind().equals("closed")) lobby = null; return; }
         switch (m.kind()) {
             case "lobby" -> {
                 boolean fresh = shown != t.getInt("id");
@@ -208,6 +212,7 @@ public final class Session {
         players.clear();
         results = null;
         over = failed = told = false;
+        auto = helped = solo && Config.now.botplay && !Tutorial.ID.equals(song.id);
         me = null;
         for (Tag x : ms) {
             CompoundTag c = (CompoundTag) x;
@@ -307,6 +312,7 @@ public final class Session {
         for (Player p : players.values()) {
             if (p.bot) bot(p, t);
             if (p.me && !failed) {
+                if (auto) botplay(p, t);
                 List<Integer> m = p.run.update(t);
                 for (int i : m) { hits.add(i << 3 | 4); missed(p); Performers.miss(p.id); }
                 p.score = p.run.score; p.combo = p.run.combo; p.health = p.run.health; p.acc = p.run.accuracy();
@@ -333,12 +339,30 @@ public final class Session {
         }
         for (int l = 0; l < p.part.lanes; l++) if (p.down[l] != 0 && !p.run.held(l)) { p.down[l] = 0; Performers.release(p.id, l); }
     }
+    /** Botplay: every note right on time. */
+    private static void botplay(Player p, double t) {
+        long now = System.nanoTime();
+        List<Note> n = p.run.notes;
+        for (int l = 0; l < p.part.lanes; l++) if (p.down[l] != 0 && !p.run.held(l) && now - p.down[l] > 90_000_000L) { p.down[l] = 0; ups.add(l); Performers.release(p.id, l); }
+        for (int i = p.run.first(); i < n.size() && n.get(i).time() <= t; i++) {
+            if (!p.run.waiting(i)) continue;
+            Note x = n.get(i);
+            p.run.hit(i, Run.Judge.SICK);
+            hits.add(i << 3);
+            downs.add(x.lane());
+            p.said = Run.Judge.SICK;
+            p.saidAt = now;
+            light(p, x.lane(), x.length() > 0);
+            p.down[x.lane()] = now;
+        }
+    }
+    static void auto(boolean b) { if (!solo || me == null || Tutorial.on()) return; helped |= b; auto = false; for (int l = 0; l < me.part.lanes; l++) if (me.down[l] != 0) release(l); auto = b; }
     private static void light(Player p, int lane, boolean hold) { p.lit[lane] = System.nanoTime(); p.missedAt = 0; Performers.hit(p.id, lane, hold); }
     private static void missed(Player p) { p.missedAt = p.saidAt = System.nanoTime(); p.said = Run.Judge.MISS; }
 
     /** You pressed a lane. */
     static void press(int lane) {
-        if (me == null || !on || failed || !sound.running() || lane >= me.part.lanes) return;
+        if (me == null || !on || failed || auto || !sound.running() || lane >= me.part.lanes) return;
         me.down[lane] = System.nanoTime();
         downs.add(lane);
         boolean again = me.run.held(lane);
@@ -351,7 +375,7 @@ public final class Session {
         } else if (!again) Performers.hit(me.id, lane, false);
     }
     static void release(int lane) {
-        if (me == null || lane >= me.part.lanes) return;
+        if (me == null || lane >= me.part.lanes || auto && me.down[lane] != 0 && me.run.held(lane)) return;
         me.down[lane] = 0;
         ups.add(lane);
         me.run.release(lane, time());
@@ -411,6 +435,7 @@ public final class Session {
         if (!solo || me == null || sound == null) return;
         sound.seek(-2000 * rate);
         failed = over = told = false;
+        helped = auto;
         for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }

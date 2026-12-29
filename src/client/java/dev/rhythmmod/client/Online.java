@@ -256,7 +256,7 @@ final class Online {
                 i.id = String.valueOf((long) num(d, "id"));
                 i.title = str(d, "name");
                 i.by = str(d, "author");
-                i.info = join("chart by " + str(d, "charter"), time(num(d, "song_length")));
+                i.info = join(str(d, "charter").isBlank() ? "" : "chart by " + str(d, "charter"), time(num(d, "song_length")));
                 i.page = "https://toottally.com/song/" + i.id + "/";
                 String at = link(str(d, "mirror"), str(d, "download"));
                 i.files = at == null ? List.of() : List.of(new FileInfo(i.title + ".zip", at, 0, ""));
@@ -361,7 +361,7 @@ final class Online {
         NetLabels() { super("Netlabels", "Free albums from the Internet Archive. The mod makes the charts.", "https://archive.org/details/netlabels", "archive.org"); }
         @Override Page search(String q, int page) throws Exception {
             String words = q.replaceAll("[^\\p{L}\\p{N} ]", " ").trim();
-            JsonObject r = obj(obj(get(this, "https://archive.org/advancedsearch.php?q=" + enc("collection:netlabels AND mediatype:audio" + (words.isEmpty() ? "" : " AND (" + words.toLowerCase(Locale.ROOT) + ")")) + "&" + enc("fl[]") + "=identifier&" + enc("fl[]") + "=title&" + enc("fl[]") + "=creator&" + enc("fl[]") + "=downloads&" + enc("sort[]") + "=" + enc("downloads desc") + "&rows=25&page=" + (page + 1) + "&output=json")).get("response"));
+            JsonObject r = obj(obj(get(this, "https://archive.org/advancedsearch.php?q=" + enc("collection:netlabels AND mediatype:audio" + (words.isEmpty() ? "" : " AND (" + words.toLowerCase(Locale.ROOT) + ")")) + "&" + enc("fl[]") + "=" + enc("identifier,title,creator,downloads") + "&" + enc("sort[]") + "=" + enc("downloads desc") + "&rows=25&page=" + (page + 1) + "&output=json")).get("response"));
             List<Item> l = new ArrayList<>();
             for (JsonElement e : arr(r, "docs")) {
                 JsonObject d = obj(e);

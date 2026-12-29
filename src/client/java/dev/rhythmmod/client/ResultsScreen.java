@@ -54,6 +54,7 @@ public class ResultsScreen extends Screen {
         CompoundTag me = l.isEmpty() ? new CompoundTag() : l.getCompound(0);
         for (Tag t : l) if (minecraft.player != null && ((CompoundTag) t).getUUID("id").equals(minecraft.player.getUUID())) me = (CompoundTag) t;
         String head = win == 2 ? "It's a tie!" : win >= 0 ? (win == me.getInt("side") ? "You win!" : "Side " + (win == 0 ? "A" : "B") + " wins!") : me.getBoolean("failed") ? "So close!" : me.getInt("miss") == 0 ? "Full combo!" : "Song complete!";
+        if (solo && Session.helped) head = "Botplay did that one";
         Highway.text(g, head, width / 2.0, 26, 2.6, 0xFFFFFFFF);
         if (l.size() <= 1) {
             int x = Math.min(width - 212, (int) (width * .73) - 100), y = 50; // beside the player taking a bow

@@ -43,7 +43,7 @@ final class Demo {
         if (at == 480) { RhythmMod.LOG.info("DEMO show {} score {} combo {} missed {} time {} on {}", show, Session.me == null ? -1 : Session.me.score, Session.me == null ? -1 : Session.me.combo, Session.me == null ? -1 : Session.me.run.counts[4], Session.time(), Session.on); if (show == SHOWS.length - 1) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } else next(mc); }
         if (at == 540) shot(mc, "results");
         // a whole FNF week from a zip: song one, its results, on to song two
-        if (at == 560) { mc.setScreen(null); for (Library.Entry e : Library.all()) if (e.song().title.equals("Zipone")) { RhythmMod.LOG.info("DEMO week {} has {} songs", e.song().pack, Week.of(e.song().pack).size()); Week.start(e, "hard", "player", 1); } }
+        if (at == 560) { Config.now.botplay = false; mc.setScreen(null); for (Library.Entry e : Library.all()) if (e.song().title.equals("Zipone")) { RhythmMod.LOG.info("DEMO week {} has {} songs", e.song().pack, Week.of(e.song().pack).size()); Week.start(e, "hard", "player", 1); } }
         if (at == 680 || at == 860) { RhythmMod.LOG.info("DEMO week song {} of {}: {} score {}", Week.place(), Week.size(), Session.song == null ? "?" : Session.song.title, Session.me == null ? -1 : Session.me.score); if (Session.sound != null) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } }
         if (at == 740) { shot(mc, "week1"); }
         if (at == 745) { if (Week.next() == null) RhythmMod.LOG.error("DEMO week has no next song"); else { for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().startsWith("Next: ")) { b.onClick(b.getX() + 2, b.getY() + 2); break; } } }
@@ -106,6 +106,7 @@ final class Demo {
         mc.setScreen(null);
         show++;
         at = 0;
+        Config.now.botplay = show == 4;
         Config.now.tilt = show == 3;
         Config.now.skin = show == 3 ? "gem" : "arrow";
         for (Library.Entry e : Library.all()) if (e.song().title.equals(SHOWS[show][0])) { Session.playSolo(e, (String) SHOWS[show][1], (String) SHOWS[show][2], (String) SHOWS[show][3], 1, false, null); return; }

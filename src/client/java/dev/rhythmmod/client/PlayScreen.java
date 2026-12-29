@@ -51,6 +51,7 @@ public class PlayScreen extends Screen {
         if (duel) { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)); new Highway(foe, foe.part.lanes * fl / 2 + 14, fl, height).draw(g, t, false); }
         new Highway(me, at, lane, height).draw(g, t, true);
         bars(g, me, foe);
+        if (Session.auto) Highway.text(g, "BOTPLAY", at, height * .5 - 34, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
         if (Tutorial.on() && Session.on) Tutorial.draw(g, width, height, t);
         String l = Session.song.lyricAt(t);
         if (!l.isEmpty()) { int w = font.width(l), y = height - (duel ? 44 : 34), x = duel || Config.now.center ? width / 2 : (int) (width * .3); g.fill(x - w / 2 - 6, y - 4, x + w / 2 + 6, y + 12, 0xA0000000); g.drawCenteredString(font, l, x, y, 0xFFFFFFFF); }
@@ -69,6 +70,7 @@ public class PlayScreen extends Screen {
             g.fill(0, 0, width, height, 0xA0000008);
             Highway.text(g, "Paused", width / 2.0, height * .36, 3, 0xFFFFFFFF);
             Highway.text(g, "Esc to go on   R to restart   Q to leave", width / 2.0, height * .52, 1.2, 0xFFDDDDEE);
+            if (!Tutorial.on()) Highway.text(g, "B: botplay is " + (Session.auto ? "on" : "off"), width / 2.0, height * .6, 1.2, Session.auto ? 0xFF000000 | Highway.LIME : 0xFFDDDDEE);
         } else if (System.currentTimeMillis() < leaveAt) Highway.text(g, "Press Esc again to leave the song", width / 2.0, height * .3, 1.2, 0xFFFFFFFF);
     }
 
@@ -128,6 +130,7 @@ public class PlayScreen extends Screen {
         if (Session.solo && (paused || Session.failed)) {
             if (key == GLFW.GLFW_KEY_R) { paused = false; Session.restart(); return true; }
             if (key == GLFW.GLFW_KEY_Q) { quit(); return true; }
+            if (key == GLFW.GLFW_KEY_B && paused) { Session.auto(!Session.auto); return true; }
         }
         down(lane(key));
         return true; // nothing else hears the keys during a song

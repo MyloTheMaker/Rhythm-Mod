@@ -25,6 +25,7 @@ public class SettingsScreen extends Screen {
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Background", () -> Math.round(c.cover * 100) + "%", d -> c.cover = step(c.cover, d * .05, 0, 1)).tip("How dark it is behind the notes"));
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Place", () -> c.center ? "Middle" : "Beside you", d -> c.center = !c.center).tip("Where the notes go when you play alone or in a band"));
         addRenderableWidget(new Ui.Flat(a, y += h, w, 16, "Keys...", () -> minecraft.setScreen(new KeysScreen(this))));
+        addRenderableWidget(new Ui.Pick(a, y += h, w, "Botplay", () -> yes(c.botplay), d -> c.botplay = !c.botplay).tip("The mod plays the song for you, to watch or to learn it. Only when you play alone. You can also switch it with B while a song is paused."));
         y = 34;
         addRenderableWidget(new Ui.Pick(b, y, w, "Stage camera", () -> yes(c.camera), d -> c.camera = !c.camera).tip("Off: you keep your own view. It's always off in VR."));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Zoom on the beat", () -> yes(c.bump), d -> c.bump = !c.bump));
