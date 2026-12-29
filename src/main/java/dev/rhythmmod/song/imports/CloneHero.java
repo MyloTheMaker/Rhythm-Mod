@@ -37,7 +37,7 @@ final class CloneHero {
                 }
                 for (String a : b.audioIn(Bundle.dir(n))) {
                     String s = Bundle.stem(Bundle.base(a)).toLowerCase(Locale.ROOT).replaceAll("_\\d$", "");
-                    if (s.equals("preview") || s.equals("crowd")) continue;
+                    if (s.equals("preview") || s.equals("crowd") || s.equals("video")) continue;
                     d.stem(a, switch (s) { case "guitar" -> "guitar"; case "bass" -> "bass"; case "rhythm" -> "rhythm"; case "drums" -> "drums"; case "keys" -> "keys"; default -> null; });
                 }
                 if (d.song.stems.isEmpty()) d.notes.add(d.song.title + " needs its music (song.ogg) beside the chart");

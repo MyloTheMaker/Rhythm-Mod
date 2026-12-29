@@ -29,6 +29,8 @@ import org.lwjgl.glfw.GLFW;
 public final class RhythmClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         Config.load();
+        PoseSet.load();
+        dev.rhythmmod.song.imports.Bundle.unpacker = Unpack::unpack;
         // backslash: free in ChaosSuper, HeroVR and DeltaItems
         KeyMapping menu = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.rhythmmod.menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_BACKSLASH, "key.categories.rhythmmod"));
         RhythmMod.openMenu = (instrument, stage) -> {
@@ -47,7 +49,7 @@ public final class RhythmClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((g, d) -> audience(g));
 
         List<ResourceLocation> props = new ArrayList<>();
-        for (String p : new String[]{"bow", "drumstick", "mallet", "maraca"}) props.add(RhythmMod.id("prop/" + p));
+        for (String p : new String[]{"bow", "drumstick", "mallet", "maraca", "hand_bell"}) props.add(RhythmMod.id("prop/" + p));
         ModelLoadingPlugin.register(c -> c.addModels(props));
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) helper.register(new InstrumentLayer(r)); });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {

@@ -26,14 +26,18 @@ public class SongScreen extends Screen {
     /** picking a song for the group instead of playing */
     private final boolean forGroup;
     private EditBox box;
-    private List<Library.Entry> list = List.of();
+    /** a song, or the heading of a pack when song is null */
+    private record Row(String pack, Library.Entry song, int size) {}
+    private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
+    private List<Row> list = List.of();
     private int seen = -1, left, top, bottom, listW, right, rightW;
     private String had = Library.newest;
     private long sure;
+    private String doomed = "";
 
     public SongScreen(BlockPos stage, boolean forGroup) { super(Component.literal("Songs")); this.stage = stage; this.forGroup = forGroup; Library.check(); }
 
-    private Library.Entry entry() { Library.Entry e = Library.get(chosen); return e != null ? e : list.isEmpty() ? null : list.get(0); }
+    private Library.Entry entry() { Library.Entry e = Library.get(chosen); if (e != null) return e; for (Row w : list) if (w.song != null) return w.song; return null; }
     private List<String> diffs() { Library.Entry e = entry(); return e == null ? List.of() : List.copyOf(e.song().charts.keySet()); }
     private String diff() { List<String> d = diffs(); return d.isEmpty() ? "" : d.contains(Config.now.diff) ? Config.now.diff : d.get(Math.min(1, d.size() - 1)); }
     private Chart chart() { Library.Entry e = entry(); return e == null ? null : e.song().charts.get(diff()); }
@@ -44,32 +48,37 @@ public class SongScreen extends Screen {
         listW = Math.max(150, (int) (width * .46));
         right = left + listW + 10;
         rightW = width - right - 8;
-        box = addRenderableWidget(new EditBox(font, left, 10, listW - 68, 16, Component.literal("Search")));
+        box = addRenderableWidget(new EditBox(font, left, 10, listW - 136, 16, Component.literal("Search")));
         box.setHint(Component.literal("Search songs"));
         box.setValue(search);
         box.setResponder(s -> { search = s; scroll = 0; seen = -1; });
-        addRenderableWidget(new Ui.Flat(left + listW - 64, 10, 64, 16, "Import...", () -> Util.getPlatform().openFile(Library.inbox().toFile())).accent(Highway.LIME)
-            .tip("Opens the import folder. Put songs in it and come back, or just drop files onto this window. FNF, Deltarune, osu!, StepMania, Clone Hero, Quaver, Malody, Beat Saber, MIDI, note block songs and any audio file."));
+        addRenderableWidget(new Ui.Flat(left + listW - 132, 10, 66, 16, "Find songs", () -> minecraft.setScreen(new BrowseScreen(this))).accent(Highway.PINK).tip("Search GameBanana, Chorus Encore, BeatSaver and BitMidi, and get songs without leaving the game"));
+        addRenderableWidget(new Ui.Flat(left + listW - 62, 10, 62, 16, "Import...", () -> Util.getPlatform().openFile(Library.inbox().toFile())).accent(Highway.LIME)
+            .tip("Opens the import folder. Put songs in it and come back, or just drop files onto this window. Zips, 7z and rar work, whole FNF week mods too. It knows over 30 formats, and makes a chart for any plain audio file."));
         int y = top + 46, h = 18;
         addRenderableWidget(new Ui.Pick(right, y, rightW, "Difficulty", this::diff, d -> { List<String> l = diffs(); if (!l.isEmpty()) { Config.now.diff = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); Config.save(); } })); y += h;
         if (!forGroup) {
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Play as", () -> { Part p = part(); return p == null ? "-" : p.name + " (" + p.notes.size() + ")"; }, d -> { Chart c = chart(); if (c != null) { List<String> l = List.copyOf(c.parts.keySet()); part = l.get(Ui.wrap(l.indexOf(part().id) + d, l.size())); suit(); } })
                 .tip("Whose notes you play. The number is how many there are.")); y += h;
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Song speed", () -> String.format(Locale.ROOT, "%.2fx", rate), d -> rate = Math.max(.5, Math.min(2, Math.round((rate + d * .05) * 20) / 20.0))).tip("Slow it down to practice, or speed it up.")); y += h + 2;
-            addRenderableWidget(new InstrumentPicker(right, y, rightW, () -> Config.now.instrument, i -> { Config.now.instrument = i; Config.save(); }));
+            addRenderableWidget(new InstrumentPicker(right, y, rightW, height - 90 - y, () -> Config.now.instrument, i -> { Config.now.instrument = i; Config.save(); }));
         }
         int by = height - 28, bw = (rightW - 4) / 2;
         if (forGroup) {
             addRenderableWidget(new Ui.Flat(right, by, bw, 20, "Use this song", this::use).accent(Highway.PINK).on(true));
             addRenderableWidget(new Ui.Flat(right + bw + 4, by, bw, 20, "Back", this::onClose));
         } else {
-            addRenderableWidget(new Ui.Flat(right, by - 24, rightW, 22, "Play", this::play).accent(Highway.PINK).on(true));
+            Library.Entry e = entry();
+            boolean week = e != null && !e.song().pack.isBlank() && Week.of(e.song().pack).size() > 1;
+            addRenderableWidget(new Ui.Flat(right, by - 24, week ? bw : rightW, 22, "Play", this::play).accent(Highway.PINK).on(true));
+            if (week) addRenderableWidget(new Ui.Flat(right + bw + 4, by - 24, bw, 22, "Play from here on", () -> { Part p = part(); if (entry() != null && p != null) Week.start(entry(), diff(), p.id, rate); }).accent(Highway.CYAN).tip("This song and the rest of " + e.song().pack + ", one after the other, with one score"));
             boolean ok = Session.canTalk();
-            int w = (rightW - 12) / 4;
+            int w = (rightW - 16) / 5;
             addRenderableWidget(new Ui.Flat(right, by, w, 18, "Battle", () -> group("battle")).accent(Highway.RED).enabled(ok).tip(ok ? "Up to 4 against 4. Nobody around? The Rhythm Bot plays the other side." : "This server doesn't have the mod, so you can only play alone."));
             addRenderableWidget(new Ui.Flat(right + w + 4, by, w, 18, "Band", () -> group("team")).accent(Highway.LIME).enabled(ok).tip(ok ? "Up to 8 players, each with their own part and instrument." : "This server doesn't have the mod, so you can only play alone."));
             addRenderableWidget(new Ui.Flat(right + (w + 4) * 2, by, w, 18, "Join", () -> minecraft.setScreen(new GroupsScreen(this))).enabled(ok).tip("See who is playing on this server"));
-            addRenderableWidget(new Ui.Flat(right + (w + 4) * 3, by, w, 18, "Settings", () -> minecraft.setScreen(new SettingsScreen(this))));
+            addRenderableWidget(new Ui.Flat(right + (w + 4) * 3, by, w, 18, "Poses", () -> minecraft.setScreen(new PoseScreen(this))).tip("Pick a style and make your own poses"));
+            addRenderableWidget(new Ui.Flat(right + (w + 4) * 4, by, w, 18, "Settings", () -> minecraft.setScreen(new SettingsScreen(this))));
         }
     }
 
@@ -85,6 +94,7 @@ public class SongScreen extends Screen {
         CompoundTag me = new CompoundTag();
         me.putString("instrument", Config.now.instrument);
         me.putString("part", part().id);
+        me.put("poses", PoseSet.of(Config.now.instrument).tag());
         m.with("me", me);
         if (stage != null) m.tag().putLong("stage", stage.asLong());
         Session.send(m);
@@ -95,13 +105,25 @@ public class SongScreen extends Screen {
     @Override public void onFilesDrop(List<Path> files) { Library.add(files); }
 
     @Override public void tick() {
-        if (!had.equals(Library.newest)) { chosen = had = Library.newest; }
+        if (!had.equals(Library.newest)) { chosen = had = Library.newest; Library.Entry e = Library.get(chosen); if (e != null && !e.song().pack.isBlank()) OPEN.add(e.song().pack); rebuildWidgets(); }
         if (seen == Library.version) return;
         seen = Library.version;
         String q = search.toLowerCase(Locale.ROOT).trim();
-        List<Library.Entry> l = new ArrayList<>();
-        for (Library.Entry e : Library.all()) if (q.isEmpty() || (e.song().title + " " + e.song().artist + " " + e.song().source).toLowerCase(Locale.ROOT).contains(q)) l.add(e);
-        l.sort(java.util.Comparator.comparing((Library.Entry e) -> e.folder() == null).thenComparing(e -> e.song().title.toLowerCase(Locale.ROOT)));
+        List<Row> l = new ArrayList<>(), last = new ArrayList<>();
+        java.util.TreeMap<String, List<Library.Entry>> packs = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        List<Library.Entry> all = new ArrayList<>(Library.all());
+        all.sort(java.util.Comparator.comparing(e -> e.song().title.toLowerCase(Locale.ROOT)));
+        for (Library.Entry e : all) {
+            if (!q.isEmpty()) { if ((e.song().title + " " + e.song().artist + " " + e.song().source + " " + e.song().pack).toLowerCase(Locale.ROOT).contains(q)) l.add(new Row("", e, 0)); }
+            else if (!e.song().pack.isBlank()) packs.computeIfAbsent(e.song().pack, k -> new ArrayList<>()).add(e);
+            else (e.folder() == null ? last : l).add(new Row("", e, 0));
+        }
+        packs.forEach((k, v) -> {
+            l.add(new Row(k, null, v.size()));
+            v.sort(java.util.Comparator.comparingInt(e -> e.song().order));
+            if (OPEN.contains(k)) for (Library.Entry e : v) l.add(new Row(k, e, 0));
+        });
+        l.addAll(last);
         list = l;
         scroll = Math.max(0, Math.min(scroll, list.size() * ROW - (bottom - top)));
     }
@@ -114,14 +136,24 @@ public class SongScreen extends Screen {
         for (int i = 0; i < list.size(); i++) {
             int y = top + 1 + i * ROW - scroll;
             if (y < top - ROW || y > bottom) continue;
-            Library.Entry e = list.get(i);
-            boolean on = e == now, hot = mx > left && mx < left + listW && my >= y && my < y + ROW && my > top && my < bottom;
+            Row w = list.get(i);
+            Library.Entry e = w.song;
+            boolean on = e != null && e == now, hot = mx > left && mx < left + listW && my >= y && my < y + ROW && my > top && my < bottom;
             if (on) g.fill(left + 1, y, left + 4, y + ROW, 0xFF000000 | Highway.PINK);
             if (on || hot) g.fill(left + (on ? 4 : 1), y, left + listW - 1, y + ROW, on ? 0xFF3A2A55 : 0xFF292443);
+            if (e == null) {
+                g.fill(left + 1, y + ROW - 1, left + listW - 1, y + ROW, Ui.LINE);
+                g.drawString(font, OPEN.contains(w.pack) ? "-" : "+", left + 9, y + 8, 0xFF000000 | Highway.CYAN, false);
+                String c = w.size + (w.size == 1 ? " song" : " songs");
+                g.drawString(font, c, left + listW - 6 - font.width(c), y + 8, Ui.SOFT, false);
+                g.drawString(font, Ui.fit(w.pack, listW - 40 - font.width(c)), left + 20, y + 8, 0xFF000000 | Highway.CYAN, false);
+                continue;
+            }
+            int in = w.pack.isEmpty() ? 0 : 9;
             String len = String.format("%d:%02d", (int) (e.song().length / 60000), (int) (e.song().length / 1000) % 60);
             g.drawString(font, len, left + listW - 6 - font.width(len), y + 4, Ui.SOFT, false);
-            g.drawString(font, Ui.fit(e.song().title, listW - 50), left + 9, y + 4, Ui.TEXT, false);
-            g.drawString(font, Ui.fit((e.song().artist.isBlank() ? "" : e.song().artist + " - ") + e.song().source, listW - 20), left + 9, y + 14, 0xFF7F79A3, false);
+            g.drawString(font, Ui.fit(e.song().title, listW - 50 - in), left + 9 + in, y + 4, Ui.TEXT, false);
+            g.drawString(font, Ui.fit((e.song().artist.isBlank() ? "" : e.song().artist + " - ") + e.song().source, listW - 20 - in), left + 9 + in, y + 14, 0xFF7F79A3, false);
         }
         if (list.isEmpty()) g.drawCenteredString(font, Library.busy > 0 ? "Loading..." : search.isBlank() ? "No songs yet" : "Nothing like that", left + listW / 2, top + 20, Ui.SOFT);
         g.disableScissor();
@@ -135,7 +167,7 @@ public class SongScreen extends Screen {
             g.drawString(font, Ui.fit(now.song().title, (int) (rightW / 1.5)), 0, 0, Ui.TEXT, true);
             g.pose().popPose();
             g.drawString(font, Ui.fit(now.song().artist.isBlank() ? now.song().source : now.song().artist, rightW), right, top + 17, Ui.SOFT, false);
-            g.drawString(font, Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), right, top + 30, 0xFF7F79A3, false);
+            g.drawString(font, Ui.fit((now.song().pack.isBlank() ? "" : now.song().pack + "   ") + Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), rightW), right, top + 30, 0xFF7F79A3, false);
         }
         // what importing is up to
         List<String> news = new ArrayList<>(Library.NEWS);
@@ -156,12 +188,23 @@ public class SongScreen extends Screen {
         if (mx > left && mx < left + listW && my > top && my < bottom) {
             int i = (int) (my - top - 1 + scroll) / ROW;
             if (i < 0 || i >= list.size()) return false;
-            Library.Entry e = list.get(i);
-            if (button == 1 && e.folder() != null) { // right click twice: gone
-                if (e.song().id.equals(chosen) && System.currentTimeMillis() < sure) { Library.remove(e); Library.NEWS.add("Removed " + e.song().title); }
-                else { sure = System.currentTimeMillis() + 3000; Library.NEWS.add("Right click again to remove " + e.song().title); }
+            Library.Entry e = list.get(i).song;
+            if (e == null) {
+                String pack = list.get(i).pack;
+                if (button == 1) { // right click twice: the whole pack goes
+                    if (("p" + pack).equals(doomed) && System.currentTimeMillis() < sure) { for (Library.Entry x : Week.of(pack)) Library.remove(x); Library.NEWS.add("Removed " + pack); }
+                    else { doomed = "p" + pack; sure = System.currentTimeMillis() + 3000; Library.NEWS.add("Right click again to remove all of " + pack); }
+                    return true;
+                }
+                if (!OPEN.remove(pack)) OPEN.add(pack);
+                seen = -1;
+                return true;
             }
-            if (!e.song().id.equals(chosen)) { chosen = e.song().id; part = ""; if (!forGroup) suit(); }
+            if (button == 1 && e.folder() != null) { // right click twice: gone
+                if (e.song().id.equals(doomed) && System.currentTimeMillis() < sure) { Library.remove(e); Library.NEWS.add("Removed " + e.song().title); }
+                else { doomed = e.song().id; sure = System.currentTimeMillis() + 3000; Library.NEWS.add("Right click again to remove " + e.song().title); }
+            }
+            if (!e.song().id.equals(chosen)) { chosen = e.song().id; part = ""; if (!forGroup) suit(); rebuildWidgets(); }
             return true;
         }
         return false;

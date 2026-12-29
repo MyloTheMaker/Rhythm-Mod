@@ -1,0 +1,16 @@
+{
+  "attach": "body",
+  "position": [
+    0,
+    -7.5,
+    -6.5
+  ],
+  "rotation": [
+    0,
+    0,
+    -6
+  ],
+  "scale": 1,
+  "program": 58,
+  "props": []
+}

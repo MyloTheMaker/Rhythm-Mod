@@ -8,7 +8,7 @@ import net.minecraft.client.Screenshot;
 final class Demo {
     static final boolean ON = System.getProperty("rhythmmod.demo") != null;
     private static final String MODE = System.getProperty("rhythmmod.demo", "");
-    private static final Object[][] SHOWS = {{"Block Battle", "hard", "player", "microphone"}, {"First Steps", "expert", "drums", "drum_kit"}, {"Overtime Groove", "expert", "synth", "keytar"}, {"First Steps", "hard", "guitar", "electric_guitar"}, {"First Steps", "hard", "strings", "violin"}};
+    private static final Object[][] SHOWS = {{"Block Battle", "hard", "player", "microphone"}, {"First Steps", "expert", "drums", "bongos"}, {"Overtime Groove", "expert", "synth", "tuba"}, {"First Steps", "hard", "guitar", "sitar"}, {"First Steps", "hard", "strings", "laser_harp"}};
     private static int ticks, show = -1, at, waited;
 
     static void tick(Minecraft mc) {
@@ -26,14 +26,25 @@ final class Demo {
         if (ticks == 110) shot(mc, "menu");
         if (ticks == 120) mc.setScreen(new SettingsScreen(null));
         if (ticks == 130) shot(mc, "settings");
-        if (ticks == 140) next(mc);
+        if (ticks == 105) for (Library.Entry e : Library.all()) RhythmMod.LOG.info("DEMO has {} | pack {} | {} | charts {}", e.song().title, e.song().pack, e.song().source, e.song().charts.keySet());
+        if (ticks == 135) { Config.now.instrument = "electric_guitar"; PoseSet s = PoseSet.of("electric_guitar"); s.style = "rock"; s.change("left", "left_arm", true)[0] = -60; mc.setScreen(new PoseScreen(null)); }
+        if (ticks == 165) { shot(mc, "poses"); PoseSet.of("electric_guitar").custom.clear(); PoseSet.of("electric_guitar").style = "classic"; }
+        if (ticks == 170) mc.setScreen(new BrowseScreen(null));
+        if (ticks == 185) shot(mc, "browse");
+        if (ticks == 190) next(mc);
         if (show < 0) return;
         at++;
         play();
         if (at == 330 || at == 380 || at == 470) shot(mc, "show" + show + "_" + at);
         if (at == 480) { RhythmMod.LOG.info("DEMO show {} score {} combo {} missed {} time {} on {}", show, Session.me == null ? -1 : Session.me.score, Session.me == null ? -1 : Session.me.combo, Session.me == null ? -1 : Session.me.run.counts[4], Session.time(), Session.on); if (show == SHOWS.length - 1) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } else next(mc); }
         if (at == 540) shot(mc, "results");
-        if (at == 560) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+        // a whole FNF week from a zip: song one, its results, on to song two
+        if (at == 560) { mc.setScreen(null); for (Library.Entry e : Library.all()) if (e.song().title.equals("Zipone")) { RhythmMod.LOG.info("DEMO week {} has {} songs", e.song().pack, Week.of(e.song().pack).size()); Week.start(e, "hard", "player", 1); } }
+        if (at == 680 || at == 860) { RhythmMod.LOG.info("DEMO week song {} of {}: {} score {}", Week.place(), Week.size(), Session.song == null ? "?" : Session.song.title, Session.me == null ? -1 : Session.me.score); if (Session.sound != null) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } }
+        if (at == 740) { shot(mc, "week1"); }
+        if (at == 745) { if (Week.next() == null) RhythmMod.LOG.error("DEMO week has no next song"); else { for (var w : mc.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().startsWith("Next: ")) { b.onClick(b.getX() + 2, b.getY() + 2); break; } } }
+        if (at == 920) shot(mc, "week2");
+        if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
     }
     private static void play() {
         if (Session.on && Session.me != null && Session.sound != null) {
@@ -69,6 +80,12 @@ final class Demo {
         play();
         double t = Session.time();
         for (int i = 0; i < 3; i++) if (show < i && t > 6000 + i * 4000) { show = i; shot(mc, MODE + i); StringBuilder s = new StringBuilder(); Session.players.values().forEach(p -> s.append(p.name).append(p.me ? " (me) " : " ").append(p.score).append(" combo ").append(p.combo).append("; ")); RhythmMod.LOG.info("DEMO at {}: {}", (int) t, s); if (i == 2) { Session.sound.seek(Session.song.length - 300); Session.sound.play(); } }
+    }
+    /** Stand-ins, so the check never bothers the real sites. */
+    static Online.Page samples() {
+        java.util.List<Online.Item> l = new java.util.ArrayList<>();
+        for (int i = 1; i <= 12; i++) { Online.Item x = new Online.Item(); x.id = "" + i; x.title = "Sample song " + i; x.by = "Somebody"; x.info = "2:3" + i % 10 + "   " + i * 10 + " likes"; x.page = "https://example.com"; x.files = java.util.List.of(new Online.FileInfo("sample.zip", "https://example.com/sample.zip", 12_345_678, "A sample")); l.add(x); }
+        return new Online.Page(l, true);
     }
     private static int shotLobby;
 

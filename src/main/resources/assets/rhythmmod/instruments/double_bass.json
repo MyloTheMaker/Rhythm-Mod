@@ -1,0 +1,16 @@
+{
+  "attach": "ground",
+  "position": [
+    -1,
+    13,
+    -8
+  ],
+  "rotation": [
+    -10,
+    0,
+    6
+  ],
+  "scale": 1,
+  "program": 32,
+  "props": []
+}

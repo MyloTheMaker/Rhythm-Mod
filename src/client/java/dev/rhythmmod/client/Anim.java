@@ -93,13 +93,28 @@ public final class Anim {
         final Map<String, float[]> bones = new HashMap<>();
         private static final float[] NONE = new float[6];
         float[] get(String b) { return bones.getOrDefault(b, NONE); }
-        /** Mixes a clip in, on the bones it has. */
-        void mix(Clip c, float t, float weight) {
+        /** Mixes a clip in, on the bones it has, the way this player likes it. */
+        void mix(Clip c, float t, float weight, PoseSet s, String pose) {
             float[] v = new float[3];
-            c.bones.forEach((name, ch) -> {
+            boolean robot = s.style.equals("robot");
+            for (String name : PoseSet.BONES) {
+                Channel[] ch = c.bones.get(name);
+                float[] more = s.added(pose, name);
+                if (ch == null && more == null) continue;
                 float[] b = bones.computeIfAbsent(name, k -> new float[6]);
-                for (int i = 0; i < 2; i++) if (ch[i] != null) { ch[i].at(t, v); for (int k = 0; k < 3; k++) b[i * 3 + k] += (v[k] - b[i * 3 + k]) * weight; }
-            });
+                float gain = pose.equals("idle") ? 1 : s.gain(name);
+                for (int i = 0; i < 2; i++) {
+                    if ((ch == null || ch[i] == null) && more == null) continue;
+                    boolean has = ch != null && ch[i] != null;
+                    if (has) ch[i].at(t, v);
+                    for (int k = 0; k < 3; k++) {
+                        float now = b[i * 3 + k], to = has ? now + (v[k] - now) * gain : now;
+                        if (more != null) to += more[i * 3 + k];
+                        if (robot && i == 0) to = Math.round(to / 22.5f) * 22.5f;
+                        b[i * 3 + k] = now + (to - now) * (robot ? weight > .4f ? 1 : 0 : weight);
+                    }
+                }
+            }
         }
     }
 }

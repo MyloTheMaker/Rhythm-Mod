@@ -26,6 +26,9 @@ I=run/config/rhythmmod/import
 ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*(60+90*exp(-mod(t,1)*30))*mod(t,1))*exp(-mod(t,1)*9)+0.5*(random(0)*2-1)*exp(-mod(t+0.5,1)*22)+0.3*sin(2*PI*(220+110*mod(floor(t*2),4))*t)*exp(-mod(t,0.5)*6)':s=44100:d=40" /tmp/beat.wav
 cp /tmp/beat.wav "$I/Test - Wav.wav"
 for e in mp3 flac ogg opus m4a; do ffmpeg -loglevel error -y -i /tmp/beat.wav "$I/Test - ${e^}.$e"; done
+# the same made-up FNF week mod as zip, 7z, rar and tar.gz
+[ $MODE = duo ] || for k in zip 7z rar tgz; do python3 tools/ci/fnf_mod.py /tmp/fnf_$k $k; (cd /tmp/fnf_$k; case $k in zip) zip -qr mod.zip *;; 7z) 7z a -bd mod.7z * >/dev/null;; rar) rar a -r -idq mod.rar * ;; tgz) tar czf mod.tar.gz *;; esac; for f in mod.*; do cp $f "$OLDPWD/$I/week-$k.${f#mod.}"; done); done
+ls -la $I
 if [ $MODE = duo ]; then
   rm -rf /tmp/g; cp -r . /tmp/g; rm -rf /tmp/g/run/config/rhythmmod/import; echo '{}' > /tmp/g/run/config/rhythmmod/settings.json
   (cd /tmp/g && timeout 480 ./gradlew packedClient -Pdemo=guest --no-daemon > guest.log 2>&1) &

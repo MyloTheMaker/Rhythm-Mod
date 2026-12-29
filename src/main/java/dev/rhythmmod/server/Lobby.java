@@ -29,7 +29,7 @@ final class Lobby {
         int side = AUDIENCE;
         String part = "", instrument = "microphone";
         boolean ready, have, loaded, done;
-        CompoundTag result = new CompoundTag();
+        CompoundTag result = new CompoundTag(), poses = new CompoundTag();
         Vec3 from;
         float yaw, pitch;
         /** next piece of the song to send them, -1 = none */
@@ -89,6 +89,7 @@ final class Lobby {
             c.putInt("side", m.side);
             c.putString("part", m.part);
             c.putString("instrument", m.instrument);
+            c.put("poses", m.poses);
             c.putBoolean("ready", m.ready);
             c.putBoolean("have", m.have);
             l.add(c);
@@ -160,6 +161,7 @@ final class Lobby {
                 }
                 if (t.contains("part") && hasPart(t.getString("part"))) me.part = t.getString("part");
                 if (RhythmMod.INSTRUMENTS.containsKey(t.getString("instrument"))) me.instrument = t.getString("instrument");
+                if (t.contains("poses") && t.getCompound("poses").sizeInBytes() < 24_000) me.poses = t.getCompound("poses").copy();
                 if (t.contains("ready")) me.ready = t.getBoolean("ready");
                 sync();
             }

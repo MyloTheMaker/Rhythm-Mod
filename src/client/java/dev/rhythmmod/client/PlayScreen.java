@@ -141,7 +141,7 @@ public class PlayScreen extends Screen {
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;
     }
-    private void quit() { Session.leave(); minecraft.setScreen(null); }
+    private void quit() { Week.stop(); Session.leave(); minecraft.setScreen(null); }
     @Override public void onClose() { minecraft.setScreen(null); }
 
     /** Controllers work without another mod: the arrows and the four buttons are the lanes, the shoulders are the outer ones. */

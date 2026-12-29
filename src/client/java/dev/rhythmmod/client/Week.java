@@ -1,0 +1,46 @@
+package dev.rhythmmod.client;
+
+import dev.rhythmmod.song.Chart;
+import dev.rhythmmod.song.Song;
+import java.util.List;
+
+/** A whole week (or pack) played in a row, with one score for all of it. */
+final class Week {
+    static String name = "";
+    private static List<Library.Entry> songs = List.of();
+    private static int at;
+    static long total;
+    static double acc;
+    private static String diff = "", part = "";
+    private static double rate = 1;
+    private static boolean counted;
+
+    static List<Library.Entry> of(String pack) { return Library.all().stream().filter(e -> e.song().pack.equals(pack)).sorted(java.util.Comparator.comparingInt((Library.Entry e) -> e.song().order).thenComparing(e -> e.song().title)).toList(); }
+
+    static void start(Library.Entry from, String d, String p, double r) {
+        songs = of(from.song().pack);
+        at = Math.max(0, songs.indexOf(from));
+        name = from.song().pack;
+        diff = d; part = p; rate = r; total = 0; acc = 0; counted = false;
+        play();
+    }
+    /** The difficulty that was picked, or the closest thing this song has. */
+    private static String diffOf(Song s) { List<String> l = List.copyOf(s.charts.keySet()); return l.contains(diff) ? diff : l.contains(Config.now.diff) ? Config.now.diff : l.get(Math.min(1, l.size() - 1)); }
+    private static void play() {
+        Library.Entry e = songs.get(at);
+        String d = diffOf(e.song());
+        Chart c = e.song().charts.get(d);
+        counted = false;
+        Session.playSolo(e, d, c.parts.containsKey(part) ? part : c.parts.keySet().iterator().next(), Config.now.instrument, rate, false, null);
+    }
+
+    static boolean on() { return !songs.isEmpty() && Session.solo && Session.song != null && at < songs.size() && songs.get(at).song().id.equals(Session.song.id); }
+    static Library.Entry next() { return on() && at + 1 < songs.size() ? songs.get(at + 1) : null; }
+    static void count(long score, double a) { if (on() && !counted) { counted = true; total += score; acc += a; } }
+    static void uncount(long score, double a) { if (on() && counted) { counted = false; total -= score; acc -= a; } }
+    static void advance() { at++; play(); }
+    static void stop() { songs = List.of(); }
+    static int place() { return at + 1; }
+    static int size() { return songs.size(); }
+    private Week() {}
+}

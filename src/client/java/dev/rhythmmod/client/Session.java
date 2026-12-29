@@ -52,6 +52,7 @@ public final class Session {
         public long[] lit, down;
         public Run.Judge said;
         public long saidAt, missedAt;
+        PoseSet poses = new PoseSet();
         double[] botMiss;
         int next;
     }
@@ -159,6 +160,7 @@ public final class Session {
         CompoundTag m = new CompoundTag();
         m.putString("part", part);
         m.putString("instrument", instrument);
+        m.put("poses", PoseSet.of(instrument).tag());
         t.put("me", m);
         if (stage != null) t.putLong("stage", stage.asLong());
         if (canTalk()) { send(new Msg(t)); return; }
@@ -187,11 +189,11 @@ public final class Session {
             if (c.getInt("side") == 2) continue;
             int lanes = 4;
             for (Tag p : diff.getList("parts", Tag.TAG_COMPOUND)) if (((CompoundTag) p).getString("id").equals(c.getString("part"))) lanes = ((CompoundTag) p).getInt("lanes");
-            Performers.start(c.getUUID("id"), c.getString("instrument"), about.getDouble("bpm") * Math.max(.5, t.getDouble("rate")), lanes);
+            Performers.start(c.getUUID("id"), c.getString("instrument"), about.getDouble("bpm") * Math.max(.5, t.getDouble("rate")), lanes, PoseSet.read(c.getCompound("poses")));
         }
         if (!mineToo) return; // just passing by
         stop();
-        for (Tag x : ms) { CompoundTag c = (CompoundTag) x; if (c.getInt("side") != 2) Performers.start(c.getUUID("id"), c.getString("instrument"), about.getDouble("bpm"), 4); }
+        for (Tag x : ms) { CompoundTag c = (CompoundTag) x; if (c.getInt("side") != 2) Performers.start(c.getUUID("id"), c.getString("instrument"), about.getDouble("bpm"), 4, PoseSet.read(c.getCompound("poses"))); }
         Library.Entry e = Library.get(t.getString("hash"));
         if (e == null || !e.song().charts.containsKey(t.getString("diff"))) { send(Msg.of("loaded")); return; }
         song = e.song();
@@ -211,11 +213,12 @@ public final class Session {
             CompoundTag c = (CompoundTag) x;
             if (c.getInt("side") == 2) continue;
             Player p = player(c.getUUID("id"), c.getString("name"), c.getString("instrument"), c.getInt("side"), c.getString("part"));
+            p.poses = PoseSet.read(c.getCompound("poses"));
             if (p.id.equals(self)) { me = p; p.me = true; }
         }
         watching = me == null;
         opponent();
-        for (Player p : players.values()) Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes);
+        for (Player p : players.values()) Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses);
         loading = true;
         int gen = ++generation;
         Song s = song;
@@ -406,7 +409,7 @@ public final class Session {
         if (!solo || me == null || sound == null) return;
         sound.seek(-2000 * rate);
         failed = over = told = false;
-        for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes); }
+        for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }
 

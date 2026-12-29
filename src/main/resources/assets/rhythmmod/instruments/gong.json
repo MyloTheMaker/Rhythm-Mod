@@ -1,0 +1,31 @@
+{
+  "attach": "ground",
+  "position": [
+    0,
+    14.6,
+    -13
+  ],
+  "rotation": [
+    0,
+    0,
+    0
+  ],
+  "scale": 1,
+  "program": 14,
+  "props": [
+    {
+      "model": "rhythmmod:prop/mallet",
+      "attach": "right_hand",
+      "position": [
+        0,
+        0,
+        -1
+      ],
+      "rotation": [
+        -68,
+        0,
+        0
+      ]
+    }
+  ]
+}

@@ -59,7 +59,7 @@ public final class Library {
             Files.createDirectories(inbox());
             Path help = inbox().resolve("Put songs here.txt");
             if (!Files.exists(help)) Files.writeString(help, "Put songs in this folder (or drop them onto the song menu) and open the menu in the game: they are imported by themselves.\n\n"
-                + "Works with: Friday Night Funkin' charts and mod folders (.json, .fnfc), Deltarune charts (music_timing_*.txt, .neo), osu! (.osz), StepMania (.sm, .ssc),\nClone Hero (notes.chart, notes.mid), Quaver (.qp), Malody (.mcz), Beat Saber (.zip), MIDI (.mid), Note Block Studio (.nbs),\nany audio file (it gets a chart made for it), and zips or folders with any of these.\n");
+                + "Works with zips, 7z, rar and folders of: Friday Night Funkin' (whole week mods too), Deltarune, osu!, StepMania, DWI, Clone Hero (also .sng), Quaver, Malody, Beat Saber,\nBMS, DTXMania, Taiko, Pump It Up, K-Shoot Mania, Arcaea, Phigros, Chunithm/Sekai (.sus), A Dance of Fire and Ice, Trombone Champ, UltraStar,\nMIDI, sheet music (.musicxml, .mxl, .abc), LMMS, BeepBox, Note Block Studio, and any audio file (it gets a chart made for it).\n");
             for (Path p : Store.folders(songs())) load(p, false);
             for (Path p : Store.folders(guests())) load(p, true);
             scan();
@@ -76,11 +76,15 @@ public final class Library {
         List<Path> l;
         try (Stream<Path> s = Files.list(inbox())) { l = s.filter(p -> !p.getFileName().toString().equals("Put songs here.txt") && !p.getFileName().toString().startsWith(".") && !p.getFileName().toString().equals("done")).toList(); }
         if (l.isEmpty()) return;
-        // charts need the audio lying beside them, so loose files are read as one folder
-        boolean ok = bring(inbox());
+        // Archives and folders are read one by one. Loose files are read together, because charts need the audio lying beside them,
+        // and so is everything when somebody put the insides of an FNF mod here.
+        boolean guts = l.stream().filter(p -> Files.isDirectory(p) && p.getFileName().toString().toLowerCase().matches("data|songs|assets|weeks|charts|mods|mus|songcharts")).count() > 0;
+        List<Path> ok = new java.util.ArrayList<>(), loose = new java.util.ArrayList<>();
+        for (Path p : l) if (!guts && (Files.isDirectory(p) || Bundle.kind(p) != null)) { if (bring(p)) ok.add(p); } else loose.add(p);
+        if (!loose.isEmpty()) { java.util.Set<String> names = new java.util.HashSet<>(); for (Path p : loose) names.add(p.getFileName().toString()); if (bring(inbox(), n -> !names.contains(n.contains("/") ? n.substring(0, n.indexOf('/')) : n))) ok.addAll(loose); }
         Path done = inbox().resolve("done");
         Files.createDirectories(done);
-        if (ok) for (Path p : l) { Path to = done.resolve(p.getFileName()); for (int k = 2; Files.exists(to); k++) to = done.resolve(k + " " + p.getFileName()); Files.move(p, to); }
+        for (Path p : ok) { Path to = done.resolve(p.getFileName()); for (int k = 2; Files.exists(to); k++) to = done.resolve(k + " " + p.getFileName()); Files.move(p, to); }
     }
 
     public static void add(List<Path> files) {
@@ -91,27 +95,30 @@ public final class Library {
         });
     }
 
-    private static boolean bring(Path p) {
+    private static boolean bring(Path p) { return bring(p, n -> false); }
+    private static boolean bring(Path p, java.util.function.Predicate<String> skip) {
         String name = p.getFileName().toString();
         int n = 0;
+        Bundle b = null;
         try {
-            Bundle b = Bundle.open(p);
-            if (p.equals(inbox())) { // archives lying in here are opened one by one, the rest is read as one folder
-                b.drop(r -> r.toLowerCase().startsWith("done/") || r.equals("Put songs here.txt"));
-                for (String r : b.names()) if (Bundle.dir(r).isEmpty() && zip(p.resolve(r))) { if (bring(p.resolve(r))) n++; b.drop(r::equals); }
-            }
+            b = Bundle.open(p, skip);
             Importer.Result r = Importer.read(b);
             for (String s : r.problems) news("Skipped " + s);
             for (Draft d : r.songs) {
                 for (String s : d.notes) news(s);
+                if (r.songs.size() > 8 && n % 5 == 0) news("Importing " + name + ": " + n + " of " + r.songs.size());
+                try {
+                if (!d.clips.isEmpty()) mix(d, b);
                 if (d.song.stems.isEmpty() && d.song.synth.isEmpty()) continue; // silent songs are no fun; the note above says what's missing
                 Path f = Store.save(d, b, songs(), Pcm::convert);
                 load(f, false);
                 news("Imported " + d.song.title + " (" + d.song.source + ")");
-                newest = Store.id(f);
-                n++;
+                if (n++ == 0) newest = Store.id(f);
+                } catch (Exception e) { RhythmMod.LOG.warn("Import of {}", d.song.title, e); news(d.song.title + ": " + (e.getMessage() == null ? e.toString() : e.getMessage())); }
             }
+            if (n > 8) news("Imported " + n + " songs from " + name);
             for (String a : r.looseAudio) {
+                try {
                 news("Listening to " + Bundle.base(a) + "...");
                 byte[] raw = b.bytes(a);
                 Draft d = new Draft("Audio file");
@@ -124,18 +131,61 @@ public final class Library {
                 Pcm pcm = Pcm.read(use, raw);
                 Charter.fromAudio(d.song, pcm.mono(), pcm.rate());
                 d.stem(use, null);
+                String lrc = Bundle.stem(a) + ".lrc";
+                if (b.has(lrc)) dev.rhythmmod.song.imports.Words.lrc(d.song, b.text(lrc));
+                if (r.looseAudio.size() > 1) { d.song.pack = b.name; d.song.order = n; }
                 if (!d.song.tidy()) { news("Couldn't find a beat in " + Bundle.base(a)); continue; }
                 Path f = Store.save(d, b, songs(), Pcm::convert);
                 load(f, false);
                 news("Made a chart for " + d.song.title + " (" + Math.round(d.song.timing.get(0)[1]) + " BPM)");
-                newest = Store.id(f);
-                n++;
+                if (n++ == 0) newest = Store.id(f);
+                } catch (Exception e) { RhythmMod.LOG.warn("Import of {}", a, e); news(Bundle.base(a) + ": " + (e.getMessage() == null ? e.toString() : e.getMessage())); }
             }
             if (n == 0 && r.problems.isEmpty() && r.songs.isEmpty()) news("No songs found in " + name);
         } catch (Throwable e) { RhythmMod.LOG.warn("Import of {}", name, e); news(name + ": " + (e.getMessage() == null ? e.toString() : e.getMessage())); }
+        finally { if (b != null) b.close(); }
         return n > 0;
     }
-    private static boolean zip(Path p) throws java.io.IOException { try (InputStream in = Files.newInputStream(p)) { byte[] h = in.readNBytes(4); return h.length == 4 && h[0] == 'P' && h[1] == 'K' && h[2] == 3; } }
+    /** Puts the hundreds of little sounds of a BMS or DTX song together into one recording. */
+    private static void mix(Draft d, Bundle b) throws Exception {
+        news("Putting the sounds of " + d.song.title + " together...");
+        Map<String, Pcm> had = new java.util.HashMap<>();
+        double end = 0;
+        for (Draft.Clip c : d.clips) if (!had.containsKey(c.file())) { Pcm p = null; try { byte[] raw = b.bytes(c.file()); p = Pcm.read(c.file(), Store.plays(c.file()) ? raw : Pcm.convert(Bundle.base(c.file()), raw)); } catch (java.io.IOException e) { RhythmMod.LOG.warn("Skipped the sound {}: {}", c.file(), e.toString()); } had.put(c.file(), p); }
+        for (Draft.Clip c : d.clips) { Pcm p = had.get(c.file()); if (p != null) end = Math.max(end, c.time() + (c.length() > 0 ? Math.min(c.length(), p.ms()) : p.ms())); }
+        if (end <= 0) return;
+        float[] out = new float[(int) (Math.min(end, 20 * 60000) * 44.1) * 2 + 2];
+        for (Draft.Clip c : d.clips) {
+            Pcm p = had.get(c.file());
+            if (p == null) continue;
+            int at = (int) (c.time() * 44.1), n = (int) ((c.length() > 0 ? Math.min(c.length(), p.ms()) : p.ms()) * 44.1), frames = p.data().length / p.channels();
+            double step = p.rate() / 44100.0;
+            for (int i = 0; i < n; i++) {
+                int o = (at + i) * 2;
+                double x = i * step;
+                int k = (int) x;
+                if (o < 0) continue;
+                if (o + 1 >= out.length || k + 1 >= frames) break;
+                float f = (float) (x - k);
+                for (int ch = 0; ch < 2; ch++) { int s = p.channels() == 1 ? 0 : ch; out[o + ch] += p.data()[k * p.channels() + s] * (1 - f) + p.data()[(k + 1) * p.channels() + s] * f; }
+            }
+        }
+        float top = 1;
+        for (float v : out) top = Math.max(top, Math.abs(v));
+        float k = Math.min(1, 32000 / top);
+        java.nio.ByteBuffer w = java.nio.ByteBuffer.allocate(44 + out.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        w.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + out.length * 2).put("WAVEfmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 2).putInt(44100).putInt(44100 * 4).putShort((short) 4).putShort((short) 16).put("data".getBytes(StandardCharsets.US_ASCII)).putInt(out.length * 2);
+        for (float v : out) w.putShort((short) (v * k));
+        byte[] raw = w.array();
+        String name = "mixed/" + Integer.toHexString(System.identityHashCode(d)) + ".wav";
+        try { raw = Pcm.convert("mix.wav", raw); name = name.replace(".wav", ".ogg"); } catch (java.io.IOException e) { /* no ffmpeg: a big file is fine too */ }
+        b.add(name, raw);
+        d.stem(name, null);
+    }
+
+    /** A file from one of the song sites: imported, then thrown away. */
+    static void downloaded(Path p, Runnable then) { run(() -> { try { bring(p); } finally { Files.deleteIfExists(p); net.minecraft.client.Minecraft.getInstance().execute(then); } }); }
+    static Path downloads() { return Config.dir().resolve("downloads"); }
 
     /** A song from another player. */
     static void receive(String id, byte[] zip, Runnable then) {

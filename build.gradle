@@ -23,6 +23,9 @@ dependencies {
     implementation(include('javazoom:jlayer:1.0.1')) { transitive = false }
     implementation(include('org.jflac:jflac-codec:1.5.2')) { transitive = false }
     implementation(include('io.github.jaredmdobson:concentus:1.0.2')) { transitive = false }
+    // rar and 7z archives: junrar (UnRar licence: reading only), XZ for Java (0BSD). Commons Compress comes with the game.
+    implementation(include('com.github.junrar:junrar:8.1.2')) { transitive = false }
+    implementation(include('org.tukaani:xz:1.10')) { transitive = false }
 }
 
 processResources {

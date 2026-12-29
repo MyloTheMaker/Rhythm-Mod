@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick ffmpeg libgl1-mesa-dri libopenal1 >/dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb imagemagick ffmpeg libgl1-mesa-dri libopenal1 zip p7zip-full >/dev/null; sudo apt-get install -y -qq rar >/dev/null || echo "no rar here"
       - name: The other two mods
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

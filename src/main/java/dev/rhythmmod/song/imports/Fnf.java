@@ -36,6 +36,7 @@ final class Fnf {
                 else if (t.contains("sectionNotes") && legacy(b, n, o, songs)) taken.add(n);
             });
         }
+        weeks(b, songs, problems);
         for (Draft d : songs.values()) {
             LinkedHashMap<String, Chart> sorted = new LinkedHashMap<>();
             for (String k : DIFFS) if (d.song.charts.containsKey(k)) sorted.put(k, d.song.charts.remove(k));
@@ -44,6 +45,69 @@ final class Fnf {
             d.song.charts.putAll(sorted);
             if (d.song.stems.isEmpty()) d.notes.add("Couldn't find Inst.ogg for " + d.song.title + ": put it beside the chart and import again");
             out.add(d);
+        }
+    }
+
+    /**
+     * Which week every song belongs to. Psych: weeks/NAME.json and weekList.txt; base game: data/levels/NAME.json; Codename: data/weeks/weeks/NAME.xml;
+     * older engines: data/freeplaySonglist.txt. Songs in no week go under the mod's own name.
+     */
+    private static void weeks(Bundle b, Map<String, Draft> songs, List<String> problems) {
+        if (songs.isEmpty() || b.only != null) return;
+        record Week(String title, List<String> songs, int order) {}
+        List<Week> weeks = new ArrayList<>();
+        List<String> order = new ArrayList<>();
+        String mod = null;
+        for (String n : b.names()) {
+            String low = n.toLowerCase(Locale.ROOT), base = Bundle.base(low);
+            if (base.equals("weeklist.txt") || base.equals("weeks.txt")) Importer.attempt(n, problems, () -> b.text(n).lines().map(String::trim).filter(l -> !l.isEmpty()).forEach(order::add));
+            if (mod == null && (base.equals("_polymod_meta.json") || base.equals("pack.json"))) try { JsonObject o = J.parse(b.text(n)); mod = J.str(o, "title", J.str(o, "name", null)); } catch (Exception ignored) {}
+        }
+        for (String n : b.names()) {
+            String low = n.toLowerCase(Locale.ROOT), id = Bundle.stem(Bundle.base(n));
+            boolean psych = low.matches("(.*/)?weeks/[^/]+\\.json"), level = low.matches("(.*/)?data/(ui/)?levels/[^/]+\\.json"), cne = low.matches("(.*/)?weeks/weeks/[^/]+\\.xml");
+            if (psych || level) try {
+                JsonObject o = J.parse(b.text(n));
+                List<String> l = new ArrayList<>();
+                for (JsonElement e : J.arr(o, "songs")) { if (e.isJsonArray() && !e.getAsJsonArray().isEmpty()) l.add(e.getAsJsonArray().get(0).getAsString()); else if (e.isJsonPrimitive()) l.add(e.getAsString()); }
+                String story = J.str(o, "storyName", ""), name = level ? J.str(o, "name", id) : J.str(o, "weekName", id);
+                if (!story.isBlank() && !story.equalsIgnoreCase(name)) name += ": " + story;
+                int at = order.indexOf(id);
+                if (!l.isEmpty()) weeks.add(new Week(nice(name), l, at < 0 ? 500 + weeks.size() : at));
+            } catch (Exception ignored) { /* some other file with that name */ }
+            if (cne) try {
+                String t = b.text(n);
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("<song[^>]*>([^<]+)</song>").matcher(t), nm = java.util.regex.Pattern.compile("<week[^>]*\\bname=\"([^\"]*)\"").matcher(t);
+                List<String> l = new ArrayList<>();
+                while (m.find()) l.add(m.group(1).trim());
+                int at = order.indexOf(id);
+                if (!l.isEmpty()) weeks.add(new Week(nm.find() && !nm.group(1).isBlank() ? nm.group(1) : nice(id), l, at < 0 ? 500 + weeks.size() : at));
+            } catch (java.io.IOException ignored) {}
+            if (Bundle.base(low).equals("freeplaysonglist.txt")) try {
+                Map<Integer, List<String>> by = new java.util.TreeMap<>();
+                for (String l : b.text(n).lines().toList()) { String[] a = l.split(":"); if (!a[0].isBlank()) by.computeIfAbsent(a.length > 2 ? (int) Deltarune.num(a[2], -1) : -1, k -> new ArrayList<>()).add(a[0].trim()); }
+                by.forEach((k, l) -> { if (k >= 0) weeks.add(new Week(k == 0 ? "Tutorial" : "Week " + k, l, 900 + k)); });
+            } catch (java.io.IOException ignored) {}
+        }
+        weeks.sort(java.util.Comparator.comparingInt(Week::order));
+        if (songs.size() < 2 && weeks.isEmpty()) return;
+        String all = mod == null || mod.isBlank() ? b.name : mod;
+        int loose = 0;
+        next:
+        for (Map.Entry<String, Draft> e : songs.entrySet()) {
+            Draft d = e.getValue();
+            String title = Bundle.plain(d.song.title), folder = e.getKey().replaceFirst("\\|.*$", "");
+            if (!folder.endsWith("/")) folder = Bundle.dir(folder);
+            String dir = folder.isEmpty() ? "" : Bundle.plain(Bundle.base(folder.substring(0, folder.length() - 1)));
+            for (int w = 0; w < weeks.size(); w++) for (int i = 0; i < weeks.get(w).songs.size(); i++) {
+                String s = Bundle.plain(weeks.get(w).songs.get(i));
+                if (!s.equals(title) && !s.equals(dir)) continue;
+                d.song.pack = weeks.get(w).title.equalsIgnoreCase(all) ? all : all + " / " + weeks.get(w).title;
+                d.song.order = w * 100 + i;
+                continue next;
+            }
+            d.song.pack = weeks.isEmpty() ? all : all + " / Freeplay";
+            d.song.order = 100_000 + loose++;
         }
     }
 

@@ -22,8 +22,14 @@ public class ResultsScreen extends Screen {
     @Override protected void init() {
         if (view == null) { view = minecraft.options.getCameraType(); hidden = minecraft.options.hideGui; if (!StageCamera.Vr.on()) minecraft.options.hideGui = true; if (Config.now.camera && !StageCamera.Vr.on()) minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); }
         int y = height - 28;
-        if (solo && Session.me != null) addRenderableWidget(new Ui.Flat(width / 2 - 104, y, 100, 20, "Again", this::retry).accent(Highway.LIME));
-        addRenderableWidget(new Ui.Flat(solo ? width / 2 + 4 : width / 2 - 50, y, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
+        if (solo && Session.me != null) Week.count(Session.me.run.score, Session.me.run.accuracy());
+        Library.Entry next = solo && Session.me != null ? Week.next() : null;
+        if (next != null) {
+            addRenderableWidget(new Ui.Flat(width / 2 - 158, y, 100, 20, "Again", this::retry).accent(Highway.LIME));
+            addRenderableWidget(new Ui.Flat(width / 2 - 54, y, 108, 20, "Next: " + next.song().title, () -> { again = true; Week.advance(); }).accent(Highway.PINK).on(true));
+            addRenderableWidget(new Ui.Flat(width / 2 + 58, y, 100, 20, "Stop here", this::onClose));
+        } else if (solo && Session.me != null) addRenderableWidget(new Ui.Flat(width / 2 - 104, y, 100, 20, "Again", this::retry).accent(Highway.LIME));
+        if (next == null) addRenderableWidget(new Ui.Flat(solo ? width / 2 + 4 : width / 2 - 50, y, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
         if (Math.abs(late) > 12 && !set) addRenderableWidget(new Ui.Flat(width / 2 - 120, y - 22, 240, 16, "You were " + Math.round(Math.abs(late)) + " ms " + (late > 0 ? "late" : "early") + " on average. Fix the delay", () -> { Config.now.delay = Math.max(-200, Math.min(500, Math.round(Config.now.delay + late))); Config.save(); set = true; rebuildWidgets(); }));
     }
     private void retry() {
@@ -35,9 +41,10 @@ public class ResultsScreen extends Screen {
         String inst = me.instrument;
         double rate = Session.rate;
         again = true;
+        Week.uncount(me.run.score, me.run.accuracy());
         Session.playSolo(e, d, part, inst, rate, false, null);
     }
-    @Override public void removed() { if (view != null) { minecraft.options.setCameraType(view); minecraft.options.hideGui = hidden; } if (!again) Session.stop(); }
+    @Override public void removed() { if (view != null) { minecraft.options.setCameraType(view); minecraft.options.hideGui = hidden; } if (!again) { Session.stop(); Week.stop(); } }
     @Override public void onClose() { minecraft.setScreen(!solo && Session.lobby != null ? new LobbyScreen() : null); }
     @Override public boolean isPauseScreen() { return false; }
 
@@ -57,6 +64,13 @@ public class ResultsScreen extends Screen {
             String[] n = {"Sick", "Good", "OK", "Bad", "Missed", "Best combo"}, k = {"sick", "good", "ok", "bad", "miss", "best"};
             int[] c = {Highway.CYAN, Highway.LIME, Highway.GOLD, 0xFF9A4A, Highway.RED, 0xFFFFFF};
             for (int i = 0; i < 6; i++) { g.drawString(font, n[i], x + 100, y + 14 + i * 16, 0xFF000000 | c[i], false); String s = String.valueOf(me.getInt(k[i])); g.drawString(font, s, x + 190 - font.width(s), y + 14 + i * 16, Ui.TEXT, false); }
+            if (solo && Week.on() && Week.size() > 1) {
+                Ui.panel(g, x, y + 122, 200, 32);
+                g.drawString(font, Ui.fit(Week.name, 184), x + 8, y + 127, 0xFF000000 | Highway.CYAN, false);
+                g.drawString(font, "Song " + Week.place() + " of " + Week.size(), x + 8, y + 140, Ui.SOFT, false);
+                String s = String.format("%,d", Week.total);
+                g.drawString(font, s, x + 192 - font.width(s), y + 140, Ui.TEXT, false);
+            }
             return;
         }
         java.util.List<CompoundTag> all = new java.util.ArrayList<>();

@@ -15,7 +15,7 @@ public final class Importer {
         public final List<String> looseAudio = new ArrayList<>();
     }
 
-    private static final Format[] FORMATS = {Own::read, Fnf::read, Deltarune::read, Osu::read, StepMania::read, CloneHero::read, Midi::read, NoteBlock::read, Others::read};
+    private static final Format[] FORMATS = {Own::read, Fnf::read, Deltarune::read, Osu::read, StepMania::read, CloneHero::read, Midi::read, NoteBlock::read, Others::read, Bms::read, Arcade::read, Scores::read, Words::read};
 
     public static Result read(Bundle b) {
         Result r = new Result();
@@ -23,8 +23,11 @@ public final class Importer {
         for (Format f : FORMATS) {
             try { f.read(b, taken, r.songs, r.problems); } catch (Exception e) { r.problems.add(e.getMessage() == null ? e.toString() : e.getMessage()); }
         }
+        r.problems.addAll(b.problems);
         r.songs.removeIf(d -> { if (d.song.tidy()) return false; r.problems.add(d.song.title + ": no notes in it"); return true; });
         if (r.songs.isEmpty()) for (String n : b.charts()) if (Bundle.audio(n)) r.looseAudio.add(n);
+        // songs that came together stay together
+        if (r.songs.size() > 1 && !b.name.equals("import")) { int k = 0; for (Draft d : r.songs) { k++; if (d.song.pack.isBlank()) { d.song.pack = b.name; d.song.order = 10_000 + k; } } }
         return r;
     }
 

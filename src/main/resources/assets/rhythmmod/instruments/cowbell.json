@@ -1,0 +1,31 @@
+{
+  "attach": "left_hand",
+  "position": [
+    0,
+    -1,
+    2.5
+  ],
+  "rotation": [
+    -72,
+    0,
+    0
+  ],
+  "scale": 1,
+  "program": 113,
+  "props": [
+    {
+      "model": "rhythmmod:prop/drumstick",
+      "attach": "right_hand",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        -60,
+        30,
+        0
+      ]
+    }
+  ]
+}

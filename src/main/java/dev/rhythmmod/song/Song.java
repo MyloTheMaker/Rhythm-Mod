@@ -18,6 +18,9 @@ public final class Song {
     }
 
     public String id = "", title = "Untitled", artist = "", source = "";
+    /** the week, mod or collection it came with, and its place in there */
+    public String pack = "";
+    public int order;
     public double length;
     /** time, beats per minute */
     public final List<double[]> timing = new ArrayList<>();
@@ -95,6 +98,7 @@ public final class Song {
         o.addProperty("title", title);
         o.addProperty("artist", artist);
         o.addProperty("source", source);
+        if (!pack.isBlank()) { o.addProperty("pack", pack); o.addProperty("order", order); }
         o.addProperty("length", round(length));
         JsonArray a = new JsonArray();
         for (double[] t : timing) a.add(row(round(t[0]), t[1]));
@@ -150,6 +154,8 @@ public final class Song {
         s.title = str(o, "title", "Untitled");
         s.artist = str(o, "artist", "");
         s.source = str(o, "source", "");
+        s.pack = str(o, "pack", "");
+        s.order = (int) num(o, "order", 0);
         s.length = num(o, "length", 0);
         if (o.has("timing")) for (JsonElement e : o.getAsJsonArray("timing")) s.timing.add(new double[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsDouble()});
         if (o.has("lyrics")) for (JsonElement e : o.getAsJsonArray("lyrics")) s.lyrics.add(new Object[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsString()});

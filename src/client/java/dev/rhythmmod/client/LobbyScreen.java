@@ -42,7 +42,7 @@ public class LobbyScreen extends Screen {
         addRenderableWidget(new Ui.Pick(right, y, rightW, "You're in", () -> side(Session.mine().getInt("side")), d -> { int[] o = battle() ? new int[]{0, 1, 2} : new int[]{0, 2}; int i = 0; for (int k = 0; k < o.length; k++) if (o[k] == Session.mine().getInt("side")) i = k; Session.send(Msg.of("me").with("side", o[Ui.wrap(i + d, o.length)])); })); y += 18;
         if (me.getInt("side") != 2) {
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Your part", () -> partName(Session.mine().getString("part")), d -> { List<CompoundTag> p = parts(); if (p.isEmpty()) return; int i = 0; for (int k = 0; k < p.size(); k++) if (p.get(k).getString("id").equals(Session.mine().getString("part"))) i = k; Session.send(Msg.of("me").with("part", p.get(Ui.wrap(i + d, p.size())).getString("id"))); })); y += 20;
-            addRenderableWidget(new InstrumentPicker(right, y, rightW, () -> Session.mine().getString("instrument"), i -> { Config.now.instrument = i; Config.save(); Session.send(Msg.of("me").with("instrument", i)); }));
+            addRenderableWidget(new InstrumentPicker(right, y, rightW, height - 50 - y, () -> Session.mine().getString("instrument"), i -> { Config.now.instrument = i; Config.save(); Session.send(Msg.of("me").with("instrument", i).with("poses", PoseSet.of(i).tag())); }));
         }
         int by = height - 28, w = (width - 28) / 4;
         if (host) {
