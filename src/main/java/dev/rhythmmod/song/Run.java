@@ -50,6 +50,34 @@ public final class Run {
         java.util.Arrays.fill(holding, -1);
     }
 
+    /** Notes that come together count as one: the first of them, or null when all of them have to be pressed. */
+    private int[] pair;
+    /** until when a press in a lane may be the other key of a pair that's done already */
+    private double[] spare;
+    /** the ones let go because their partner was hit; whoever shows this run to others empties it */
+    public final List<Integer> let = new ArrayList<>();
+    /** Either key is enough for notes that come at the same time. */
+    public void either() {
+        pair = new int[notes.size()];
+        spare = new double[lanes];
+        java.util.Arrays.fill(spare, -1e9);
+        int head = -1;
+        for (int i = 0; i < pair.length; i++) {
+            pair[i] = i;
+            if (notes.get(i).kind().avoid()) continue;
+            if (head >= 0 && notes.get(i).time() - notes.get(head).time() < 12) pair[i] = head; else head = i;
+        }
+    }
+    /** drawn as an outline: its partner is the real one */
+    public boolean echo(int i) { return pair != null && pair[i] != i; }
+    /** Somebody else's game says this one doesn't count. */
+    public void pass(int i) { if (i >= 0 && i < state.length && state[i] == WAITING) { state[i] = PASSED; advance(); } }
+    private void partners(int i) {
+        if (pair == null) return;
+        for (int k = pair[i]; k < pair.length && notes.get(k).time() - notes.get(pair[i]).time() < 12; k++)
+            if (k != i && pair[k] == pair[i] && state[k] == WAITING) { state[k] = PASSED; let.add(k); spare[notes.get(k).lane()] = notes.get(k).time() + LATE; }
+    }
+
     /** Leaves out the notes of the other side's turns. */
     public static Part turns(Song s, Part p, int side) {
         Part o = new Part(p.id, p.name, p.instrument).lanes(p.lanes);
@@ -76,6 +104,12 @@ public final class Run {
     public int press(int lane, double t) {
         if (lane < 0 || lane >= lanes) return -1;
         if (holding[lane] >= 0 && letGo[lane] >= 0) { letGo[lane] = -1; return -1; } // caught the hold again in time
+        if (pair != null && t < spare[lane]) { // both keys were pressed anyway: that must not use up the note after it
+            double was = spare[lane] - LATE, next = 1e9;
+            for (int i = first; i < notes.size() && notes.get(i).time() <= t + LATE; i++) if (state[i] == WAITING && notes.get(i).lane() == lane && !notes.get(i).kind().avoid()) { next = notes.get(i).time(); break; }
+            spare[lane] = -1e9;
+            if (Math.abs(t - was) <= Math.abs(t - next)) return -1;
+        }
         for (int i = first; i < notes.size() && notes.get(i).time() <= t + LATE; i++) {
             Note n = notes.get(i);
             if (state[i] != WAITING || n.lane() != lane || n.time() < t - LATE || n.kind().avoid()) continue;
@@ -105,6 +139,7 @@ public final class Run {
             return;
         }
         state[i] = HIT;
+        partners(i);
         last = j;
         counts[j.ordinal()]++;
         seen++;
@@ -122,6 +157,7 @@ public final class Run {
         if (i < 0 || i >= state.length || state[i] != WAITING) return;
         if (notes.get(i).kind().avoid()) { state[i] = PASSED; advance(); return; } // well done
         state[i] = MISSED;
+        partners(i);
         last = Judge.MISS;
         counts[4]++;
         seen++;
@@ -139,7 +175,7 @@ public final class Run {
         List<Integer> out = List.of();
         for (int i = first; i < notes.size() && notes.get(i).time() < t - LATE; i++) if (state[i] == WAITING && notes.get(i).kind().avoid()) state[i] = PASSED;
         advance();
-        for (int i = first; i < notes.size() && notes.get(i).time() < t - patience; i++) if (state[i] == WAITING) { if (out.isEmpty()) out = new ArrayList<>(); out.add(i); }
+        for (int i = first; i < notes.size() && notes.get(i).time() < t - patience; i++) if (state[i] == WAITING && !echo(i)) { if (out.isEmpty()) out = new ArrayList<>(); out.add(i); }
         for (int i : out) miss(i);
         for (int l = 0; l < lanes; l++) {
             int h = holding[l];

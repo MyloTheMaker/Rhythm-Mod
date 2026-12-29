@@ -242,7 +242,7 @@ public final class Session {
             if (c.getInt("side") == 2) continue;
             Player p = player(c.getUUID("id"), c.getString("name"), c.getString("instrument"), c.getInt("side"), c.getString("part"));
             p.poses = PoseSet.read(c.getCompound("poses"));
-            if (p.id.equals(self)) { me = p; p.me = true; p.twists = twists; }
+            if (p.id.equals(self)) { me = p; p.me = true; p.twists = twists; either(); }
         }
         watching = me == null;
         opponent();
@@ -262,6 +262,9 @@ public final class Session {
         if (!watching) mc().setScreen(new PlayScreen());
         else if (mc().screen instanceof LobbyScreen) mc().setScreen(null);
     }
+
+    /** Double notes, for those who asked for one key to be enough. */
+    private static void either() { if (Config.now.either && !Tutorial.ID.equals(song.id)) me.run.either(); }
 
     private static Player player(UUID id, String name, String instrument, int side, String part) {
         Player p = new Player();
@@ -489,7 +492,8 @@ public final class Session {
         if (p != null && !p.me) {
             for (int x : t.getIntArray("n")) {
                 int i = x >> 3, j = x & 7;
-                if (i < 0 || i >= p.run.notes.size() || j > 4) continue;
+                if (i < 0 || i >= p.run.notes.size() || j > 5) continue;
+                if (j == 5) { p.run.pass(i); continue; }
                 Note n = p.run.notes.get(i);
                 if (j == 4 && n.kind().avoid()) { p.run.hit(i, Run.Judge.BAD); ouch(p); } else if (j == 4) { p.run.miss(i); missed(p); Performers.miss(u); } else { p.run.hit(i, Run.Judge.values()[j]); p.said = p.run.last; p.saidAt = System.nanoTime(); light(p, n); }
             }
@@ -537,7 +541,7 @@ public final class Session {
         failed = over = told = false;
         helped = auto;
         cue = 0;
-        for (Player p : players.values()) { p.run = new Run(p.part); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
+        for (Player p : players.values()) { p.run = new Run(p.part); if (p.me) either(); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }
 
@@ -563,6 +567,7 @@ public final class Session {
     /** Twenty times a second. */
     static void tick() {
         if (mc().level == null) { shown = -1; asked = ""; if (song != null || lobby != null) { lobby = null; stop(); } Performers.clear(); return; }
+        if (me != null) { for (int i : me.run.let) hits.add(i << 3 | 5); me.run.let.clear(); }
         if (on) {
             if (me != null && !local && canTalk() && !(hits.isEmpty() && downs.isEmpty() && ups.isEmpty())) {
                 Msg m = Msg.of("hits").with("score", me.score).with("combo", me.combo).with("health", me.health).with("acc", me.acc);

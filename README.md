@@ -1,6 +1,6 @@
 # Rhythm Mod
 
-A rhythm game inside Minecraft 1.21.1 (Fabric): 50 instruments with their own moves, a stage camera, solo songs, battles and bands, and songs imported from almost anywhere.
+A rhythm game inside Minecraft 1.21.1 (Fabric): 50 instruments with their own moves, a stage camera, solo songs, battles and bands, and songs imported from almost anywhere, with the special notes and effects of the mods they come from.
 
 Needs Fabric API. To play together, put it on the server and on every client. On a server without it you can still play alone. Made to sit next to ChaosSuper, HeroVR and DeltaItems, and needs none of them.
 
@@ -9,7 +9,7 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 New to rhythm games? Press **Help** in the song menu and play the tutorial. It shows the keys one at a time and repeats a step that goes wrong.
 
 - Press **\\** (backslash), use an instrument, or use a **Rhythm Stage** block. Pick a song and press **Play**.
-- Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes (Clone Hero has 5) use more keys, and a star for the one in the middle, on the **space bar**; change them in Settings > Keys. Controllers work by themselves (arrows and face buttons, Options pauses).
+- Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes (Clone Hero has 5) use more keys, and a star for the one in the middle, on the **space bar**; change them in Settings > Keys. Controllers: see below.
 - **Esc** pauses when you play alone. In a group, press it twice to leave.
 - **Battle:** up to 4 against 4. With nobody on the other side, the Rhythm Bot plays.
 - **Band:** up to 8 players, each with their own part and instrument.
@@ -20,7 +20,40 @@ New to rhythm games? Press **Help** in the song menu and play the tutorial. It s
 
 - **Botplay:** the mod plays the song for you, to watch it or learn it. Settings > **Botplay**, or press **B** while a song is paused. Only when you play alone.
 
+- **Double notes:** with Settings > **Double notes** on **Either key**, one key is enough when notes come at the same time. One of them looks normal, the others are only an outline.
+
 If hits feel off, play a song and look at the results: the mod measures how early or late you were and can set the delay for you (Bluetooth headphones need this).
+
+- **Preview:** a song plays a bit of itself when you click it. The **Preview** button shows it playing in your style, with a bar to jump around in it.
+
+## Controllers
+
+Plug one in or connect it, before or during the game. No other mod is needed.
+
+- **Playing:** D-pad or left stick on the left, the four buttons on the right, shoulders for the star. A trigger starts Overdrive and Start pauses.
+- **Menus** of this mod: D-pad jumps from button to button, the left stick moves the pointer, A picks, B goes back, Y plays the song, LB and RB scroll. If you have Controlify, Controllable or MidnightControls, the menus are left to them.
+- **Settings > Keys and controllers** sets the buttons for 4 to 9 lanes and shows what the controller sends, so arcade sticks, dance mats and drums that the computer doesn't know can be set up too. **Strum** is for guitars: hold the notes and play them with the strum bar.
+
+## Special notes and song events
+
+Songs can have more than plain notes. They come from the mods and games you import, from the built-in song **Glitch in the System**, and from twists.
+
+| Note | |
+|---|---|
+| Mine, death | Don't press these. A mine costs energy, a death note nearly all of it |
+| Must-hit (yellow triangle) | Missing it hurts much more |
+| Heal, gold | Gives energy; gives points and Overdrive |
+| Boomerang | Nearly arrives, goes back, and comes again |
+| Ghost | Disappears on the way |
+| Lane change | Starts in the lane next door |
+
+Events can change who is singing on a track (with a name and an aura), play poses, change the note speed, zoom, shake, tilt, spin or flip the notes, swap the sides, fade, flash, show text and pictures, and put things over the screen: rain, snow, static, glitches, fire, blood, letterbox and more.
+
+**Settings > Song effects** turns them down (**Calm** leaves out everything that flashes or shakes) or off. Flashes are never faster than about three a second.
+
+## Twists
+
+Song menu > **Twists**, any number at once: Mirror, Shuffle, Minefield, Special notes, Backwards (music included), Surprise show, Hidden, Sudden, Wobble, Upside down, Lights out. The ones that change the notes only work when you play alone.
 
 ## Game styles
 
@@ -41,8 +74,9 @@ Song menu > **Game style** (also in Settings) plays any song as a different kind
 | Key Machine | beatmania, DJMAX |
 | Piano Tiles | Piano Tiles |
 | Sheet Music | reading notes off a stave |
+| Orbit | A Dance of Fire and Ice: the path is made from the song's rhythm, and one key is enough |
 
-The notes and keys are the same in all of them, so everybody in a group can pick their own. In Festival Drum and Runner any key of the right kind works, except in battles.
+The notes and keys are the same in all of them, so everybody in a group can pick their own. In Festival Drum and Runner any key of the right kind works, and in Orbit any key at all, except in battles.
 
 **Overdrive:** good hits fill a meter. From half full, press **Shift** (or a trigger on a controller) and everything counts double until it runs out.
 
@@ -93,11 +127,26 @@ Drop files, folders or archives onto the song menu, or put them into `config/rhy
 | Others | Rocksmith arrangements `.xml`, StepMania/Etterna `.sm` `.ssc`, Clone Hero/YARG `notes.chart` `notes.mid` `.sng`, Quaver `.qp` `.qua`, Malody `.mcz` `.mc`, Beat Saber zips |
 | Just audio | `.mp3` `.ogg` `.wav` `.flac` `.opus`: the mod finds the beat and writes lead, drums and bass in four difficulties. Anything else (`.m4a`, videos...) needs [ffmpeg](https://ffmpeg.org) installed or placed in `config/rhythmmod` |
 
-Charts need their music beside them. Right-click a song (or a whole pack) twice to remove it. FNF scripts, cutscenes and custom mechanics are not played, only the charts and music.
+Charts need their music beside them. Right-click a song (or a whole pack) twice to remove it. ### What comes over from FNF mods
 
-## LED hat
+The mod reads what a song does and does it its own way. Nothing from a mod is ever run.
 
-Settings > **LED hat** > On, then **Connect the hat**. A page opens in your browser; press Connect there and keep it open. It needs a computer with Bluetooth, and Chrome or Edge. Off by default, and only this computer can reach the page.
+- Events from Psych, the base game and Codename Engine, `events.json`, and custom events by what their name or script says
+- Custom note types, by what their script sets (`ignoreNote`, `hitCausesMiss`, `missHealth`...) or their name
+- Lua and Haxe scripts, when they do something at a step or beat: flashes, shakes, fades, zooms, tweens, character changes, texts, and pictures put on the HUD
+- One track with several singers (`GF Sing`, `gfSection`, `Change Character`)
+
+After an import it says what it understood and what it didn't. Cutscenes, videos, shaders, modcharts that move single arrows, and mechanics written in code are not played. Mines from StepMania, bombs from Beat Saber, star power from Clone Hero, kiai from osu! and Taiko's Go-Go time come over too.
+
+Songs you imported before 1.0 need importing again to get all this.
+
+## Experimental
+
+Things that haven't been tried on enough real hardware yet are in Settings > **Experimental**, and in the code in `client/experimental`. All of it is off until you turn it on.
+
+### LED hat
+
+Settings > Experimental > **LED hat** > On, then **Connect the hat**. A page opens in your browser; press Connect there and keep it open. It needs a computer with Bluetooth, and Chrome or Edge. Off by default, and only this computer can reach the page.
 
 ## Your own animations
 

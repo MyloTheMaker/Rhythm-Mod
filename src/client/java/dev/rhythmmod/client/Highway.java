@@ -115,6 +115,11 @@ public final class Highway {
                 double e = Math.min(1.05, (n.end() - time) / show), s = holding ? 0 : Math.max(-.2, d);
                 if (e <= s) continue;
                 int c = tone(n), rgb = missed ? tint(c, .35f) : c;
+                if (p.run.echo(i) && waiting) { // only the sides of the tail
+                    int q = tilt ? 14 : 1;
+                    for (int k = 0; k < q; k++) { double a = s + (e - s) * k / q, b = s + (e - s) * (k + 1) / q, half = w * .17 * scale((a + b) / 2), mx = x(lane(n, (a + b) / 2), (a + b) / 2); for (int h = -1; h <= 1; h += 2) g.fill((int) Math.round(mx + h * half) - 1, (int) Math.round(Math.min(y(a), y(b))), (int) Math.round(mx + h * half) + 1, (int) Math.round(Math.max(y(a), y(b))), 0xC0000000 | rgb); }
+                    continue;
+                }
                 int steps = tilt ? 14 : 1;
                 for (int k = 0; k < steps; k++) {
                     double a = s + (e - s) * k / steps, b = s + (e - s) * (k + 1) / steps, half = w * .17 * scale((a + b) / 2), y0 = Math.min(y(a), y(b)), y1 = Math.max(y(a), y(b)), mx = x(lane(n, (a + b) / 2), (a + b) / 2);
@@ -123,6 +128,7 @@ public final class Highway {
                 }
             } else if ((waiting || missed) && d > -.35) {
                 double at = lane(n, d), z = w * .5 * scale(d);
+                if (p.run.echo(i) && waiting) { sprite(g, pose, tex, 1, n.lane(), at, d, .94, tone(n), (float) (.9 * seen)); continue; }
                 if (!n.kind().avoid()) sprite(g, pose, tex, 0, n.lane(), at, d, 1, missed ? tint(tone(n), .4f) : tone(n), (float) ((missed ? .5f : 1) * seen));
                 if (n.kind() != Kind.NORMAL) { Styles.pen(g).badge(n.kind(), x(at, d), y(d), n.kind().avoid() ? z * .62 : z * .4, seen * (missed ? .5 : 1)); g.flush(); }
                 if (!missed) { shine.add(new double[]{x(at, d), y(d), z * 1.5, n.kind() == Kind.MINE ? RED : n.kind() == Kind.DEATH ? 0xB46BFF : tone(n), .22 * seen}); if (boost) shine.add(new double[]{x(at, d), y(d), z * 2, Overdrive.GOLD, .42 * seen}); }

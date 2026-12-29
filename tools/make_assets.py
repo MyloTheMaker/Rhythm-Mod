@@ -498,6 +498,13 @@ def model(boxes, display=None):
 
 def pictures():
     put(A, 'textures/item/instruments.png', palette())
+    # energy that runs over somebody: bright veins that tile, coloured in the game
+    veins = Image.new('RGB', (64, 64)); r = random.Random(3); waves = [(r.randint(1, 4), r.randint(1, 4), r.random() * 6.3, r.random() * 6.3) for _ in range(5)]
+    for x in range(64):
+        for y in range(64):
+            v = sum(math.sin(2 * math.pi * (a * x + (b if i % 2 else -b) * y) / 64 + p + 1.6 * math.sin(2 * math.pi * y * (i % 3 + 1) / 64 + q)) for i, (a, b, p, q) in enumerate(waves)) / 2
+            k = int(255 * max(0, 1 - abs(v) * 2.6) ** 1.6 + 16); veins.putpixel((x, y), (min(255, k),) * 3)
+    put(A, 'textures/entity/aura.png', veins)
     S = 64
     def arrow(fill, edge):
         """pointing left, four times the size, then scaled down"""

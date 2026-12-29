@@ -48,10 +48,16 @@ final class Demo {
         if (ticks >= 665 && !Pad.down.equals(had)) { had = new java.util.TreeSet<>(Pad.down); if (!had.isEmpty()) RhythmMod.LOG.info("DEMO pressed {}", had.stream().map(Pad::called).toList()); }
         if (ticks == 765) for (Library.Entry e : Library.all()) if (e.song().title.equals("Glitch in the System")) { Config.now.style = "stage"; mc.setScreen(new PreviewScreen(null, e, "hard", "player", 1)); }
         if (ticks == 830) { shot(mc, "preview"); Config.now.style = "classic"; mc.setScreen(null); }
-        if (ticks == 840) next(mc);
+        if (ticks >= 840 && ticks < 840 + 40 * 8) { // doubles with one key, in the other styles
+            int k = (ticks - 840) / 40;
+            if ((ticks - 840) % 40 == 0) { Config.now.either = true; Config.now.style = new String[]{"rock", "circles", "keys", "tiles", "ring", "sheet", "drum", "targets"}[k]; for (Library.Entry e : Library.all()) if (e.song().title.equals("First Steps")) mc.setScreen(new PreviewScreen(null, e, "hard", "guitar", 1)); }
+            if ((ticks - 840) % 40 == 36) shot(mc, "either_" + Config.now.style);
+        }
+        if (ticks == 1165) { Config.now.either = false; Config.now.style = "classic"; next(mc); }
         if (show < 0) return;
         at++;
-        if (show < SHOWS.length && at < 480) Config.now.style = Styles.Style.values()[(show * 3 + (at > 382 ? 2 : at > 332 ? 1 : 0)) % Styles.Style.values().length + (show == 0 && at < 1 ? 1 : 0)].id;
+        if (show == 3 && at < 480) Config.now.style = at > 382 ? "blocks" : at > 332 ? "stage" : "classic";
+        else if (show < SHOWS.length && at < 480) Config.now.style = Styles.Style.values()[(show * 3 + (at > 382 ? 2 : at > 332 ? 1 : 0)) % Styles.Style.values().length + (show == 0 && at < 1 ? 1 : 0)].id;
         if (at == 480) Config.now.style = "classic";
         if (at == 420 && Session.me != null) { Session.me.run.energy = Math.max(.6, Session.me.run.energy); Session.boost(); RhythmMod.LOG.info("DEMO overdrive runs {}", Session.me.run.boosting(Session.time())); }
         play();
@@ -162,6 +168,7 @@ final class Demo {
         mc.setScreen(null);
         show++;
         at = 0;
+        Config.now.either = show == 3; // one key for doubles
         Config.now.botplay = show == 3;
         Config.now.tilt = show == 3;
         Config.now.skin = show == 3 ? "gem" : "arrow";

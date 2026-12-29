@@ -10,6 +10,7 @@ final class Auto {
         Session.Player p = new Session.Player();
         p.part = x;
         p.run = new Run(x);
+        if (Config.now.either) p.run.either();
         p.me = true;
         p.lit = new long[x.lanes];
         p.down = new long[x.lanes];

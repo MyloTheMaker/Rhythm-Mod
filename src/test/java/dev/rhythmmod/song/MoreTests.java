@@ -24,7 +24,7 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); }
 
     private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
 
@@ -55,6 +55,28 @@ final class MoreTests {
         d = one(of("vs", "x-chart.json", "{\"scrollSpeed\":{\"default\":1},\"events\":[{\"t\":500,\"e\":\"ZoomCamera\",\"v\":{\"zoom\":1.2,\"duration\":8,\"ease\":\"linear\"}},{\"t\":800,\"e\":\"PlayAnimation\",\"v\":{\"target\":\"bf\",\"anim\":\"hey\",\"force\":true}}],\"notes\":{\"hard\":[{\"t\":0,\"d\":0,\"k\":\"alt\"},{\"t\":400,\"d\":1}]}}", "x-metadata.json", "{\"songName\":\"X\",\"timeChanges\":[{\"t\":0,\"bpm\":120}],\"playData\":{\"characters\":{\"player\":\"pico\"}}}", "Inst.ogg", "x",
             "scripts/songs/x.hxc", "class X extends Song { function onStepHit(e) { switch (e.step) { case 32: camHUD.flash(0xFFFFFFFF, 0.5); case 48, 64: FlxG.camera.shake(0.02, 0.3); } } }"));
         if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
+    }
+
+    static void either() {
+        Part p = new Part("main", "P", "piano");
+        p.notes.add(new Note(1000, 0, 0, -1)); p.notes.add(new Note(1000, 2, 0, -1)); p.notes.add(new Note(1150, 2, 0, -1)); p.notes.add(new Note(2000, 1, 0, -1)); p.notes.add(new Note(2000, 3, 500, -1)); p.notes.add(new Note(3000, 0, 0, -1)); p.notes.add(new Note(3000, 1, 0, -1));
+        Run r = new Run(p);
+        r.either();
+        ok(!r.echo(0) && r.echo(1) && !r.echo(2) && r.echo(4), "the second of two is the outline");
+        ok(r.press(2, 1000) == 1 && r.passed(0) && r.combo == 1 && r.let.equals(List.of(0)), "the outline's key counts too");
+        ok(r.press(0, 1010) < 0 && r.combo == 1, "pressing both is fine");
+        ok(r.press(2, 1150) == 2, "the note after it still counts");
+        r.press(1, 2000);
+        ok(r.press(3, 2005) < 0 && !r.held(3), "one of them is enough");
+        ok(r.update(4000).equals(List.of(5)) && r.counts[4] == 1 && r.seen == 4, "missing both is one miss " + r.counts[4] + " " + r.seen);
+        r = new Run(p);
+        r.either();
+        r.press(0, 1000);
+        r.press(2, 1008);
+        ok(r.waiting(2) && r.press(2, 1150) == 2, "the other key doesn't use up the next note");
+        r = new Run(p);
+        r.press(0, 1000);
+        ok(r.waiting(1), "off: both are needed");
     }
 
     static void special() {

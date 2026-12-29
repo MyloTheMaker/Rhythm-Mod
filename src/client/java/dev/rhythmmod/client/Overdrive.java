@@ -29,10 +29,14 @@ final class Overdrive {
     static void screen(GuiGraphics g, int w, int h, double beat, double since, double left) {
         double p = Math.exp(-(beat - Math.floor(beat)) * 4), a = Math.min(1, since * 4) * Math.min(1, left * 8), e = 34 + 26 * p;
         Glow.begin(g);
-        Glow.quad(0, 0, .55 * a, w, 0, .55 * a, w, e, 0, 0, e, 0, GOLD);
-        Glow.quad(0, h, .65 * a, w, h, .65 * a, w, h - e * 1.3, 0, 0, h - e * 1.3, 0, HOT);
-        Glow.quad(0, 0, .6 * a, e * 1.3, 0, 0, e * 1.3, h, 0, 0, h, .6 * a, GOLD);
-        Glow.quad(w, 0, .6 * a, w - e * 1.3, 0, 0, w - e * 1.3, h, 0, w, h, .6 * a, GOLD);
+        // soft light from the edges: half as deep and again on top, so it falls off gently
+        for (int i = 0; i < 2; i++) {
+            double d = i == 0 ? e : e * 2.4, k = (i == 0 ? .3 : .16) * a * (.75 + .25 * p);
+            Glow.quad(0, h, k * 1.2, w, h, k * 1.2, w, h - d, 0, 0, h - d, 0, HOT);
+            Glow.quad(0, 0, k, d, 0, 0, d, h, 0, 0, h, k, GOLD);
+            Glow.quad(w, 0, k, w - d, 0, 0, w - d, h, 0, w, h, k, GOLD);
+            Glow.quad(0, 0, k * .6, w, 0, k * .6, w, d * .7, 0, 0, d * .7, 0, GOLD);
+        }
         if (!calm()) { // rushing past
             double t = System.nanoTime() / 1e9;
             Random r = new Random(5);

@@ -23,7 +23,7 @@ public class KeysScreen extends Screen {
         addRenderableWidget(new Ui.Flat(width / 2 - 104, 30, 102, 18, "Keyboard", () -> { pad = false; waiting = -1; rebuildWidgets(); }).accent(Highway.CYAN).on(!pad));
         addRenderableWidget(new Ui.Flat(width / 2 + 2, 30, 102, 18, "Controller", () -> { pad = true; waiting = -1; rebuildWidgets(); }).accent(Highway.CYAN).on(pad));
         addRenderableWidget(new Ui.Pick(width / 2 - 104, 54, 208, "Lanes", () -> String.valueOf(lanes), d -> { lanes = 4 + Ui.wrap(lanes - 4 + d, 6); waiting = -1; rebuildWidgets(); }));
-        int w = Math.min(54, (width - 40) / lanes), x = width / 2 - w * lanes / 2;
+        int w = Math.min(66, (width - 40) / lanes), x = width / 2 - w * lanes / 2;
         for (int i = 0; i < lanes; i++) { int k = i; addRenderableWidget(new Ui.Flat(x + i * w + 2, height / 2 - 20, w - 4, 40, waiting == i ? "..." : pad ? names(Pad.of(lanes)[i]) : name(Config.now.keysFor(lanes)[i]), () -> { waiting = k; rebuildWidgets(); }).accent(Highway.color(i, lanes)).on(waiting == i)); }
         if (pad) {
             addRenderableWidget(new Ui.Flat(width / 2 - 104, height / 2 + 44, 102, 18, "Overdrive: " + (waiting == 99 ? "..." : names(Config.now.padBoost)), () -> { waiting = 99; rebuildWidgets(); }).accent(Highway.GOLD).on(waiting == 99));
@@ -33,7 +33,7 @@ public class KeysScreen extends Screen {
         addRenderableWidget(new Ui.Flat(width / 2 + 4, height - 28, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
     /** What a lane listens to: the numbers for unknown controllers only when there's nothing better. */
-    private static String names(int[] c) { StringBuilder s = new StringBuilder(); int n = 0; for (int x : c) if ((x < Pad.RAW || c.length == 1) && n++ < 3) s.append(s.isEmpty() ? "" : " ").append(Pad.brief(x)); return s.isEmpty() ? "-" : s.toString(); }
+    private static String names(int[] c) { StringBuilder s = new StringBuilder(); int n = 0; for (int x : c) if ((x < Pad.RAW || c.length == 1) && n++ < 2) s.append(s.isEmpty() ? "" : " / ").append(Pad.brief(x)); return s.isEmpty() ? "-" : s.toString(); }
     @Override public void removed() { Pad.catcher = null; }
     @Override public boolean keyPressed(int key, int scan, int mods) {
         if (waiting < 0 || key == GLFW.GLFW_KEY_ESCAPE) { if (waiting >= 0) { waiting = -1; rebuildWidgets(); return true; } return super.keyPressed(key, scan, mods); }
@@ -53,7 +53,7 @@ public class KeysScreen extends Screen {
         g.drawCenteredString(font, waiting >= 0 ? pad ? "Press a button for the bright one" : "Press a key for the bright one" : "Click a lane, then press its " + (pad ? "button" : "key"), width / 2, height / 2 - 36, Ui.SOFT);
         if (pad) {
             boolean[] on = Pad.lanes(lanes);
-            int w = Math.min(54, (width - 40) / lanes), x = width / 2 - w * lanes / 2;
+            int w = Math.min(66, (width - 40) / lanes), x = width / 2 - w * lanes / 2;
             for (int i = 0; i < lanes; i++) g.fill(x + i * w + 2, height / 2 + 24, x + i * w + w - 2, height / 2 + 28, on[i] ? 0xFF000000 | Highway.color(i, lanes) : Ui.LINE);
             StringBuilder s = new StringBuilder();
             for (int c : Pad.down) s.append(s.isEmpty() ? "   pressed: " : ", ").append(Pad.called(c));

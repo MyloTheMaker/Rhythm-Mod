@@ -3,7 +3,7 @@
   "id": "rhythmmod",
   "version": "${version}",
   "name": "Rhythm Mod",
-  "description": "A rhythm game inside Minecraft: 24 instruments with their own moves, a stage camera, solo songs, battles and bands, and song import from Friday Night Funkin', Deltarune, osu!, StepMania, Clone Hero, MIDI, note block songs or any audio file.",
+  "description": "A rhythm game inside Minecraft: 50 instruments with their own moves, 14 game styles, solo songs, battles and bands, and song import from Friday Night Funkin' mods (events and special notes included), osu!, StepMania, Clone Hero, Beat Saber, MIDI, any audio file and over 50 more.",
   "authors": ["MyloTheMaker"],
   "license": "All Rights Reserved",
   "icon": "assets/rhythmmod/icon.png",

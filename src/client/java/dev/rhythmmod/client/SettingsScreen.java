@@ -16,7 +16,7 @@ public class SettingsScreen extends Screen {
 
     @Override protected void init() {
         Config c = Config.now;
-        int w = Math.min(230, width / 2 - 16), a = width / 2 - w - 6, b = width / 2 + 6, y = 34, h = 19;
+        int w = Math.min(230, width / 2 - 16), a = width / 2 - w - 6, b = width / 2 + 6, y = 34, h = Math.min(19, (height - 66) / 10);
         addRenderableWidget(new Ui.Flat(a, y, w, 16, "Game style: " + Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK)); y += h;
         addRenderableWidget(new Ui.Pick(a, y, w, "Notes look like", () -> new String[]{"Arrows", "Gems", "Hearts", "Bars"}[find(Highway.SKINS, c.skin)], d -> c.skin = Highway.SKINS[Ui.wrap(find(Highway.SKINS, c.skin) + d, 4)]));
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Direction", () -> c.down ? "Coming down" : "Going up", d -> c.down = !c.down));
@@ -26,6 +26,7 @@ public class SettingsScreen extends Screen {
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Place", () -> c.center ? "Middle" : "Beside you", d -> c.center = !c.center).tip("Where the notes go when you play alone or in a band"));
         addRenderableWidget(new Ui.Flat(a, y += h, w, 16, "Keys and controllers...", () -> minecraft.setScreen(new KeysScreen(this))));
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Botplay", () -> yes(c.botplay), d -> c.botplay = !c.botplay).tip("The mod plays the song for you, to watch or to learn it. Only when you play alone. You can also switch it with B while a song is paused."));
+        addRenderableWidget(new Ui.Pick(a, y += h, w, "Double notes", () -> c.either ? "Either key" : "Both keys", d -> c.either = !c.either).tip("Either key: when notes come at the same time, one of their keys is enough. One of them is a normal note, the others are only an outline."));
         y = 34;
         addRenderableWidget(new Ui.Pick(b, y, w, "Stage camera", () -> yes(c.camera), d -> c.camera = !c.camera).tip("Off: you keep your own view. It's always off in VR."));
         addRenderableWidget(new Ui.Pick(b, y += h, w, "Zoom on the beat", () -> yes(c.bump), d -> c.bump = !c.bump));

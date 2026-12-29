@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+The first full release. **Songs you imported before need importing again** to get their events and special notes, and in a group everybody and the server should update.
+
+- Special notes: mines, death, must-hit, healing, gold, boomerang, ghost and lane-changing ones
+- Song events: other singers on the same track, transformations with an aura, poses, speed changes, zooms, shakes, flips, spins, side swaps, texts, pictures and overlays like rain, static, glitches and fire
+- FNF mods bring theirs along: events from Psych, the base game and Codename Engine, custom note types and events, and the simple parts of Lua and Haxe scripts. Mines, star power, kiai and sections from other games come over too
+- Orbit, a game style like A Dance of Fire and Ice: the path is made from the song's rhythm. That makes 14
+- Previews: songs play a bit of themselves in the menu, a Preview screen shows any song playing in your style, and Find songs can play osu!, Beat Saber and free music before you download
+- Twists: Mirror, Shuffle, Minefield, Special notes, Backwards, Surprise show, Hidden, Sudden, Wobble, Upside down and Lights out
+- A new look: Overdrive has lightning, embers and an aura, notes glow, hits throw sparks, and the menus and score are redrawn
+- Controllers fixed: any controller in any slot, sticks and triggers, your own buttons, menus you can use without a mouse, a strum mode for guitars, and support for sticks, mats and drums the computer doesn't know. A controller mod's B button no longer throws you out of a song
+- Double notes can be set to Either key: one key is enough for notes that come together, and the others are drawn as an outline
+- Settings for less flashing, or no song effects at all
+- The LED hat moved to Settings > Experimental
+- A new song that uses all of it: Glitch in the System
+
 ## [0.4.0]
 
 - Game styles: play any song as one of 13 kinds of rhythm game. New ones: Main Stage (like Fortnite Festival), Rock Neck, Dance Pad, Circles, Festival Drum, Ring, Block Slicer, Targets, Runner, Key Machine, Piano Tiles and Sheet Music, with a moving preview of each

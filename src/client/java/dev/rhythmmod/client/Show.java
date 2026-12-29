@@ -144,7 +144,17 @@ final class Show {
             case "snow" -> { for (int i = 0; i < 110; i++) { double x = r.nextDouble() * w, f = (t * (.05 + r.nextDouble() * .1) + r.nextDouble()) % 1, k = 1 + r.nextDouble() * 2.4; Styles.pen(g).oval(x + Math.sin(t + i) * 14, f * h * 1.05, k, k, argb(a * .85, 0xFFFFFF)); } }
             case "hearts" -> { for (int i = 0; i < 26; i++) { double x = r.nextDouble() * w, f = (t * (.06 + r.nextDouble() * .1) + r.nextDouble()) % 1; Highway.text(g, "\u2764", x + Math.sin(t * 1.5 + i) * 10, h * (1.05 - f * 1.1), 1 + r.nextDouble() * 1.4, argb(a * (1 - f) + .05, i % 2 == 0 ? 0xFF5C9E : 0xFF8AC0)); } }
             case "stars" -> { Glow.begin(g); for (int i = 0; i < 70; i++) { double x = r.nextDouble() * w, y = r.nextDouble() * h, k = .5 + .5 * Math.sin(t * (1 + r.nextDouble() * 3) + i), s = 2 + r.nextDouble() * 4; Glow.spot(x, y, s, 0xFFF3C0, a * k); Glow.line(x - s * 2, y, x + s * 2, y, 1.2, 0xFFFFFF, a * k * .6); Glow.line(x, y - s * 2, x, y + s * 2, 1.2, 0xFFFFFF, a * k * .6); } Glow.end(); }
-            case "fire" -> { Glow.begin(g); for (int i = 0; i < 46; i++) { double x = (i + .5) * w / 46, f = .5 + .5 * Math.sin(t * 7 + i * 2.3) * Math.sin(t * 4.3 + i), l = h * (.12 + .2 * f); Glow.quad(x - w / 40.0, h, a * .8, x + w / 40.0, h, a * .8, x + 3 * Math.sin(t * 5 + i), h - l, 0, x + 3 * Math.sin(t * 5 + i), h - l, 0, i % 2 == 0 ? 0xFF5A14 : 0xFFA02A); } Glow.end(); }
+            case "fire" -> {
+                Glow.begin(g);
+                double flick = .85 + .15 * Math.sin(t * 9) * Math.sin(t * 5.3);
+                Glow.quad(0, h, a * .75 * flick, w, h, a * .75 * flick, w, h * .72, 0, 0, h * .72, 0, 0xFF4A10);
+                for (int i = 0; i < 90; i++) { // puffs that shrink as they rise
+                    double x = r.nextDouble() * w, f = (t * (.45 + r.nextDouble() * .5) + r.nextDouble()) % 1, size = h * (.05 + r.nextDouble() * .06) * (1 - f * .8);
+                    Glow.spot(x + Math.sin(t * 3 + i) * 7 * f, h * 1.01 - f * h * (.16 + r.nextDouble() * .16), size * .7, size * 1.25, f < .3 ? 0xFFB040 : f < .6 ? 0xFF7A1E : 0xE0300C, a * .6 * (1 - f));
+                    if (i % 4 == 0) Glow.spot(x + Math.sin(t * 2 + i) * 14, h - f * h * .55, 1.6, 0xFFD27A, a * (1 - f));
+                }
+                Glow.end();
+            }
             case "glow" -> { double k = a * (.35 + .35 * p); int c = new int[]{Highway.PINK, Highway.CYAN, Highway.LIME, 0xB26BFF}[Math.floorMod((int) Math.floor(beat / 4), 4)]; Glow.begin(g); Glow.quad(0, h, k, w, h, k, w, h * .4, 0, 0, h * .4, 0, c); Glow.quad(0, 0, k * .6, w, 0, k * .6, w, h * .3, 0, 0, h * .3, 0, c); Glow.end(); }
             case "spotlight" -> light(g, w * .3, h * .5, h * .42, a, w, h);
             case "grey" -> g.fill(0, 0, w, h, argb(a * .45, 0x707078));

@@ -12,7 +12,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Energy running over somebody: in Overdrive, or after a song turned them into somebody else. */
 final class AuraLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/creeper/creeper_armor.png");
+    private static final ResourceLocation TEXTURE = dev.rhythmmod.RhythmMod.id("textures/entity/aura.png");
     AuraLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> r) { super(r); }
 
     @Override

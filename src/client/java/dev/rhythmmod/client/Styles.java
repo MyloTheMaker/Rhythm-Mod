@@ -95,6 +95,10 @@ final class Styles {
     /** Boomerang notes nearly arrive, turn round, and come back. */
     static double bend(double q) { return q > .5 ? .3 + (q - .5) * 1.4 : q > .3 ? .3 + (.5 - q) * 2.25 : q > 0 ? q * 2.5 : q; }
 
+    /** The other half of a pair, when one key is enough. */
+    private boolean echo(int i) { return p.run.echo(i) && p.run.waiting(i); }
+    private void box(double ax, double ay, double bx, double by, double w, int c) { rect(ax, ay, bx, ay + w, c); rect(ax, by - w, bx, by, c); rect(ax, ay + w, ax + w, by - w, c); rect(bx - w, ay + w, bx, by - w, c); }
+
     /** The sign on a special note. */
     void badge(Kind k, double x, double y, double r, double a) {
         if (k == Kind.NORMAL || k == Kind.QUIET || a <= .03) return;
@@ -259,6 +263,7 @@ final class Styles {
             if (e <= s) continue;
             int c = p.run.missed(i) ? 0x55525F : tone(n);
             double half = rock ? .09 : .2, glow = p.run.holds(i) ? .95 : .7;
+            if (echo(i)) { for (int k = 0; k < 5; k++) { double a = s + (e - s) * k / 5, b = s + (e - s) * (k + 1) / 5; for (int h = -1; h <= 1; h += 2) patch(n.lane() + .5 + h * half - .02, n.lane() + .5 + h * half + .02, a, b, argb(.8 * fade(a), c), argb(.8 * fade(b), c)); } continue; }
             for (int k = 0; k < 5; k++) { double a = s + (e - s) * k / 5, b = s + (e - s) * (k + 1) / 5; patch(n.lane() + .5 - half, n.lane() + .5 + half, a, b, argb(glow * fade(a), c), argb(glow * fade(b), c)); patch(n.lane() + .5 - half * .3, n.lane() + .5 + half * .3, a, b, argb(.55 * fade(a), 0xFFFFFF), argb(.55 * fade(b), 0xFFFFFF)); }
         }
         for (int i = to - 1; i >= from; i--) {
@@ -269,6 +274,11 @@ final class Styles {
             boolean miss = p.run.missed(i);
             int c = miss ? 0x55525F : tone(n);
             double k = fade(q) * (miss ? .5 : 1) * (p.run.waiting(i) ? seen(p, n, q) : 1), s = w / z(q), x = px(n.lane() + .5, q), y = py(q);
+            if (echo(i)) {
+                if (rock) arc(x, y, s * .4, s * .2, s * .07, 0, Math.PI * 2, argb(k, c));
+                else { double l = n.lane() + .07, e = n.lane() + .93, th = .019; patch(l, e, q - th, q - th * .45, argb(k, c), argb(k, c)); patch(l, e, q + th * .45, q + th, argb(k, c), argb(k, c)); patch(l, l + .05, q - th, q + th, argb(k, c), argb(k, c)); patch(e - .05, e, q - th, q + th, argb(k, c), argb(k, c)); }
+                continue;
+            }
             if (!miss) shine(x, y, s * .5, s * .3, c, k);
             if (rock) {
                 double r = s * .43;
@@ -354,6 +364,7 @@ final class Styles {
             boolean miss = p.run.missed(i);
             double k = fade(q) * (miss ? .4 : 1) * (p.run.waiting(i) ? seen(p, n, q) : 1), r = w * .42 / z(q);
             double[] f = slot(n.lane(), q), b = slot(n.lane(), q + .06);
+            if (echo(i)) { box(f[0] - r, f[1] - r, f[0] + r, f[1] + r, Math.max(1.2, r * .13), argb(k, c)); sign(f[0], f[1], r * .5, dir, argb(k * .6, c)); continue; }
             if (!miss) shine(f[0], f[1], r * 1.1, r * 1.1, c, k);
             double br = w * .42 / z(q + .06);
             if (miss) c = 0x55525F;
@@ -407,6 +418,7 @@ final class Styles {
                 if (b < top - 2 || a > y1) continue;
                 a = Math.max(top, a); b = Math.min(y1, b);
                 if (b <= a) continue;
+                if (echo(i)) { box(x + 1.5, a + 1, x + w - 1.5, b - 1, 2, argb(1, tone(n))); continue; }
                 int c = miss ? 0xD84A5A : hit(i) && !hold ? 0xB9B4C8 : 0x17131F;
                 rect(x + 1.5, a + 1, x + w - 1.5, b - 1, argb(hit(i) && !hold ? .5 : 1, c));
                 if (n.length() > 0) line(x + w / 2, a + 6, x + w / 2, b - 8, 2, argb(.8, tone(n)));
@@ -416,6 +428,7 @@ final class Styles {
                 continue;
             }
             int c = miss ? 0x55525F : tone(n, 0) != 0 ? tone(n, 0) : Highway.middle(n.lane(), lanes) ? Highway.GOLD : n.lane() % 2 == 0 ? 0xF1F4FF : 0x4F9BFF;
+            if (echo(i)) { if (y > top) box(x + 1, y - th / 2, x + w - 1, y + th / 2, 1.4, argb(1, c)); if (n.length() > 0) { double e = Math.max(top, line - len * (n.end() - t) / show); if (y > e) box(x + 4, e, x + w - 4, y, 1, argb(.7, c)); } continue; }
             if (n.length() > 0 && (!hit(i) || hold)) { double e = Math.max(top, line - len * (n.end() - t) / show), s = hold ? line : Math.min(line + 20, y); if (s > e) { rect(x + 3, e, x + w - 3, s, argb(hold ? .85 : .5, c)); rect(x + w * .4, e, x + w * .6, s, argb(.5, 0xFFFFFF)); } }
             if (hit(i) || q < -.15 || y < top) continue;
             rect(x + 1, y - th / 2, x + w - 1, y + th / 2, argb(1, mix(c, 0, .35))); rect(x + 2, y - th / 2 + 1, x + w - 2, y + th / 2 - 1, argb(1, c)); rect(x + 3, y - th / 2 + 1, x + w - 3, y - th / 2 + 2.4, 0x90FFFFFF);
@@ -454,6 +467,7 @@ final class Styles {
             double x = hx + d(n) * len, r = h * .29;
             boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
             int c = kind(style, n.lane(), lanes) == 0 ? red : blue;
+            if (echo(i)) { if (x > x0) circle(x, cy, r * 1.25, 2.4, argb(1, c)); continue; }
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) { rect(s, cy - r, e, cy + r, 0xFFFFC53A); oval(e, cy, r, r, 0xFFFFC53A); line(s, cy - r, e, cy - r, 2, 0xFFFFFFFF); line(s, cy + r, e, cy + r, 2, 0xFFFFFFFF); } }
             if (hit(i)) { double a = -d(n) * show / 420; if (a >= 0 && a < 1) face(hx + (x1 - hx) * .5 * a, cy - Math.sin(a * Math.PI * .6) * h * 1.5, r, c, 1 - a); continue; }
             if (x < x0 - r) continue;
@@ -500,6 +514,7 @@ final class Styles {
             if (skip(i, n)) continue;
             int k = kind(style, n.lane(), lanes);
             double q = d(n), x = hx + q * len, y = row[k];
+            if (echo(i)) { if (x > x0) box(x - r, y - r, x + r, y + r, 2, argb(1, k == 0 ? 0x6FD04A : 0x8E6BFF)); continue; }
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) { rect(s, y - r * .35, e, y + r * .35, argb(.8, col[k])); rect(s, y - r * .1, e, y + r * .1, 0xC0FFFFFF); oval(e, y, r * .6, r * .6, argb(1, col[k])); } }
             boolean gone = hit(i);
             double a = -q * show / 380;
@@ -542,6 +557,7 @@ final class Styles {
             if (skip(i, n)) continue;
             double x = hx + d(n) * len, y = cy + (2 - (n.lane() + .5) * 4.0 / lanes) * gap;
             int c = p.run.missed(i) ? 0xB7AEA0 : mix(tone(n), 0, .25);
+            if (echo(i)) { if (x > x0 + 34) arc(x, y, gap * .7, gap * .5, 1.6, 0, Math.PI * 2, argb(1, c)); continue; }
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) rect(s, y - gap * .18, e, y + gap * .18, argb(.75, c)); }
             if (hit(i)) { double a = -d(n) * show / 350; if (a >= 0 && a < 1) { oval(hx, y, gap * (.8 + a * 2), gap * (.8 + a * 2), argb(.6 * (1 - a), tone(n)), argb(0, tone(n))); note(hx, y - a * gap * 3, gap, c, 1 - a); } continue; }
             if (x > x0 + 34) { if (n.kind().avoid()) badge(n.kind(), x, y, gap * .8, 1); else { note(x, y, gap, c, 1); badge(n.kind(), x + gap, y - gap, gap * .55, 1); } if (boost) shine(x, y, gap, gap, c, .6); }
@@ -572,7 +588,7 @@ final class Styles {
     private void places() {
         boolean osu = style == Style.CIRCLES;
         double r = Math.min(26, Math.min(x1 - x0, y1 - y0) * .1), ahead = osu ? .62 : .75;
-        rect(x0, y0, x1, y1, argb(Config.now.cover * .75, 0x0B0A14));
+        soft(0x0B0A14, 0x0B0A14, .85);
         int from = first(12000), to = last(show * ahead);
         if (osu) for (int i = Math.max(from, 1); i < to; i++) { // dots leading the way
             if (hit(i) || notes.get(i).time() - notes.get(i - 1).time() > 900 || notes.get(i).time() == notes.get(i - 1).time() || !p.run.waiting(i)) continue;
@@ -591,6 +607,7 @@ final class Styles {
             if (hit(i) && !hold) { double a = (t - Math.max(n.time(), n.end())) / 260; if (a >= 0 && a < 1) { circle(s[0], s[1], r * (1 + a * .7), 3 * (1 - a), argb(1 - a, c)); oval(s[0], s[1], r * (1 + a * .4), r * (1 + a * .4), argb(.5 * (1 - a), 0xFFFFFF), argb(0, c)); } continue; }
             double k = miss ? Math.max(0, 1 - (t - n.time() - 165) / 250) : Math.min(1, (1 - q) * 3);
             if (k <= 0) continue;
+            if (echo(i)) { circle(s[0], s[1], r * .92, 2.4, argb(k, c)); if (k > .1) text(Tutorial.key(n.lane(), lanes), s[0], s[1], r / 14, argb(k * .8, c)); continue; }
             double[] e = null;
             if (n.length() > 0) { // a slide to follow
                 double an = i * 2.4, l = Math.min(r * 5, r * 1.5 + n.length() / show * (x1 - x0) * .4);
@@ -624,6 +641,13 @@ final class Styles {
         if (mine) meter(x1 - 30, y0 + 20);
         said((x0 + x1) / 2, y1 - 26, 1.4);
     }
+    /** Darkness behind the notes, without hard edges. */
+    private void soft(int top, int bottom, double k) {
+        double a = Math.min(1, Config.now.cover * k), e = Math.min(40, (x1 - x0) * .14), f = Math.min(24, (y1 - y0) * .1);
+        double[] X = {x0, x0 + e, x1 - e, x1}, Y = {y0, y0 + f, y1 - f, y1};
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) quad(X[i], Y[j], shade(i, j, a, top, bottom), X[i + 1], Y[j], shade(i + 1, j, a, top, bottom), X[i + 1], Y[j + 1], shade(i + 1, j + 1, a, top, bottom), X[i], Y[j + 1], shade(i, j + 1, a, top, bottom));
+    }
+    private static int shade(int i, int j, double a, int top, int bottom) { return argb(i == 0 || i == 3 || j == 0 || j == 3 ? 0 : a, j < 2 ? top : bottom); }
     /** left = square, down = cross, up = triangle, right = circle, middle = diamond */
     private void shape(double x, double y, double r, int dir, int c) {
         switch (dir) {
@@ -662,6 +686,7 @@ final class Styles {
             // it grows in the middle first, then flies
             double f = Math.min(1.2, (1 - q) / .75 - .333), grow = Math.min(1, (1 - q) * 4), at = R * (.2 + .8 * Math.max(0, f)), x = cx + Math.cos(a) * at, y = cy + Math.sin(a) * at;
             int c = miss ? 0x55525F : tone(n);
+            if (echo(i)) { circle(x, y, r * grow, 2, argb(k, c)); continue; }
             boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
             if (n.length() > 0) { double qe = (n.end() - t) / show / ahead, fe = Math.max(0, Math.min(1, (1 - qe) / .75 - .333)), ea = R * (.2 + .8 * fe), ex = cx + Math.cos(a) * ea, ey = cy + Math.sin(a) * ea; line(ex, ey, x, y, r * 1.7, argb(k, c)); line(ex, ey, x, y, r * .9, argb(k, 0x15102B)); oval(ex, ey, r * .85, r * .85, argb(k, c)); }
             if (twin) circle(x, y, r * grow * 1.15, 2, argb(k, Highway.GOLD));
@@ -685,7 +710,7 @@ final class Styles {
         int i = o.on(t), b = Math.max(0, i - 1);
         double e = t < o.time[0] ? 1 : 1 - Math.exp(-(t - o.time[i]) / 140), mx = x0 + (x1 - x0) * .42, my = (y0 + y1) / 2;
         double camX = o.x[b] + (o.x[i] - o.x[b]) * e, camY = o.y[b] + (o.y[i] - o.y[b]) * e;
-        quad(x0, y0, argb(Config.now.cover * .8, 0x140F2B), x1, y0, argb(Config.now.cover * .8, 0x140F2B), x1, y1, argb(Config.now.cover, 0x07060F), x0, y1, argb(Config.now.cover, 0x07060F));
+        soft(0x140F2B, 0x07060F, 1.1);
         int from = Math.max(0, i - 6), to = i;
         while (to + 1 < o.time.length && to - i < 34 && o.time[to + 1] < t + ahead) to++;
         double[] X = new double[to - from + 2], Y = new double[X.length], A = new double[X.length];

@@ -78,7 +78,7 @@ public class PlayScreen extends Screen {
         }
         if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
         bars(g, me, foe, show);
-        tag(g, me, at, arrows ? height * .5 - 40 : 30);
+        tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
         if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
         show.front(g, width, height);
         if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
