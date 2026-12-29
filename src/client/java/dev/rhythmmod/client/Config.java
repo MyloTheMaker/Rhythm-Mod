@@ -12,7 +12,7 @@ public final class Config {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     public static Config now = new Config();
 
-    public String skin = "arrow", hatLook = "lanes", instrument = "microphone", diff = "normal";
+    public String skin = "arrow", style = "classic", hatLook = "lanes", instrument = "microphone", diff = "normal";
     public boolean down = false, tilt = false, camera = true, bump = true, fail = false, center = false, hat = false, splash = true, met = false, botplay = false;
     public double speed = 1, volume = .8, delay = 0, cover = .45;
     public int hatPort = 36505;
@@ -29,6 +29,7 @@ public final class Config {
         if (now.keys == null || now.keys.length != d.length) now.keys = d;
         for (int i = 0; i < d.length; i++) if (now.keys[i] == null || now.keys[i].length != d[i].length) now.keys[i] = d[i];
         if (now.skin == null) now.skin = "arrow";
+        if (now.style == null) now.style = "classic";
         if (now.hatLook == null) now.hatLook = "lanes";
         if (!RhythmMod.INSTRUMENTS.containsKey(now.instrument)) now.instrument = "microphone";
         if (now.diff == null) now.diff = "normal";

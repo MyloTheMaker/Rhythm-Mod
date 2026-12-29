@@ -132,7 +132,7 @@ final class Tutorial {
     }
 
     static String key(int lane) { return key(lane, Session.me == null ? 4 : Session.me.part.lanes); }
-    private static String key(int lane, int of) { String s = InputConstants.Type.KEYSYM.getOrCreate(Config.now.keysFor(of)[lane]).getDisplayName().getString(); return s.length() > 5 ? s.substring(0, 5) : s; }
+    static String key(int lane, int of) { String s = InputConstants.Type.KEYSYM.getOrCreate(Config.now.keysFor(of)[lane]).getDisplayName().getString(); return s.length() > 5 ? s.substring(0, 5) : s; }
 
     static void draw(GuiGraphics g, int width, int height, double t) {
         if (step >= STEPS.size()) return;

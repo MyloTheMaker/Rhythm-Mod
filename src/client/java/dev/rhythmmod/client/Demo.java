@@ -35,9 +35,17 @@ final class Demo {
         if (ticks >= 174 && ticks < 190 && (ticks - 174) % 5 == 0) shot(mc, "animate" + (ticks - 174) / 5);
         if (ticks == 192) mc.setScreen(new BrowseScreen(null));
         if (ticks == 205) shot(mc, "browse");
-        if (ticks == 210) next(mc);
+        if (ticks >= 210 && ticks < 210 + 30 * 13) { // every style's preview
+            int k = (ticks - 210) / 30;
+            if ((ticks - 210) % 30 == 0) { Config.now.style = Styles.Style.values()[k].id; mc.setScreen(new StyleScreen(null)); }
+            if ((ticks - 210) % 30 == 28) { shot(mc, "style_" + Config.now.style); Config.now.style = "classic"; }
+        }
+        if (ticks == 610) next(mc);
         if (show < 0) return;
         at++;
+        if (show < SHOWS.length && at < 480) Config.now.style = Styles.Style.values()[(show * 3 + (at > 382 ? 2 : at > 332 ? 1 : 0)) % 13 + (show == 0 && at < 1 ? 1 : 0)].id;
+        if (at == 480) Config.now.style = "classic";
+        if (at == 420 && Session.me != null) { Session.me.run.energy = Math.max(.6, Session.me.run.energy); Session.boost(); RhythmMod.LOG.info("DEMO overdrive runs {}", Session.me.run.boosting(Session.time())); }
         play();
         if (at == 330 || at == 380 || at == 470) shot(mc, "show" + show + "_" + at);
         if (at == 480) { RhythmMod.LOG.info("DEMO show {} score {} combo {} missed {} time {} on {}", show, Session.me == null ? -1 : Session.me.score, Session.me == null ? -1 : Session.me.combo, Session.me == null ? -1 : Session.me.run.counts[4], Session.time(), Session.on); if (show == SHOWS.length - 1) { Session.sound.seek(Session.song.length - 500); Session.sound.play(); } else next(mc); }

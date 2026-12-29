@@ -18,6 +18,7 @@ public class SettingsScreen extends Screen {
     @Override protected void init() {
         Config c = Config.now;
         int w = Math.min(230, width / 2 - 16), a = width / 2 - w - 6, b = width / 2 + 6, y = 34, h = 19;
+        addRenderableWidget(new Ui.Flat(a, y, w, 16, "Game style: " + Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK)); y += h;
         addRenderableWidget(new Ui.Pick(a, y, w, "Notes look like", () -> new String[]{"Arrows", "Gems", "Hearts", "Bars"}[find(Highway.SKINS, c.skin)], d -> c.skin = Highway.SKINS[Ui.wrap(find(Highway.SKINS, c.skin) + d, 4)]));
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Direction", () -> c.down ? "Coming down" : "Going up", d -> c.down = !c.down));
         addRenderableWidget(new Ui.Pick(a, y += h, w, "Highway", () -> c.tilt ? "Tilted away" : "Flat", d -> c.tilt = !c.tilt));

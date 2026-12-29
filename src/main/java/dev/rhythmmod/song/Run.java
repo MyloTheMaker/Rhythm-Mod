@@ -27,6 +27,13 @@ public final class Run {
     public final int[] counts = new int[5];
     public double health = .5;
     private double worth;
+    /** Overdrive: how full it is (0 to 1), and from when to when it runs. */
+    public double energy;
+    private double boostFrom = -1e9, boostTill = -1e9;
+    public boolean boosting(double t) { return t >= boostFrom && t < boostTill; }
+    public double boostLeft(double t) { return boosting(t) ? (boostTill - t) / 16000 : 0; }
+    /** Uses it up, if there is at least half. */
+    public boolean boost(double t) { if (energy < .5 || boosting(t)) return false; boostFrom = t; boostTill = t + energy * 16000; energy = 0; return true; }
     /** how early (-) or late (+) the hits were, for the delay setting */
     public double offBy;
     public int offCount;
@@ -87,7 +94,8 @@ public final class Run {
         counts[j.ordinal()]++;
         seen++;
         worth += j.worth;
-        score += j.points + Math.min(combo, 100);
+        score += (j.points + Math.min(combo, 100)) * (boosting(n.time()) ? 2 : 1);
+        if (!boosting(n.time())) energy = Math.min(1, energy + (j == Judge.SICK ? .0125 : j == Judge.GOOD ? .008 : .002));
         best = Math.max(best, ++combo);
         health = Math.min(1, health + new double[]{.023, .015, .004, -.01}[j.ordinal()]);
         if (n.length() > 0) { holding[n.lane()] = i; letGo[n.lane()] = -1; heldTo[n.lane()] = n.time(); }
@@ -121,7 +129,7 @@ public final class Run {
             if (letGo[l] >= 0 && t - letGo[l] > 180 && letGo[l] < end - 150) { holding[l] = -1; if (combo > 0) combo = 0; health = Math.max(0, health - .02); continue; }
             if (to > heldTo[l]) {
                 int was = (int) (heldTo[l] / 10), now = (int) (to / 10);
-                score += (now - was) * 2;
+                score += (now - was) * (boosting(to) ? 4 : 2);
                 health = Math.min(1, health + (now - was) * .00045);
                 heldTo[l] = to;
             }

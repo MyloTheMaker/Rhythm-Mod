@@ -360,8 +360,30 @@ public final class Session {
     private static void light(Player p, int lane, boolean hold) { p.lit[lane] = System.nanoTime(); p.missedAt = 0; Performers.hit(p.id, lane, hold); }
     private static void missed(Player p) { p.missedAt = p.saidAt = System.nanoTime(); p.said = Run.Judge.MISS; }
 
+    /** Overdrive: everything counts double for a while. */
+    static void boost() {
+        if (me == null || !on || failed || Tutorial.on() || !me.run.boost(time())) return;
+        if (mc().player != null) mc().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.BEACON_POWER_SELECT, 1.4f));
+    }
+    /** In the styles with two kinds of notes: the lane each key really went to. */
+    private static final int[] went = {0, 1, 2, 3, 4, 5, 6, 7, 8};
+
     /** You pressed a lane. */
     static void press(int lane) {
+        if (me != null && lane < went.length) {
+            went[lane] = lane;
+            Styles.Style s = Styles.now();
+            if (s.pairs() && !mode.equals("battle") && !auto) {
+                double best = 1e9;
+                for (int i = me.run.first(); i < me.run.notes.size(); i++) {
+                    Note n = me.run.notes.get(i);
+                    if (n.time() > time() + Run.LATE) break;
+                    if (!me.run.waiting(i) || n.time() < time() - Run.LATE || Styles.kind(s, n.lane(), me.part.lanes) != Styles.kind(s, lane, me.part.lanes)) continue;
+                    if (n.time() < best) { best = n.time(); went[lane] = n.lane(); }
+                }
+                lane = went[lane];
+            }
+        }
         if (me == null || !on || failed || auto || !sound.running() || lane >= me.part.lanes) return;
         me.down[lane] = System.nanoTime();
         downs.add(lane);
@@ -375,6 +397,7 @@ public final class Session {
         } else if (!again) Performers.hit(me.id, lane, false);
     }
     static void release(int lane) {
+        if (lane < went.length) lane = went[lane];
         if (me == null || lane >= me.part.lanes || auto && me.down[lane] != 0 && me.run.held(lane)) return;
         me.down[lane] = 0;
         ups.add(lane);
