@@ -61,6 +61,6 @@ public class StyleScreen extends Screen {
         g.disableScissor();
         int y = height - 54;
         for (var l : font.split(Component.literal(s.tip), w - 4)) { g.drawString(font, l, x + 2, y, Ui.TEXT, false); y += 10; }
-        g.drawString(font, "Overdrive works in all of them: press Shift when the ring is half full", x + 2, height - 20, 0xFF7F79A3, false);
+        g.drawString(font, "Overdrive works in all of them: press Shift when the meter is half full", x + 2, height - 20, 0xFF7F79A3, false);
     }
 }

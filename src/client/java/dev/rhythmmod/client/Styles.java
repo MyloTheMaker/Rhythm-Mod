@@ -177,8 +177,8 @@ final class Styles {
                 oval(x, y, r, r * .5, 0xFF15110F); arc(x, y, r * .88, r * .42, r * .2, 0, Math.PI * 2, argb(1, color(l)));
                 oval(x, y - (on ? 0 : r * .12), r * .5, r * .26, argb(1, on ? color(l) : 0x55504A));
             } else {
-                patch(l + .07, l + .93, -.022, .022, argb(on ? .9 : .28, color(l)), argb(on ? .9 : .28, color(l)));
-                for (double[] q : new double[][]{{-.027, -.02}, {.02, .027}}) patch(l + .05, l + .95, q[0], q[1], argb(1, mix(color(l), 0xFFFFFF, .45)), argb(1, mix(color(l), 0xFFFFFF, .45)));
+                patch(l + .07, l + .93, -.012, .012, argb(on ? .9 : .28, color(l)), argb(on ? .9 : .28, color(l)));
+                for (double[] q : new double[][]{{-.016, -.011}, {.011, .015}}) patch(l + .05, l + .95, q[0], q[1], argb(1, mix(color(l), 0xFFFFFF, .45)), argb(1, mix(color(l), 0xFFFFFF, .45)));
             }
         }
         int from = first(12000), to = last(show * 1.02);
@@ -187,7 +187,7 @@ final class Styles {
             if (n.length() <= 0 || hit(i) && !p.run.holds(i)) continue;
             double s = p.run.holds(i) ? 0 : Math.max(-.13, d(n)), e = Math.min(1, (n.end() - t) / show);
             if (e <= s) continue;
-            int c = p.run.missed(i) ? 0x55525F : boost ? 0xFFD84A : color(n.lane());
+            int c = p.run.missed(i) ? 0x55525F : boost ? mix(color(n.lane()), 0xFFD84A, .45) : color(n.lane());
             double half = rock ? .09 : .2, glow = p.run.holds(i) ? .95 : .7;
             for (int k = 0; k < 5; k++) { double a = s + (e - s) * k / 5, b = s + (e - s) * (k + 1) / 5; patch(n.lane() + .5 - half, n.lane() + .5 + half, a, b, argb(glow * fade(a), c), argb(glow * fade(b), c)); patch(n.lane() + .5 - half * .3, n.lane() + .5 + half * .3, a, b, argb(.55 * fade(a), 0xFFFFFF), argb(.55 * fade(b), 0xFFFFFF)); }
         }
@@ -196,7 +196,7 @@ final class Styles {
             double q = d(n);
             if (q < -.15 || hit(i)) continue;
             boolean miss = p.run.missed(i);
-            int c = miss ? 0x55525F : boost ? 0xFFD84A : color(n.lane());
+            int c = miss ? 0x55525F : boost ? mix(color(n.lane()), 0xFFD84A, .45) : color(n.lane());
             double k = fade(q) * (miss ? .5 : 1), s = w / z(q), x = px(n.lane() + .5, q), y = py(q);
             if (rock) {
                 double r = s * .43;
@@ -204,7 +204,7 @@ final class Styles {
                 oval(x, y - r * .2, r * .46, r * .24, argb(k, 0x15110F)); oval(x, y - r * .25, r * .4, r * .2, argb(k, 0xFFFFFF));
             } else {
                 boolean star = Highway.middle(n.lane(), lanes);
-                double l = n.lane() + .07, r = n.lane() + .93, th = .03, h = s * .15;
+                double l = n.lane() + .07, r = n.lane() + .93, th = .019, h = s * .13;
                 patch(l - .03, r + .03, q - th * 1.7, q + th * 1.7, argb(.28 * k, c), argb(.28 * k, c));
                 double fy = py(q - th);
                 quad(px(l, q - th), fy, px(r, q - th), fy, px(r, q - th), fy + h * .55, px(l, q - th), fy + h * .55, argb(k, mix(c, 0, .5))); // the front of the bar
@@ -223,7 +223,7 @@ final class Styles {
                 oval(x, near, w * .5, w * .26, argb(.8 * k, 0xFFF3C0), argb(0, c));
             } else { // a pillar of light
                 quad(px(l + .05, 0), near, argb(.75 * k, c), px(l + .95, 0), near, argb(.75 * k, c), px(l + .8, 0), near - w * 2.1, argb(0, c), px(l + .2, 0), near - w * 2.1, argb(0, c));
-                patch(l + .05, l + .95, -.03, .03, argb(k, 0xFFFFFF), argb(k, 0xFFFFFF));
+                patch(l + .05, l + .95, -.016, .016, argb(k, 0xFFFFFF), argb(k, 0xFFFFFF));
             }
         }
         if (keys) for (int l = 0; l < lanes; l++) label(l, px(l + .5, 0), near + w * .42, 1);
@@ -427,7 +427,7 @@ final class Styles {
             slime(x, y + (gone ? 0 : r * (1 - sq) - (k == 1 ? hop * 5 : 0)), r, sq, k == 0 ? 0x6FD04A : 0x8E6BFF, al, k == 1);
         }
         if (keys || Session.time() < 0) { text("air: " + names(1), hx, row[1] - r * 1.7, 1, 0xFFFFFFFF); text("ground: " + names(0), hx, cy + h / 2 - 5, 1, 0xFFFFFFFF); }
-        if (mine) meter(x1 - 40, cy - h / 2 + 16);
+        if (mine) meter(x1 - 40, cy - h / 2 - 18);
         said(hx + 90, cy, 1.5);
     }
     private void slime(double x, double y, double r, double sq, int c, double a, boolean wings) {

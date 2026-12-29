@@ -22,6 +22,30 @@ New to rhythm games? Press **Help** in the song menu and play the tutorial. It s
 
 If hits feel off, play a song and look at the results: the mod measures how early or late you were and can set the delay for you (Bluetooth headphones need this).
 
+## Game styles
+
+Song menu > **Game style** (also in Settings) plays any song as a different kind of rhythm game, with a preview of each:
+
+| Style | Like |
+|---|---|
+| Arrows | Friday Night Funkin' |
+| Main Stage | Fortnite Festival |
+| Rock Neck | Guitar Hero, Clone Hero |
+| Dance Pad | DDR, StepMania: arrows coloured by the beat |
+| Circles | osu! |
+| Festival Drum | Taiko: inside and outside keys |
+| Ring | maimai |
+| Block Slicer | Beat Saber |
+| Targets | Project DIVA |
+| Runner | Muse Dash: ground and air keys |
+| Key Machine | beatmania, DJMAX |
+| Piano Tiles | Piano Tiles |
+| Sheet Music | reading notes off a stave |
+
+The notes and keys are the same in all of them, so everybody in a group can pick their own. In Festival Drum and Runner any key of the right kind works, except in battles.
+
+**Overdrive:** good hits fill a meter. From half full, press **Shift** (or a trigger on a controller) and everything counts double until it runs out.
+
 ## Your own poses
 
 Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, the star in the middle, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
