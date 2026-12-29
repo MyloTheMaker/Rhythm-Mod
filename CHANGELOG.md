@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.0]
 
 - The mod is called Encore Edition now. The file has a new name too, so **take the old rhythmmod jar out of your mods folder**. Songs, scores and worlds stay as they are
 - A new main menu instead of the game's: you in your own skin, with the band behind you
