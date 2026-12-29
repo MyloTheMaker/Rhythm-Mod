@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Fixed people without a portrait being cut in half in the dialogue
+
 ## [1.2.0]
 
 - A main menu with Weeks, Freeplay (the old song menu), Find songs, Poses, Settings and Help

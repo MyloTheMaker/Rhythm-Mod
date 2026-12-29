@@ -148,7 +148,7 @@ final class Demo {
             return;
         }
         chat = 0;
-        if (ticks == 700 && !Session.on) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
+        if (ticks == 1300 && !Session.on && again == 0 && !(mc.screen instanceof PlayScreen)) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
         if (Session.on && Session.me != null && Session.sound != null) {
             play();
             double t = Session.time();

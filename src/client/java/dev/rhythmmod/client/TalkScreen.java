@@ -134,7 +134,10 @@ public class TalkScreen extends Screen {
         g.setColor(v, v, v, 1);
         float to = (float) (x + (side == 0 ? 60 : -60));
         // waist up: the box covers the rest
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x - tall * .6), (int) (cy - tall), (int) (x + tall * .6), (int) (cy + tall), s, .0625f, to, (float) (cy - tall * .4), e);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 130); // well in front of the background, or parts of them end up behind it
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x - tall * .6), (int) (cy - tall), (int) (x + tall * .6), (int) (cy + tall), s, .0625f, to, cy, e);
+        g.pose().popPose();
         g.setColor(1, 1, 1, 1);
     }
 
@@ -149,7 +152,7 @@ public class TalkScreen extends Screen {
         person(g, 1, floor, p);
         g.flush();
         g.pose().pushPose();
-        g.pose().translate(0, 0, 350);
+        g.pose().translate(0, 0, 400);
         Talk.Line l = lines.get(Math.min(at, lines.size() - 1));
         int x0 = Math.max(10, width / 2 - 260), x1 = width - x0, side = l.who().isEmpty() ? -1 : talk.onRight(l.who()) ? 1 : 0;
         g.fill(x0, floor, x1, height - 14, 0xF0141222);
