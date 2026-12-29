@@ -144,7 +144,7 @@ final class Demo {
         if (mc.screen instanceof TalkScreen q) {
             if (chat++ == 0) talks++;
             if (chat % 6 == 0) q.next();
-            if (chat == 39 || chat == 75) { shot(mc, "talk" + talks + (chat == 39 ? "a" : "b")); RhythmMod.LOG.info("DEMO talk {}", talks); }
+            if (chat == 39 || chat == 75) { shot(mc, "talk" + talks + (chat == 39 ? "a" : "b")); RhythmMod.LOG.info("DEMO talk {} health {}", talks, mc.player.getHealth()); }
             return;
         }
         chat = 0;

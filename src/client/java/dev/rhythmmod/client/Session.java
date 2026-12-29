@@ -596,6 +596,10 @@ public final class Session {
     /** Twenty times a second. */
     static void tick() {
         Week.tick();
+        if ((song != null && me != null || mc().screen instanceof TalkScreen) && mc().player != null) {
+            if (mc().player.tickCount % 40 == 0) send(Msg.of("busy")); // mobs leave you alone meanwhile
+            if (solo && song != null && mc().player.isDeadOrDying()) { Week.stop(); leave(); return; }
+        }
         if (mc().level == null) { shown = -1; asked = ""; if (song != null || lobby != null) { lobby = null; stop(); } Performers.clear(); return; }
         if (me != null) { for (int i : me.run.let) hits.add(i << 3 | 5); me.run.let.clear(); }
         if (on) {

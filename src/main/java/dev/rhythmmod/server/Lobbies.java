@@ -34,6 +34,7 @@ public final class Lobbies {
     private static int last;
 
     public static void init() {
+        Peace.start();
         ServerPlayNetworking.registerGlobalReceiver(Msg.TYPE, (m, c) -> handle(c.player(), m.tag()));
         ServerPlayNetworking.registerGlobalReceiver(Chunk.TYPE, (m, c) -> { Lobby l = of(c.player().getUUID()); if (l != null) l.chunk(c.player(), m); });
         ServerTickEvents.END_SERVER_TICK.register(s -> { for (Lobby l : List.copyOf(ALL.values())) l.tick(); });
@@ -75,6 +76,7 @@ public final class Lobbies {
     private static Component button(String text, String command, ChatFormatting color) { return Component.literal(text).withStyle(s -> s.withColor(color).withBold(true).withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))); }
 
     private static void handle(ServerPlayer p, CompoundTag t) {
+        if (t.getString("k").equals("busy")) { Peace.keep(p); return; }
         Lobby l = of(p.getUUID());
         switch (t.getString("k")) {
             case "create" -> {

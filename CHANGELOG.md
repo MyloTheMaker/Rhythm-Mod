@@ -6,6 +6,7 @@
 - Everybody in the stories has a skin now, on the stage and when they talk: Vee, Nova, Echo, Juno, Moth, the Virus, the Glitch King, and the Rhythm Bot for all other songs. Mirror You wears yours
 - New twist, Power cut: the light runs on you in any song
 - The stories of the first two weeks are rewritten
+- Mobs can't hurt you while you play a song or somebody talks to you, and if something else kills you, the song ends
 
 ## [1.2.1]
 

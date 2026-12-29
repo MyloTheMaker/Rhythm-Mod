@@ -102,12 +102,12 @@ final class Show {
             var p = Styles.pen(g);
             p.quad(0, 0, argb(dawn * .5, 0x3A4FA8), w, 0, argb(dawn * .5, 0x3A4FA8), w, h * .55, argb(dawn * .6, 0xE86A7A), 0, h * .55, argb(dawn * .6, 0xE86A7A));
             p.quad(0, h * .55, argb(dawn * .6, 0xE86A7A), w, h * .55, argb(dawn * .6, 0xE86A7A), w, h, argb(dawn * .75, 0xFFC25A), 0, h, argb(dawn * .75, 0xFFC25A));
-            double x = w * .5, y = h * (1.12 - .62 * dawn), r = h * .13;
+            double x = w * .5, y = h * (1.12 - .94 * dawn), r = h * .1;
             Glow.begin(g);
-            Glow.spot(x, y, r * 5, 0xFFB45A, .7 * dawn);
+            Glow.spot(x, y, r * 5, 0xFFB45A, .6 * dawn);
             for (int i = 0; i < 12; i++) { double q = i * Math.PI / 6 + System.nanoTime() / 1.4e10, s = r * 7; Glow.quad(x, y, .22 * dawn, x, y, .22 * dawn, x + Math.cos(q + .11) * s, y + Math.sin(q + .11) * s, 0, x + Math.cos(q - .11) * s, y + Math.sin(q - .11) * s, 0, 0xFFD890); }
             Glow.end();
-            p.oval(x, y, r, r, argb(Math.min(1, dawn * 1.4), 0xFFF1C4));
+            p.oval(x, y, r, r, argb(Math.min(.8, dawn), 0xFFF1C4));
             g.flush();
         }
         if (kiai) { double p = Math.exp(-(beat - Math.floor(beat)) * 4); Glow.begin(g); Glow.quad(0, h, .28 + .22 * p, w, h, .28 + .22 * p, w, h * .55, 0, 0, h * .55, 0, (int) Math.floor(beat) % 2 == 0 ? Highway.PINK : Highway.CYAN); Glow.end(); }

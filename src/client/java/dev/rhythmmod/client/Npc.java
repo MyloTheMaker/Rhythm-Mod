@@ -20,6 +20,7 @@ final class Npc extends RemotePlayer {
         for (String s : new String[]{"vee", "nova", "juno"}) skin(s, PlayerSkin.Model.SLIM);
         for (String s : new String[]{"echo", "moth", "virus", "glitch_king", "bot"}) skin(s, PlayerSkin.Model.WIDE);
         SKINS.put("rhythm_bot", SKINS.get("bot"));
+        SKINS.put("sparks", SKINS.get("virus")); // what it calls itself in Loose Wires
     }
     private static void skin(String n, PlayerSkin.Model m) { SKINS.put(n, new PlayerSkin(RhythmMod.id("textures/entity/npc/" + n + ".png"), null, null, null, m, true)); }
     /** who you play against in the songs of the first two weeks; later ones say so themselves */
