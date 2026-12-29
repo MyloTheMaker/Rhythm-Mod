@@ -24,7 +24,22 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); }
+
+    static void overdrive() {
+        Part p = new Part("main", "P", "piano");
+        for (int i = 0; i < 100; i++) p.notes.add(new Note(i * 200, i % 4, 0, -1));
+        Run r = new Run(p);
+        for (int i = 0; i < 30; i++) r.hit(i, Run.Judge.SICK);
+        ok(!r.boost(6000), "no overdrive before it's half full");
+        for (int i = 30; i < 50; i++) r.hit(i, Run.Judge.SICK);
+        ok(r.energy >= .5 && r.boost(9990) && r.energy == 0 && !r.boost(9995), "overdrive starts once");
+        int was = r.score;
+        r.hit(50, Run.Judge.SICK);
+        ok(r.score - was == 2 * (350 + 50) && r.energy == 0, "everything counts double: " + (r.score - was));
+        ok(r.boosting(12000) && !r.boosting(9990 + 16000), "and it ends");
+    }
+
 
     static void games() throws Exception {
         Draft d = one(of("Mai", "maidata.txt", "&title=Round\n&artist=Z\n&first=1\n&lv_4=12\n&inote_4=(120){4}1,2/6,,4h[4:2],\n{8}8-1[4:1],7,\n||note\nE\n&inote_5=(120){4}18,E\n", "track.mp3", "x"));
