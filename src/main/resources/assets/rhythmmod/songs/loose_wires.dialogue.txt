@@ -4,4 +4,8 @@ You: Then what are we standing in the dark for?
 Virus: atmosphere
 Vee: ...That came out of the speakers.
 Virus: i was in your cables. they were so quiet before you came
-Virus: play the wires with me. some of them bite
+Virus [happy]: play the wires with me. some of them bite
+
+@face Virus = virus.png
+@face Virus [happy] = virus_happy.png
+@face Virus [sad] = virus_sad.png

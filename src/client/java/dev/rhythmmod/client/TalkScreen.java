@@ -56,7 +56,8 @@ public class TalkScreen extends Screen {
         addRenderableWidget(new Ui.Flat(width - 62, 8, 54, 16, "Skip", this::finish));
         if (loaded) return;
         loaded = true;
-        for (String f : new java.util.HashSet<>(talk.faces.values())) try (var s = Files.newInputStream(folder.resolve(f))) {
+        for (String f : new java.util.HashSet<>(talk.faces.values())) try (var s = Files.exists(folder.resolve(f)) ? Files.newInputStream(folder.resolve(f)) : TalkScreen.class.getResourceAsStream("/assets/rhythmmod/textures/gui/story/" + f)) {
+            if (s == null) continue;
             NativeImage i = NativeImage.read(s);
             if (i.getWidth() > 4096 || i.getHeight() > 4096) { i.close(); continue; }
             faces.put(f, new Face(minecraft.getTextureManager().register("rhythmmod_face", new DynamicTexture(i)), i.getWidth(), i.getHeight()));
@@ -100,7 +101,7 @@ public class TalkScreen extends Screen {
     @Override public boolean isPauseScreen() { return false; }
 
     private LivingEntity body(String who) {
-        if (Talk.you(who) || minecraft.level == null) return minecraft.player;
+        if (Talk.you(who) || who.equalsIgnoreCase("Mirror You") || minecraft.level == null) return minecraft.player;
         return bodies.computeIfAbsent(who.toLowerCase(), k -> new RemotePlayer(minecraft.level, new GameProfile(UUID.nameUUIDFromBytes(("rhythmmod " + k).getBytes(StandardCharsets.UTF_8)), "Someone")));
     }
     private void person(GuiGraphics g, int side, int floor, float partial) {
@@ -129,11 +130,11 @@ public class TalkScreen extends Screen {
         }
         LivingEntity e = body(l.who());
         if (e == null) return;
-        int s = (int) (tall * .62), cy = (int) (floor - tall * .42 - hop);
+        int s = (int) (tall * .74), cy = (int) (floor - tall * .27 - hop);
         g.setColor(v, v, v, 1);
         float to = (float) (x + (side == 0 ? 60 : -60));
         // waist up: the box covers the rest
-        InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x - tall * .6), (int) (cy - tall * .8), (int) (x + tall * .6), Math.max(cy + 20, floor + 4), s, -.28f, to, (float) (cy - tall * .1), e);
+        InventoryScreen.renderEntityInInventoryFollowsMouse(g, (int) (x - tall * .6), (int) (cy - tall), (int) (x + tall * .6), (int) (cy + tall), s, .0625f, to, (float) (cy - tall * .4), e);
         g.setColor(1, 1, 1, 1);
     }
 
@@ -151,7 +152,7 @@ public class TalkScreen extends Screen {
         g.pose().translate(0, 0, 350);
         Talk.Line l = lines.get(Math.min(at, lines.size() - 1));
         int x0 = Math.max(10, width / 2 - 260), x1 = width - x0, side = l.who().isEmpty() ? -1 : talk.onRight(l.who()) ? 1 : 0;
-        g.fill(x0, floor, x1, height - 10, 0xF0141222);
+        g.fill(x0, floor, x1, height - 14, 0xF0141222);
         g.fill(x0, floor, x1, floor + 2, 0xFF000000 | color);
         if (side >= 0) {
             String n = l.who().equalsIgnoreCase("you") ? minecraft.getUser().getName() : l.who();
@@ -164,14 +165,14 @@ public class TalkScreen extends Screen {
         // broken into lines as a whole, so words don't jump to the next one while they're typed
         for (var part : font.getSplitter().splitLines(w, x1 - x0 - 24, net.minecraft.network.chat.Style.EMPTY)) {
             String s = part.getString();
-            if (left <= 0 || y > height - 20) break;
+            if (left <= 0 || y > height - 24) break;
             String show = s.substring(0, Math.min(s.length(), left));
             g.drawString(font, show, side < 0 ? (x0 + x1 - font.width(s)) / 2 : x0 + 12, y, side < 0 ? 0xFFCFC9EE : 0xFFFFFFFF, false);
             left -= s.length() + 1;
             y += 11;
         }
-        if (typed >= w.length() && ticks / 8 % 2 == 0) g.drawString(font, "\u25B6", x1 - 14, height - 21, 0xFF000000 | color, false);
-        g.drawString(font, Pad.active() && Pad.there() ? "A: next   B: skip" : "Enter: next   Esc: skip", x0 + 2, height - 8, 0xFF7F79A3, false);
+        if (typed >= w.length() && ticks / 8 % 2 == 0) g.drawString(font, "\u25B6", x1 - 14, height - 25, 0xFF000000 | color, false);
+        g.drawString(font, Pad.active() && Pad.there() ? "A: next   B: skip" : "Enter: next   Esc: skip", x0 + 2, height - 11, 0xFF7F79A3, false);
         g.pose().popPose();
     }
 }

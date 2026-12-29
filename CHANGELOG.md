@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.0]
 
 - A main menu with Weeks, Freeplay (the old song menu), Find songs, Poses, Settings and Help
 - Weeks: play a week from the first song to the last without stopping, with one score, and your best kept for each difficulty. Weeks from imported FNF mods show up there too

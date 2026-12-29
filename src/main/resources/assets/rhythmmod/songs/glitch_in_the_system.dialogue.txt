@@ -1,19 +1,23 @@
 Vee: The whole building is on its frequency now. If the song ends on its beat, the stage is its stage.
 You: And if it ends on mine?
 Vee: Then I can switch it off and on again. I've been waiting to say that all night.
-Virus: i learned your voice. listen
+Virus [happy]: i learned your voice. listen
 You: That is not what I sound like.
 Mirror You: That is not what I sound like.
 You: Okay. That's a little bit what I sound like.
 Virus: from the top. no more channels. just me
 
 == after the song ==
-Virus: you ended it. on your beat
+Virus [sad]: you ended it. on your beat
 You: You were good. Really. You just didn't leave room for anybody else.
-Virus: ...nobody ever stayed long enough to play the second half
+Virus [sad]: ...nobody ever stayed long enough to play the second half
 Vee: I've got a drum machine nobody is using. It has very good cables.
-Virus: is it quiet in there
+Virus [sad]: is it quiet in there
 Vee: Not if you're in it.
 The light over the stage comes back on. In the rack behind it, a small red lamp is blinking in time.
 You: Same time tomorrow?
 Vee: Bring earplugs.
+
+@face Virus = virus.png
+@face Virus [happy] = virus_happy.png
+@face Virus [sad] = virus_sad.png

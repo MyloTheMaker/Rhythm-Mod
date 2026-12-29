@@ -153,10 +153,10 @@ final class Demo {
             play();
             double t = Session.time();
             String id = Session.song.title;
-            double[] see = switch (id) { case "Channel Surfing" -> new double[]{14000, 25000, 40000}; case "Loose Wires" -> new double[]{11500, 24000}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000, 26000}; };
+            double[] see = switch (id) { case "Channel Surfing" -> new double[]{14000}; case "Loose Wires" -> new double[]{11500}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000}; };
             if (!id.equals(was)) { was = id; look = 0; }
             if (look < see.length && t >= see[look]) { shot(mc, id.toLowerCase().replace(' ', '_') + look); RhythmMod.LOG.info("DEMO {} at {} style {} score {} missed {} ouch {} instrument {}", id, (int) t, Styles.now(), Session.me.score, Session.me.run.counts[4], Session.me.run.ouch, Session.me.instrument); look++; }
-            else if (look == see.length && !Week.waiting() && t < Session.song.length - 1500) { Session.sound.seek(Session.song.length - 800); Session.sound.play(); }
+            else if (secret == 0 && look == see.length && !Week.waiting() && t < Session.song.length - 1500) { Session.sound.seek(Session.song.length - 800); Session.sound.play(); }
             if (Week.waiting() && wait++ == 20) shot(mc, "next" + Week.place());
             if (!Week.waiting()) wait = 0;
         }
