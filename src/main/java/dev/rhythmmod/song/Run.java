@@ -68,6 +68,7 @@ public final class Run {
             if (head >= 0 && notes.get(i).time() - notes.get(head).time() < 12) pair[i] = head; else head = i;
         }
     }
+    public boolean pairs() { return pair != null; }
     /** drawn as an outline: its partner is the real one */
     public boolean echo(int i) { return pair != null && pair[i] != i; }
     /** Somebody else's game says this one doesn't count. */

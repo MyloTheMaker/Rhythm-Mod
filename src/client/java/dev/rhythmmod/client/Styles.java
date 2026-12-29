@@ -465,9 +465,9 @@ final class Styles {
             Note n = notes.get(i);
             if (skip(i, n)) continue;
             double x = hx + d(n) * len, r = h * .29;
-            boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
+            boolean twin = !p.run.pairs() && (i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time());
             int c = kind(style, n.lane(), lanes) == 0 ? red : blue;
-            if (echo(i)) { if (x > x0) circle(x, cy, r * 1.25, 2.4, argb(1, c)); continue; }
+            if (echo(i)) { if (x > x0) circle(x, cy, r * 1.4, 2.6, argb(1, c)); continue; }
             if (n.length() > 0 && (!hit(i) || p.run.holds(i))) { double e = hx + (n.end() - t) / show * len, s = p.run.holds(i) ? hx : x; if (e > s) { rect(s, cy - r, e, cy + r, 0xFFFFC53A); oval(e, cy, r, r, 0xFFFFC53A); line(s, cy - r, e, cy - r, 2, 0xFFFFFFFF); line(s, cy + r, e, cy + r, 2, 0xFFFFFFFF); } }
             if (hit(i)) { double a = -d(n) * show / 420; if (a >= 0 && a < 1) face(hx + (x1 - hx) * .5 * a, cy - Math.sin(a * Math.PI * .6) * h * 1.5, r, c, 1 - a); continue; }
             if (x < x0 - r) continue;
@@ -687,7 +687,7 @@ final class Styles {
             double f = Math.min(1.2, (1 - q) / .75 - .333), grow = Math.min(1, (1 - q) * 4), at = R * (.2 + .8 * Math.max(0, f)), x = cx + Math.cos(a) * at, y = cy + Math.sin(a) * at;
             int c = miss ? 0x55525F : tone(n);
             if (echo(i)) { circle(x, y, r * grow, 2, argb(k, c)); continue; }
-            boolean twin = i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time();
+            boolean twin = !p.run.pairs() && (i > 0 && notes.get(i - 1).time() == n.time() || i + 1 < notes.size() && notes.get(i + 1).time() == n.time());
             if (n.length() > 0) { double qe = (n.end() - t) / show / ahead, fe = Math.max(0, Math.min(1, (1 - qe) / .75 - .333)), ea = R * (.2 + .8 * fe), ex = cx + Math.cos(a) * ea, ey = cy + Math.sin(a) * ea; line(ex, ey, x, y, r * 1.7, argb(k, c)); line(ex, ey, x, y, r * .9, argb(k, 0x15102B)); oval(ex, ey, r * .85, r * .85, argb(k, c)); }
             if (twin) circle(x, y, r * grow * 1.15, 2, argb(k, Highway.GOLD));
             circle(x, y, r * grow * .8, r * .42 * grow, argb(k, c)); circle(x, y, r * grow, 1.5, argb(k, 0xFFFFFF)); oval(x, y, r * .22 * grow, r * .22 * grow, argb(k, 0xFFFFFF));

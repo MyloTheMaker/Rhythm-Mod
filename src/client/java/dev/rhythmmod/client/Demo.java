@@ -133,6 +133,8 @@ final class Demo {
     /** Two real players on a server: one starts a battle with a song the other doesn't have. */
     private static void duo(Minecraft mc) {
         boolean host = MODE.equals("host");
+        Config.now.either = host;
+        if (ticks % 100 == 0 && Session.me != null && Session.me.run.energy >= .5) Session.boost();
         if (Session.results != null && !(mc.screen instanceof ResultsScreen)) return;
         if (Session.results != null) { if (++at == 20) shot(mc, MODE + "_results"); if (at == 60) { RhythmMod.LOG.info("DEMO results {}", Session.results); RhythmMod.LOG.info("DEMO finished"); mc.stop(); } return; }
         if (Session.lobby == null) {
@@ -153,7 +155,7 @@ final class Demo {
         }
         play();
         double t = Session.time();
-        for (int i = 0; i < 3; i++) if (show < i && t > 6000 + i * 4000) { show = i; shot(mc, MODE + i); StringBuilder s = new StringBuilder(); Session.players.values().forEach(p -> s.append(p.name).append(p.me ? " (me) " : " ").append(p.score).append(" combo ").append(p.combo).append("; ")); RhythmMod.LOG.info("DEMO at {}: {}", (int) t, s); if (i == 2) { Session.sound.seek(Session.song.length - 300); Session.sound.play(); } }
+        for (int i = 0; i < 3; i++) if (show < i && t > 6000 + i * 4000) { show = i; shot(mc, MODE + i); StringBuilder s = new StringBuilder(); Session.players.values().forEach(p -> s.append(p.name).append(p.me ? " (me) " : " ").append(p.score).append(" combo ").append(p.combo).append(" missed ").append(p.run.counts[4]).append(" let go ").append(java.util.stream.IntStream.range(0, p.run.notes.size()).filter(p.run::passed).count()).append("; ")); RhythmMod.LOG.info("DEMO at {}: {}", (int) t, s); if (i == 2) { Session.sound.seek(Session.song.length - 300); Session.sound.play(); } }
     }
     /** Stand-ins, so the check never bothers the real sites. */
     static Online.Page samples() {
