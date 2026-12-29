@@ -60,10 +60,19 @@ public final class Store {
             d.song.cues.removeIf(q -> q.type().equals("picture") && !named.containsKey(q.text()) && !named.containsValue(q.text()));
             d.song.cues.replaceAll(q -> q.type().equals("picture") && named.containsKey(q.text()) ? new Cue(q.time(), q.type(), q.who(), named.get(q.text()), q.a(), q.b()) : q);
             if (d.level != null) level(d, b, tmp);
+            if (d.talk != null && !d.talk.isEmpty()) {
+                for (var e : d.faces.entrySet()) if (safe(e.getKey()) && e.getKey().endsWith(".png") && !Files.exists(tmp.resolve(e.getKey()))) Files.write(tmp.resolve(e.getKey()), e.getValue());
+                Files.writeString(tmp.resolve(Talk.FILE), d.talk.text());
+            }
             Files.writeString(tmp.resolve(JSON), d.song.toJson().toString());
             String id = id(tmp);
             // the same song again? keep the one that's there
-            for (Path p : folders(songs)) if (id.equals(quietId(p))) { delete(tmp); return p; }
+            for (Path p : folders(songs)) if (id.equals(quietId(p))) {
+                // it may have come without its story, from a mod or before those were read
+                if (Files.exists(tmp.resolve(Talk.FILE)) && !Files.exists(p.resolve(Talk.FILE))) { for (String f : d.faces.keySet()) if (Files.exists(tmp.resolve(f)) && !Files.exists(p.resolve(f))) Files.copy(tmp.resolve(f), p.resolve(f)); Files.copy(tmp.resolve(Talk.FILE), p.resolve(Talk.FILE)); }
+                delete(tmp);
+                return p;
+            }
             Path to = songs.resolve(name);
             for (int k = 2; Files.exists(to); k++) to = songs.resolve(name + " " + k);
             return Files.move(tmp, to);

@@ -14,6 +14,9 @@ public final class Draft {
     /** the level this came from, for the ones that are shown the way they were made, and its pictures: name there, file in the bundle */
     public com.google.gson.JsonObject level;
     public final java.util.Map<String, String> looks = new java.util.LinkedHashMap<>();
+    /** what's said before and after it, and the portraits: file name, PNG */
+    public dev.rhythmmod.song.Talk talk;
+    public final java.util.Map<String, byte[]> faces = new java.util.LinkedHashMap<>();
     public Draft(String source) { song.source = source; }
     public void stem(String file, String part) {
         if (file == null) return;

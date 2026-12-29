@@ -6,7 +6,9 @@
 - Weeks: play a week from the first song to the last without stopping, with one score, and your best kept for each difficulty. Weeks from imported FNF mods show up there too
 - Two weeks of songs, five of them new. Week 1: Soundcheck teaches the special notes, Week 2: System Failure has mines, a song that switches game styles as it goes, and Glitch in the System as the finale
 - Best scores for every song in Freeplay
+- Story: people talk before and after the songs of a week. It comes along with FNF mods (Psych, older engines, the current base game and Codename), with their portraits, and you can write your own in the game
 - Songs can switch the game style by themselves
+- Something is hidden in the settings
 
 ## [1.1.0]
 

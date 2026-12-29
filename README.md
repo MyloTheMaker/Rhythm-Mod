@@ -19,6 +19,16 @@ New to rhythm games? Press **Help** in the menu and play the tutorial. It shows 
 - **Weeks:** a few songs in a row without stopping, with one score for all of them. Everybody plays the instrument the song asks for, and your best is kept for each difficulty. Two weeks come with the mod, and the weeks of FNF mods you import show up by themselves.
   - **Week 1: Soundcheck** (Warm Up, Backstage, Spotlight) introduces the special notes one at a time, then puts on a show.
   - **Week 2: System Failure** (Loose Wires, Channel Surfing, Glitch in the System) has mines, a song that keeps switching to another kind of rhythm game, and a finale with everything at once.
+- **Story:** people can talk before and after each song of a week. The two built-in weeks have a story, FNF mods bring theirs along (portraits too), and **Story...** in the Weeks menu lets you write your own or change what's there. It's just text:
+  ```
+  Vee: Is this thing on?
+  You [happy]: Loud and clear!
+  A line without a name is the narrator.
+  == after the song ==
+  Vee: Not bad.
+  @face Vee = vee.png
+  ```
+  "You" is whoever plays, and `{you}` is their name. A mood in brackets can have its own portrait: `@face Vee [angry] = vee_angry.png`. Portraits are PNG files in the song's folder (**Folder** opens it). Whoever has none gets a body. The text is kept as `dialogue.txt` beside the song, and it goes along when you pass the song's folder on.
 - **Freeplay:** every song by itself, with any style, twist and instrument. It remembers your best score for each one. **Play from here on** still plays the rest of a pack in a row.
 
 - **Botplay:** the mod plays the song for you, to watch it or learn it. Settings > **Botplay**, or press **B** while a song is paused. Only when you play alone.

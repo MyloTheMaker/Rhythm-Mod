@@ -15,3 +15,11 @@ for k, s in enumerate(songs):
         put(f"TestMod/data/{s}/{s}-{d}.json", {"song": {"song": s.capitalize(), "bpm": 120, "speed": 2, "needsVoices": False, "player1": "bf", "player2": "dad", "gfVersion": "gf", "notes": notes, "events": EVENTS if k == 0 else []}})
     os.makedirs(f"{root}/TestMod/songs/{s}", exist_ok=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", "/tmp/beat.wav", f"{root}/TestMod/songs/{s}/Inst.ogg"], check=True)
+
+# a story, with a portrait on a sheet
+os.makedirs(f"{root}/TestMod/images/dialogue", exist_ok=True)
+subprocess.run(["convert", "-size", "400x260", "xc:none", "-fill", "#7a3cff", "-draw", "circle 100,110 100,30 rectangle 40,170 160,260", "-fill", "white", "-draw", "circle 75,100 75,85 circle 125,100 125,85", "-fill", "#ff3355", "-draw", "circle 300,110 300,30 rectangle 240,170 360,260", "-fill", "yellow", "-draw", "circle 275,100 275,80 circle 325,100 325,80", f"PNG32:{root}/TestMod/images/dialogue/Demon.png"], check=True)
+open(f"{root}/TestMod/images/dialogue/Demon.xml", "w").write('<TextureAtlas imagePath="Demon.png"><SubTexture name="demon calm0000" x="0" y="0" width="200" height="260"/><SubTexture name="demon mad0000" x="200" y="0" width="200" height="260"/></TextureAtlas>')
+put("TestMod/images/dialogue/demon.json", {"image": "Demon", "animations": [{"anim": "calm", "loop_name": "demon calm"}, {"anim": "mad", "loop_name": "demon mad"}], "scale": 1})
+put(f"TestMod/data/{songs[0]}/dialogue.json", {"dialogue": [{"portrait": p, "expression": m, "text": t, "boxState": "normal", "speed": .05} for p, m, t in (("demon", "calm", "You are standing on my test."), ("bf", "talk", "Beep?"), ("demon", "mad", "This is where the lore goes, and it is quite a long line, so that it has to be broken in two."), ("bf", "talk", "Bop."), ("demon", "calm", "Fine."))]})
+put(f"TestMod/data/{songs[0]}/dialogue-end.json", {"dialogue": [{"portrait": "demon", "expression": "mad", "text": "Again!"}]})

@@ -31,7 +31,7 @@ final class FormatTests {
     }
     private static String fnf(String song) { return "{\"song\":{\"song\":\"" + song + "\",\"bpm\":150,\"speed\":2,\"notes\":[{\"mustHitSection\":true,\"sectionNotes\":[[0,0,0],[400,5,0]]}]}}"; }
 
-    static void all() throws Exception { weeks(); archives(); bms(); arcade(); scores(); words(); MoreTests.all(); }
+    static void all() throws Exception { weeks(); archives(); bms(); arcade(); scores(); words(); MoreTests.all(); LoreTests.all(); }
 
     static void weeks() throws Exception {
         Path dir = Files.createTempDirectory("weeks");

@@ -1,5 +1,6 @@
 package dev.rhythmmod.client;
 
+import java.util.List;
 import dev.rhythmmod.RhythmMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -140,12 +141,19 @@ final class Demo {
         if (ticks == 132) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN, 0, 0);
         if (ticks == 160) { shot(mc, "weeks2"); Config.now.botplay = false; press(mc, "Play the week"); stage = 0; wait = 0; }
         if (ticks < 165) return;
-        if (ticks == 300 && !Session.on) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
+        if (mc.screen instanceof TalkScreen q) {
+            if (chat++ == 0) talks++;
+            if (chat % 6 == 0) q.next();
+            if (chat == 39 || chat == 75) { shot(mc, "talk" + talks + (chat == 39 ? "a" : "b")); RhythmMod.LOG.info("DEMO talk {}", talks); }
+            return;
+        }
+        chat = 0;
+        if (ticks == 700 && !Session.on) { RhythmMod.LOG.error("DEMO the week did not start, screen {}", mc.screen); mc.stop(); return; }
         if (Session.on && Session.me != null && Session.sound != null) {
             play();
             double t = Session.time();
             String id = Session.song.title;
-            double[] see = switch (id) { case "Channel Surfing" -> new double[]{10000, 14000, 25000, 40000, 55000, 70000, 80000}; case "Loose Wires" -> new double[]{11500, 24000}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000, 26000}; };
+            double[] see = switch (id) { case "Channel Surfing" -> new double[]{14000, 25000, 40000}; case "Loose Wires" -> new double[]{11500, 24000}; case "Glitch in the System" -> new double[]{12000}; default -> new double[]{12000, 26000}; };
             if (!id.equals(was)) { was = id; look = 0; }
             if (look < see.length && t >= see[look]) { shot(mc, id.toLowerCase().replace(' ', '_') + look); RhythmMod.LOG.info("DEMO {} at {} style {} score {} missed {} ouch {} instrument {}", id, (int) t, Styles.now(), Session.me.score, Session.me.run.counts[4], Session.me.run.ouch, Session.me.instrument); look++; }
             else if (look == see.length && !Week.waiting() && t < Session.song.length - 1500) { Session.sound.seek(Session.song.length - 800); Session.sound.play(); }
@@ -154,10 +162,14 @@ final class Demo {
         }
         if (mc.screen instanceof ResultsScreen && ++stage == 30) { shot(mc, "week_results"); RhythmMod.LOG.info("DEMO week {} total {} record {} best {}", Week.name, Week.total, Week.record, Scores.of(Scores.week(Week.name, "normal")) != null); mc.screen.onClose(); }
         if (stage >= 30 && stage < 60 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks" + (3 + again)); if (again++ == 0) { mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_UP, 0, 0); press(mc, "Play the week"); stage = 0; return; } mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
-        if (stage >= 60 && ++stage == 90) { shot(mc, "freeplay"); secret = 1; }
+        if (stage < 60) return;
+        if (++stage == 90) { shot(mc, "freeplay"); List<Library.Entry> l = Library.all().stream().filter(e -> e.song().pack.contains("Test Mod")).toList(); RhythmMod.LOG.info("DEMO mod story {}", l.isEmpty() ? "no mod" : Stories.text(l.get(0))); if (l.isEmpty()) { secret = 1; stage = 200; return; } mod = Week.of(l.get(0).song().pack); mc.setScreen(new StoryScreen(new HomeScreen(null), mod, Highway.PINK)); }
+        if (stage == 110) { shot(mc, "story_editor"); mc.setScreen(null); Week.story(mod, mod.get(0).song().pack, "hard"); }
+        if (stage == 190) { shot(mc, "mod_playing"); Week.stop(); Session.leave(); mc.setScreen(null); secret = 1; }
         if (secret > 0) hidden(mc);
     }
-    private static int secret;
+    private static int secret, chat, talks;
+    private static List<Library.Entry> mod;
     /** The hidden song, found the way a player would. */
     private static void hidden(Minecraft mc) {
         if (secret == 1) { Config.now.effects = 0; RhythmMod.LOG.info("DEMO hidden from freeplay {}", Secret.hidden(find("Identity Crisis").song())); mc.setScreen(new SettingsScreen(null)); }

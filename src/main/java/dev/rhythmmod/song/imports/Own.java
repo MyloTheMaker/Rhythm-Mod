@@ -27,6 +27,10 @@ final class Own {
                     d.song.scene = true;
                     for (var e : J.obj(o, "files").entrySet()) if (b.has(dir + e.getValue().getAsString().replaceFirst(":.*", ""))) d.looks.put(e.getKey(), dir + e.getValue().getAsString());
                 }
+                if (b.has(dir + dev.rhythmmod.song.Talk.FILE)) {
+                    d.talk = dev.rhythmmod.song.Talk.parse(b.text(dir + dev.rhythmmod.song.Talk.FILE));
+                    for (String f : d.talk.faces.values()) if (b.has(dir + f) && f.endsWith(".png") && d.faces.size() < 60) d.faces.put(f, b.bytes(dir + f));
+                }
                 out.add(d);
             });
         }

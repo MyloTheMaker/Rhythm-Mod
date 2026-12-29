@@ -315,17 +315,20 @@ final class Fnf {
         String home = key.replaceFirst("\\|.*$", ""), dir = home.endsWith("/") || home.isEmpty() ? home : Bundle.dir(home), folder = dir.isEmpty() ? "" : Bundle.plain(Bundle.base(dir.substring(0, dir.length() - 1))), title = Bundle.plain(d.song.title);
         if (!d.song.charts.isEmpty()) mods.scroll = d.song.charts.values().iterator().next().speed;
         List<Cue> cues = new ArrayList<>();
+        List<String> lore = new ArrayList<>();
         for (String n : b.names()) {
             String low = n.toLowerCase(Locale.ROOT), at = Bundle.dir(n);
             boolean here = !dir.isEmpty() && at.regionMatches(true, 0, dir, 0, dir.length());
             if (!here && !at.isEmpty()) { String in = Bundle.plain(Bundle.base(at.substring(0, at.length() - 1))); here = in.equals(title) || !folder.isEmpty() && in.equals(folder); if (!here) for (String seg : at.split("/")) here |= low.contains("songs/") && Bundle.plain(seg).equals(folder.isEmpty() ? title : folder); }
             if (dir.isEmpty() && at.isEmpty()) here = true;
             if (!here) continue;
+            lore.add(n);
             if (Bundle.base(low).equals("events.json")) Importer.attempt(n, problems, () -> { JsonObject o = J.parse(b.text(n)); JsonObject s = o.get("song") != null && o.get("song").isJsonObject() ? J.obj(o, "song") : o; mods.psych(J.arr(s, "events"), cues); for (JsonElement e : J.arr(s, "notes")) for (JsonElement x : J.arr(J.obj(e), "sectionNotes")) if (x.isJsonArray() && J.num(x.getAsJsonArray(), 1, 0) < 0) { List<String> v = Mods.values(x); if (v.size() > 2) mods.event(J.num(x.getAsJsonArray(), 0, 0), v.get(2), v.subList(3, v.size()), cues); } });
             else if (low.endsWith(".lua") || low.endsWith(".hx") || low.endsWith(".hxc") || low.endsWith(".hscript")) Importer.attempt(n, problems, () -> mods.song(n, d.song, cues));
         }
         // the current base game keeps a song's script in scripts/songs, named after it
-        for (String n : b.names()) if (n.toLowerCase(Locale.ROOT).matches("(.*/)?scripts/songs/[^/]+\\.hxc?") && Bundle.plain(Bundle.stem(Bundle.base(n))).equals(title)) Importer.attempt(n, problems, () -> mods.song(n, d.song, cues));
+        for (String n : b.names()) if (n.toLowerCase(Locale.ROOT).matches("(.*/)?scripts/songs/[^/]+\\.hxc?") && Bundle.plain(Bundle.stem(Bundle.base(n))).equals(title)) { lore.add(n); Importer.attempt(n, problems, () -> mods.song(n, d.song, cues)); }
+        Lore.read(b, d, lore, folder, problems);
         Mods.finish(d.song, cues);
         Mods.pictures(d.song);
         long shown = d.song.cues.stream().filter(c -> !c.type().equals("section")).count();

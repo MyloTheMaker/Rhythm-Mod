@@ -43,7 +43,8 @@ public class WeekScreen extends Screen implements Pad.Spots {
     }
     private int at() { for (int i = 0; i < weeks.size(); i++) if (weeks.get(i).pack.equals(chosen)) return i; return 0; }
     private Wk week() { return weeks.isEmpty() ? null : weeks.get(at()); }
-    private static int color(Wk w) { Object[] o = OURS.get(w.pack); return o != null ? (int) o[1] : Session.colorOf(w.pack); }
+    static int colorOf(String pack) { Object[] o = OURS.get(pack); return o != null ? (int) o[1] : Session.colorOf(pack); }
+    private static int color(Wk w) { return colorOf(w.pack); }
     private static String about(Wk w) { Object[] o = OURS.get(w.pack); if (o != null) return (String) o[0]; return w.songs.size() + (w.songs.size() == 1 ? " song from " : " songs from ") + w.songs.get(0).song().source; }
     /** Every difficulty some song of the week has, in the order they come in. */
     private static List<String> diffs(Wk w) { java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>(); for (Library.Entry e : w.songs) s.addAll(e.song().charts.keySet()); return List.copyOf(s); }
@@ -64,6 +65,7 @@ public class WeekScreen extends Screen implements Pad.Spots {
         if (w == null) return;
         addRenderableWidget(new Ui.Pick(x + rw / 2, height - 54, rw / 2, "Level", this::diff, d -> { List<String> l = diffs(week()); diff = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); }));
         addRenderableWidget(new Ui.Flat(x + rw / 2, height - 32, rw / 2, 24, "Play the week", this::play).accent(color(w)).on(true));
+        addRenderableWidget(new Ui.Flat(x, height - 32, rw / 2 - 8, 24, "Story...", () -> { Preview.stop(); minecraft.setScreen(new StoryScreen(this, w.songs, color(w))); }).tip("Read or write what's said before and after each song"));
     }
     void play() { Wk w = week(); if (w != null) Week.story(w.songs, w.pack, diff()); }
     private void choose(int i) { if (weeks.isEmpty()) return; chosen = weeks.get(Ui.wrap(i, weeks.size())).pack; slide = 1; int y = at() * ROW, h = height - 6 - listTop(); if (y < scroll) scroll = y; if (y + ROW > scroll + h) scroll = y + ROW - h; rebuildWidgets(); }
@@ -146,7 +148,7 @@ public class WeekScreen extends Screen implements Pad.Spots {
         g.disableScissor();
         // what's in it
         g.drawString(font, "Songs", x, top, 0xFF000000 | c, false);
-        int fit = (height - 10 - top - 14) / 13;
+        int fit = (height - 40 - top - 14) / 13;
         for (int i = 0; i < w.songs.size() && i < fit; i++) { boolean rest = i == fit - 1 && w.songs.size() > fit; g.drawString(font, Ui.fit(rest ? "and " + (w.songs.size() - i) + " more" : w.songs.get(i).song().title, rw / 2 - 8), x, top + 14 + i * 13, Ui.TEXT, false); }
         g.drawString(font, Ui.fit("Every song picks the instruments", rw / 2), x + rw / 2, top, 0xFF7F79A3, false);
         if (Pad.active() && Pad.there()) g.drawString(font, "Y plays the week", x + rw / 2, top + 13, Ui.SOFT, false);

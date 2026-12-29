@@ -40,16 +40,26 @@ final class Week {
         count(Session.me.run.score, Session.me.run.accuracy());
         if (!Session.helped) finished++;
         missed += Session.me.run.counts[4];
-        if (next() == null) { if (finished == songs.size()) record = Scores.add(Scores.week(name, diff), total, acc / songs.size(), missed); return false; }
+        if (next() == null) { if (finished == songs.size()) record = Scores.add(Scores.week(name, diff), total, acc / songs.size(), missed); if (Stories.of(songs.get(at)).after.isEmpty()) return false; var r = Session.results; var me = Session.me; tell(songs.get(at), false, () -> net.minecraft.client.Minecraft.getInstance().setScreen(new ResultsScreen(r, me))); return true; }
         goAt = System.currentTimeMillis() + 2600;
         return true;
     }
     static boolean waiting() { return goAt > 0; }
+    static int color() { return WeekScreen.colorOf(name); }
+    /** People talk first, if they have something to say. */
+    private static void tell(Library.Entry e, boolean before, Runnable then) {
+        dev.rhythmmod.song.Talk t = story ? Stories.of(e) : null;
+        var l = t == null ? List.<dev.rhythmmod.song.Talk.Line>of() : before ? t.before : t.after;
+        if (l.isEmpty()) { then.run(); return; }
+        net.minecraft.client.Minecraft.getInstance().setScreen(new TalkScreen(t, l, Stories.folder(e), color(), then));
+    }
     static void tick() { if (goAt == 0) return; if (!on()) { goAt = 0; return; } if (System.currentTimeMillis() < goAt) return; goAt = 0; advance(); }
     /** The difficulty that was picked, or the closest thing this song has. */
     private static String diffOf(Song s) { List<String> l = List.copyOf(s.charts.keySet()); return l.contains(diff) ? diff : l.contains(Config.now.diff) ? Config.now.diff : l.get(Math.min(1, l.size() - 1)); }
-    private static void play() {
-        Library.Entry e = songs.get(at);
+    private static void play() { Library.Entry e = songs.get(at); tell(e, true, () -> begin(e)); }
+    private static void begin(Library.Entry e) {
+        if (songs.isEmpty()) return;
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof TalkScreen) net.minecraft.client.Minecraft.getInstance().setScreen(null);
         String d = diffOf(e.song());
         Chart c = e.song().charts.get(d);
         counted = false;
@@ -61,7 +71,7 @@ final class Week {
     static Library.Entry next() { return on() && at + 1 < songs.size() ? songs.get(at + 1) : null; }
     static void count(long score, double a) { if (on() && !counted) { counted = true; total += score; acc += a; } }
     static void uncount(long score, double a) { if (on() && counted) { counted = false; total -= score; acc -= a; } }
-    static void advance() { at++; play(); }
+    static void advance() { if (!story) { at++; play(); return; } tell(songs.get(at), false, () -> { if (songs.isEmpty()) return; at++; play(); }); }
     static void stop() { songs = List.of(); story = false; goAt = 0; }
     static int place() { return at + 1; }
     static int size() { return songs.size(); }
