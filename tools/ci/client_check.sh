@@ -20,14 +20,14 @@ fi
 cp -r world ../run/saves/solo; rm -f ../run/saves/solo/session.lock; cd ..
 printf 'version:3955\nonboardAccessibility:false\nnarrator:0\npauseOnLostFocus:false\nrenderDistance:6\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\nguiScale:2\nsoundCategory_master:0.0\nmaxFps:60\n' > run/options.txt
 echo '{"hat":true,"met":true}' > run/config/rhythmmod/settings.json
-rm -f run/mods/chaossuper* run/mods/herovr*; [ $MODE = duo ] || cp run/others/*.jar run/mods/
+rm -f run/mods/chaossuper* run/mods/herovr*; [ $MODE = duo ] || cp run/others/*.jar run/mods/ 2>/dev/null || true
 # a beat at 120 in every kind of audio
 I=run/config/rhythmmod/import
 ffmpeg -loglevel error -y -f lavfi -i "aevalsrc='0.8*sin(2*PI*(60+90*exp(-mod(t,1)*30))*mod(t,1))*exp(-mod(t,1)*9)+0.5*(random(0)*2-1)*exp(-mod(t+0.5,1)*22)+0.3*sin(2*PI*(220+110*mod(floor(t*2),4))*t)*exp(-mod(t,0.5)*6)':s=44100:d=40" /tmp/beat.wav
 cp /tmp/beat.wav "$I/Test - Wav.wav"
 for e in mp3 flac ogg opus m4a; do ffmpeg -loglevel error -y -i /tmp/beat.wav "$I/Test - ${e^}.$e"; done
 # the same made-up FNF week mod as zip, 7z, rar and tar.gz
-[ $MODE = duo ] || for k in zip 7z rar tgz; do python3 tools/ci/fnf_mod.py /tmp/fnf_$k $k; (cd /tmp/fnf_$k; case $k in zip) zip -qr mod.zip *;; 7z) 7z a -bd mod.7z * >/dev/null;; rar) rar a -r -idq mod.rar * ;; tgz) tar czf mod.tar.gz *;; esac; for f in mod.*; do cp $f "$OLDPWD/$I/week-$k.${f#mod.}"; done); done
+[ $MODE != solo ] || for k in zip 7z rar tgz; do python3 tools/ci/fnf_mod.py /tmp/fnf_$k $k; (cd /tmp/fnf_$k; case $k in zip) zip -qr mod.zip *;; 7z) 7z a -bd mod.7z * >/dev/null;; rar) rar a -r -idq mod.rar * ;; tgz) tar czf mod.tar.gz *;; esac; for f in mod.*; do cp $f "$OLDPWD/$I/week-$k.${f#mod.}"; done); done
 ls -la $I
 if [ $MODE = duo ]; then
   rm -rf /tmp/g; cp -r . /tmp/g; rm -rf /tmp/g/run/config/rhythmmod/import; echo '{}' > /tmp/g/run/config/rhythmmod/settings.json
@@ -40,7 +40,9 @@ fi
 sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
-(timeout 1020 ./gradlew packedClient -Pdemo --no-daemon > client.log 2>&1)
+python3 tools/ci/adofai_level.py /tmp/lvl && (cd /tmp/lvl && zip -qr "$OLDPWD/$I/level.zip" .)
+[ $MODE = level ] && DEMO=-Pdemo=level || DEMO=-Pdemo
+(timeout 1020 ./gradlew packedClient $DEMO --no-daemon > client.log 2>&1)
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
 grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|ERROR|mixin" client.log | grep -viE "realms|telemetry|authlib|narrator|refmap" | cut -c1-260 | head -120
 echo "controller:"; tail -5 pad.log; echo "hat page $(wc -c < page.html) bytes, $(grep -c data hat.txt) pictures, $(grep data hat.txt | sort -u | wc -l) different"

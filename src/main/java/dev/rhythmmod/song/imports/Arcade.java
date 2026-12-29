@@ -360,43 +360,49 @@ final class Arcade {
     private static void adofai(Bundle b, String n, Map<String, Draft> songs) throws Exception {
         if (Bundle.base(n).equalsIgnoreCase("backup.adofai") && b.only == null) return;
         JsonObject o = J.parse(b.text(n).replaceAll(",(\\s*[}\\]])", "$1")), s = J.obj(o, "settings");
-        List<Double> angles = new ArrayList<>();
-        if (o.has("angleData")) for (JsonElement e : J.arr(o, "angleData")) angles.add(J.num(e, 0));
-        else {
-            String letters = "RpJEToUqGQHWLxNZFVDYBCMA5678!", path = J.str(o, "pathData", "");
-            double[] deg = {0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 255, 270, 285, 300, 315, 330, 345, 555, 666, 777, 888, 999};
-            for (char c : path.toCharArray()) { int i = letters.indexOf(c); angles.add(i < 0 ? 0 : deg[i]); }
-        }
-        Map<Integer, List<JsonObject>> acts = new HashMap<>();
-        for (JsonElement e : J.arr(o, "actions")) acts.computeIfAbsent((int) J.num(J.obj(e), "floor", 0), k -> new ArrayList<>()).add(J.obj(e));
-        double bpm = Math.max(1, J.num(s, "bpm", 100)), pitch = Math.max(1, J.num(s, "pitch", 100)) / 100, ms = J.num(s, "offset", 0) / 1, dir = 0;
-        boolean cw = true;
+        dev.rhythmmod.song.Level l = new dev.rhythmmod.song.Level(o);
+        if (l.n < 3) return;
+        double pitch = Math.max(1, J.num(s, "pitch", 100)) / 100;
         Draft d = song(songs, n, "A Dance of Fire and Ice");
-        d.song.timing.add(new double[]{ms, bpm});
-        SynthTrack taps = new SynthTrack(); // spread over the lanes by the chart maker: the game itself has one button
-        for (int i = 0; i < angles.size(); i++) {
-            for (JsonObject a : acts.getOrDefault(i, List.of())) switch (J.str(a, "eventType", "")) {
-                case "Twirl" -> cw = !cw;
-                case "SetSpeed" -> { double was = bpm; bpm = J.str(a, "speedType", "Bpm").equals("Multiplier") ? bpm * J.num(a, "bpmMultiplier", 1) : J.num(a, "beatsPerMinute", bpm); if (bpm <= 0) bpm = was; if (bpm != was) d.song.timing.add(new double[]{ms, bpm}); }
-                default -> { }
-            }
-            double next = angles.get(i);
-            if (next == 999) { dir = (dir + 180) % 360; continue; } // a midspin tile takes no time
-            double turn = ((cw ? 1 : -1) * (dir + 180 - next) % 360 + 720) % 360;
-            if (turn < .001) turn = 360;
-            double pause = 0;
-            for (JsonObject a : acts.getOrDefault(i, List.of())) if (J.str(a, "eventType", "").equals("Pause")) pause += J.num(a, "duration", 0);
-            if (i > 0) taps.notes.add(new double[]{ms, 100, 60 + (next / 15) % 12, .8});
-            ms += (i == 0 ? 0 : (turn / 180 + pause) * 60000 / bpm);
-            dir = next;
+        d.song.timing.add(new double[]{l.time[1], l.bpm[0]});
+        SynthTrack taps = new SynthTrack(); // easier versions are spread over the lanes by the chart maker: the game itself has one button
+        Part all = new Part("player", "Player", "launchpad");
+        double was = l.bpm[0];
+        int[] last = {-1, -1};
+        for (int i = 1; i < l.n; i++) {
+            if (l.bpm[i] != was) d.song.timing.add(new double[]{l.time[i], was = l.bpm[i]});
+            if (l.time[i] <= l.time[i - 1] && i > 1) continue; // the hop of a midspin isn't pressed
+            // the way the path goes picks the lane, but never the same one twice in a hurry
+            int way = (int) Math.round((((l.exit[i] % 360) + 360) % 360) / 90) % 4, lane = new int[]{3, 2, 0, 1}[way];
+            if (l.time[i] - l.time[i - 1] < 260) for (int k = 0; k < 4 && (lane == last[0] || l.time[i] - l.time[i - 1] < 110 && lane == last[1]); k++) lane = (lane + 1) % 4;
+            last[1] = last[0];
+            last[0] = lane;
+            all.notes.add(new Note(l.time[i], lane, l.hold[i], -1));
+            taps.notes.add(new double[]{l.time[i], Math.max(100, l.hold[i]), 60 + (int) (l.exit[i] / 15) % 12, .8});
         }
-        taps.notes.add(new double[]{ms, 100, 60, .8});
         d.song.title = or(J.str(s, "song", ""), b.name).replaceAll("<[^>]*>", "");
         d.song.artist = J.str(s, "artist", "").replaceAll("<[^>]*>", "");
         String a = b.find(n, J.str(s, "songFilename", ""));
         d.stem(a != null ? a : b.music(n), null);
         Charter.partFrom(d.song, taps, "Player", "launchpad");
+        d.song.synth.clear();
+        d.song.charts.remove("expert");
+        put(d, "original", all, 1);
+        d.song.scene = true;
+        d.level = o;
+        for (String p : l.images()) { String at = picture(b, n, p); if (at != null) d.looks.put(p, at); }
+        for (String m : l.missing()) d.notes.add(d.song.title + ": everything but " + m + " will be shown");
+        if (J.num(s, "previewSongStart", 0) > 0) d.song.preview = J.num(s, "previewSongStart", 0) * 1000;
         if (pitch != 1) d.notes.add(d.song.title + " is meant to be played at " + Math.round(pitch * 100) + "% speed");
+    }
+
+    /** A picture named in a level: beside it, whatever the capitals. */
+    private static String picture(Bundle b, String level, String name) {
+        String w = Bundle.dir(level) + name.replace('\\', '/');
+        if (b.has(w)) return w;
+        String last = Bundle.base(w);
+        for (String q : b.names()) if (Bundle.base(q).equalsIgnoreCase(last)) return q;
+        return null;
     }
 
     // ---------------------------------------------------------------- Phigros

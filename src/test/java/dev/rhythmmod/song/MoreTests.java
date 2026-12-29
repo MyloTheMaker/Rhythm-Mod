@@ -24,7 +24,7 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); editing(); }
 
     private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
 
@@ -55,6 +55,83 @@ final class MoreTests {
         d = one(of("vs", "x-chart.json", "{\"scrollSpeed\":{\"default\":1},\"events\":[{\"t\":500,\"e\":\"ZoomCamera\",\"v\":{\"zoom\":1.2,\"duration\":8,\"ease\":\"linear\"}},{\"t\":800,\"e\":\"PlayAnimation\",\"v\":{\"target\":\"bf\",\"anim\":\"hey\",\"force\":true}}],\"notes\":{\"hard\":[{\"t\":0,\"d\":0,\"k\":\"alt\"},{\"t\":400,\"d\":1}]}}", "x-metadata.json", "{\"songName\":\"X\",\"timeChanges\":[{\"t\":0,\"bpm\":120}],\"playData\":{\"characters\":{\"player\":\"pico\"}}}", "Inst.ogg", "x",
             "scripts/songs/x.hxc", "class X extends Song { function onStepHit(e) { switch (e.step) { case 32: camHUD.flash(0xFFFFFFFF, 0.5); case 48, 64: FlxG.camera.shake(0.02, 0.3); } } }"));
         if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
+    }
+
+    static void level() throws Exception {
+        String j = "{\"angleData\":[0,0,90,999,0,0,0,0,0,0],\"settings\":{\"song\":\"L\",\"songFilename\":\"a.ogg\",\"bpm\":120,\"offset\":1000,\"pitch\":100,\"trackColor\":\"ff0000\",\"trackColorType\":\"Stripes\",\"secondaryTrackColor\":\"00ff00\",\"backgroundColor\":\"102030\",\"bgImage\":\"bg.jpg\",\"relativeTo\":\"Player\",\"zoom\":150,\"trackAnimation\":\"Fade\",\"beatsAhead\":2},"
+            + "\"actions\":[{\"floor\":2,\"eventType\":\"MoveTrack\",\"startTile\":[0,\"ThisTile\"],\"endTile\":[1,\"ThisTile\"],\"duration\":2,\"positionOffset\":[null,3],\"opacity\":50,\"ease\":\"Linear\",\"angleOffset\":0},"
+            + "{\"floor\":2,\"eventType\":\"MoveCamera\",\"duration\":0,\"relativeTo\":\"Tile\",\"position\":[1,2],\"rotation\":30,\"zoom\":200,\"ease\":\"Linear\"},{\"floor\":5,\"eventType\":\"MoveCamera\",\"duration\":1,\"relativeTo\":\"Player\",\"position\":[0,0],\"ease\":\"Linear\"},"
+            + "{\"floor\":5,\"eventType\":\"SetFilter\",\"filter\":\"VHS\",\"enabled\":\"Enabled\",\"intensity\":80,\"duration\":0,\"eventTag\":\"go\"},{\"floor\":5,\"eventType\":\"Flash\",\"plane\":\"Foreground\",\"startColor\":\"ffffff\",\"startOpacity\":100,\"endColor\":\"ffffff\",\"endOpacity\":0,\"duration\":1,\"eventTag\":\"go\"},{\"floor\":5,\"eventType\":\"RepeatEvents\",\"repetitions\":2,\"interval\":2,\"tag\":\"go\"},"
+            + "{\"floor\":4,\"eventType\":\"MoveDecorations\",\"tag\":\"star\",\"duration\":1,\"positionOffset\":[2,0],\"scale\":[200,200],\"opacity\":0,\"ease\":\"Linear\"},{\"floor\":6,\"eventType\":\"Hold\",\"duration\":1},{\"floor\":7,\"eventType\":\"Twirl\"}],"
+            + "\"decorations\":[{\"floor\":1,\"eventType\":\"AddDecoration\",\"decorationImage\":\"Star.png\",\"position\":[1,1],\"relativeTo\":\"Tile\",\"scale\":[100,100],\"opacity\":100,\"depth\":3,\"tag\":\"star other\",\"color\":\"ff8000\"},{\"floor\":0,\"eventType\":\"AddText\",\"decText\":\"hi\",\"depth\":-5,\"tag\":\"t\"}]}";
+        Level l = new Level(com.google.gson.JsonParser.parseString(j).getAsJsonObject());
+        ok(l.n == 11 && l.mid[3], "tiles");
+        same(l.time[1], 1000, "the first tile is at the offset"); same(l.time[2], 1500, "straight on is a beat"); same(l.time[3], 1750, "a left turn is half a beat"); same(l.time[4], 1750, "a midspin takes no time");
+        same(l.x[2], 2, "path x"); same(l.y[3], 1, "path y"); ok(Math.abs(l.x[4] - l.x[2]) < 1e-6 && Math.abs(l.y[4] - l.y[2]) < 1e-6, "a midspin hops back");
+        // the planet really lands on the next tile, all along
+        for (int i = 0; i + 1 < l.n; i++) { if (l.mid[i]) continue; double a = Math.toRadians(l.angle(l.time[i + 1] - 1e-6)); ok(Math.hypot(l.x[i] + Math.cos(a) - l.x[i + 1], l.y[i] + Math.sin(a) - l.y[i + 1]) < .01, "the planet lands on tile " + (i + 1)); }
+        same(l.time[7] - l.time[6], 1500, "a hold goes round once more");
+        l.at(0);
+        double[] c = l.camera(0);
+        ok(c[3] == 1.5 && l.tileColor(2, 0) == 0xFF0000 && l.tileColor(3, 0) == 0x00FF00 && l.bgColor == 0x102030, "how it starts");
+        ok(l.coming(9, 0) == null && l.coming(1, 900) != null, "tiles appear in time");
+        ok(l.sorted().get(0).image.equals("Star.png") && l.images().equals(new java.util.LinkedHashSet<>(List.of("bg.jpg", "Star.png"))), "decorations, back to front");
+        l.at(2000);
+        same(l.tileY(2), 0 + 1.5, "tiles move"); same(l.tileX(2), 2, "null leaves it"); same(l.coming(2, 2000)[4], .75, "tiles fade");
+        c = l.camera(2000);
+        ok(Math.abs(c[0] - 3) < 1e-6 && Math.abs(c[1] - 2) < 1e-6 && c[2] == 30 && c[3] == 2, "the camera stands by a tile");
+        l.at(l.time[5]);
+        ok(l.filter("VHS") == .8 && Math.abs(l.flash(1, l.time[5] + 250)[1] - .5) < .01, "filters and flashes");
+        l.at(l.time[5] + 1100);
+        ok(l.flash(1, l.time[5] + 1100)[1] > .7, "events repeat");
+        var star = l.decos.get(0);
+        same(star.get(Level.Deco.X), 3, "decorations move from where they were put"); same(star.get(Level.Deco.SX), 2, "and grow");
+        l.at(0);
+        ok(star.get(Level.Deco.X) == 1 && l.filter("VHS") == 0 && l.tileY(2) == 0, "going back puts everything back");
+        same(new Level(com.google.gson.JsonParser.parseString("{\"pathData\":\"RRU!R5\"}").getAsJsonObject()).n, 7, "older levels");
+        var pic = new java.awt.image.BufferedImage(3000, 1500, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var out = new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(pic, "jpg", out);
+        Bundle b = of("lv", "main.adofai", j, "a.ogg", "x", "BG.jpg", out.toByteArray());
+        Draft q = one(b);
+        if (q == null) return;
+        Path dir = Files.createTempDirectory("level"), at = Store.save(q, b, dir, null);
+        Song s = Store.load(at);
+        ok(s.scene && s.charts.containsKey("original") && s.charts.get("original").parts.get("player").notes.size() == 9, "every tile is a note once " + s.charts.get("original").parts.get("player").notes.size());
+        String saved = Files.readString(at.resolve(Store.LEVEL));
+        ok(saved.contains("look0.png:1.46") && Files.size(at.resolve("look0.png")) > 100, "pictures come along, not too big: " + saved.substring(0, 60));
+        Store.delete(dir);
+    }
+
+    static void editing() throws Exception {
+        Song s = new Song();
+        s.title = "E"; s.timing.add(new double[]{100, 120});
+        s.synth.add(new SynthTrack());
+        Part p = new Part("player", "P", "piano");
+        for (int i = 0; i < 8; i++) p.notes.add(new Note(100 + i * 500, i % 4, 0, -1));
+        Chart c = new Chart(); c.add(p); s.charts.put("hard", c); s.tidy();
+        Editing e = new Editing(s, "hard", "player");
+        same(e.snap(740, 4), 725, "the grid");
+        ok(e.toggle(e.snap(740, 4), 2, Kind.GOLD, 40) && e.notes().size() == 9 && e.notes().get(2).kind() == Kind.GOLD, "a note goes in where it belongs");
+        ok(!e.toggle(730, 2, Kind.NORMAL, 40) && e.notes().size() == 8, "and out again");
+        ok(e.undo() && e.notes().size() == 9 && e.undo() && e.notes().size() == 8 && e.redo() && e.notes().size() == 9, "undo and redo");
+        e.stretch(2, 1225); same(e.notes().get(2).length(), 500, "holds");
+        same(e.copy(100, 1100), 4, "copy");
+        same(e.paste(e.beat(16)), 4, "paste"); same(e.notes().size(), 13, "pasted"); same(e.between(e.beat(16), e.beat(18)).get(2).length(), 500, "holds are pasted too");
+        e.mirror(100, 100); ok(e.notes().get(0).lane() == 3, "mirror");
+        e.notes().set(1, e.notes().get(1).at(613)); ok(e.align(4) == 1 && Math.abs(e.notes().get(1).time() - 600) < .01, "back onto the grid");
+        e.add("mine", false); ok(e.diff.equals("mine") && e.notes().isEmpty() && s.charts.size() == 1, "a new difficulty, and the song itself stays as it was");
+        ok(e.done() != null && !e.done().charts.containsKey("mine"), "empty ones aren't saved");
+        e.toggle(100, 0, Kind.MINE, 40); e.rename("spiky"); e.cue(new Cue(1000, "flash", "", "FFFFFF", .5, 0)); e.tempo(150, 50);
+        Path dir = Files.createTempDirectory("edit"), a = Store.keep(e.done(), null, dir, false);
+        Song q = Store.load(a);
+        ok(q.charts.get("spiky").parts.get("player").notes.get(0).kind() == Kind.MINE && q.cues.size() == 1 && q.bpmAt(0) == 150, "saved");
+        String id = q.id;
+        e.song.title = "Other"; e.toggle(600, 1, Kind.NORMAL, 40);
+        ok(Store.keep(e.done(), a, dir, true).equals(a) && !Store.load(a).id.equals(id) && Store.folders(dir).size() == 1, "saved over");
+        Bundle z = Bundle.open(Store.share(a, dir.resolve("out")));
+        ok(dev.rhythmmod.song.imports.Importer.read(z).songs.size() == 1, "a shared song can be imported");
+        z.close(); Store.delete(dir);
     }
 
     static void either() {

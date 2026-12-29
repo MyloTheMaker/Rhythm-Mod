@@ -130,7 +130,7 @@ final class Show {
         }
     }
 
-    private static void overlay(GuiGraphics g, String kind, double a, int w, int h, double beat) {
+    static void overlay(GuiGraphics g, String kind, double a, int w, int h, double beat) {
         double t = System.nanoTime() / 1e9 % 10000, p = Math.exp(-(beat - Math.floor(beat)) * 4);
         Random r = new Random(kind.equals("static") || kind.equals("glitch") ? (long) (t * 14) : 11);
         switch (kind) {
@@ -142,6 +142,7 @@ final class Show {
             case "glitch" -> { for (int i = 0; i < 16; i++) { int y = r.nextInt(h), k = 1 + r.nextInt(9), x = r.nextInt(w), l = w / 8 + r.nextInt(w / 2); g.fill(x, y, x + l, y + k, argb(a * (.12 + r.nextDouble() * .3), new int[]{0xFF2B6A, 0x21E6FF, 0xFFFFFF, 0x7A2BFF, 0x000000}[r.nextInt(5)])); } for (int i = 0; i < 30; i++) { int x = r.nextInt(w), y = r.nextInt(h), k = 3 + r.nextInt(8); g.fill(x, y, x + k * 2, y + k, argb(a * .45, r.nextBoolean() ? 0x21E6FF : 0xFF2B6A)); } }
             case "rain" -> { edges(g, w, h, 0x0A1630, a * .5, .4); Glow.begin(g); for (int i = 0; i < 130; i++) { double x = r.nextDouble() * w * 1.2, f = (t * (1.3 + r.nextDouble() * .7) + r.nextDouble()) % 1, y = f * h * 1.2 - h * .1, l = 12 + r.nextDouble() * 16; Glow.line(x - f * 40, y, x - f * 40 - l * .22, y + l, 1.6, 0x9CC8FF, .1 * a, .55 * a); } Glow.end(); }
             case "snow" -> { for (int i = 0; i < 110; i++) { double x = r.nextDouble() * w, f = (t * (.05 + r.nextDouble() * .1) + r.nextDouble()) % 1, k = 1 + r.nextDouble() * 2.4; Styles.pen(g).oval(x + Math.sin(t + i) * 14, f * h * 1.05, k, k, argb(a * .85, 0xFFFFFF)); } }
+            case "petals" -> { for (int i = 0; i < 70; i++) { double x = r.nextDouble() * w, f = (t * (.08 + r.nextDouble() * .1) + r.nextDouble()) % 1, k = 2 + r.nextDouble() * 2.5, q = t * 2 + i; Styles.pen(g).oval(x + Math.sin(t + i) * 24 - f * 50, f * h * 1.06, k * (.5 + .5 * Math.abs(Math.cos(q))), k * .6, argb(a * .85, i % 3 == 0 ? 0xFFD6E8 : 0xFF9CC4)); } }
             case "hearts" -> { for (int i = 0; i < 26; i++) { double x = r.nextDouble() * w, f = (t * (.06 + r.nextDouble() * .1) + r.nextDouble()) % 1; Highway.text(g, "\u2764", x + Math.sin(t * 1.5 + i) * 10, h * (1.05 - f * 1.1), 1 + r.nextDouble() * 1.4, argb(a * (1 - f) + .05, i % 2 == 0 ? 0xFF5C9E : 0xFF8AC0)); } }
             case "stars" -> { Glow.begin(g); for (int i = 0; i < 70; i++) { double x = r.nextDouble() * w, y = r.nextDouble() * h, k = .5 + .5 * Math.sin(t * (1 + r.nextDouble() * 3) + i), s = 2 + r.nextDouble() * 4; Glow.spot(x, y, s, 0xFFF3C0, a * k); Glow.line(x - s * 2, y, x + s * 2, y, 1.2, 0xFFFFFF, a * k * .6); Glow.line(x, y - s * 2, x, y + s * 2, 1.2, 0xFFFFFF, a * k * .6); } Glow.end(); }
             case "fire" -> {

@@ -17,6 +17,16 @@ final class Own {
                 d.song.timing.addAll(s.timing); d.song.lyrics.addAll(s.lyrics); d.song.focus.addAll(s.focus);
                 d.song.charts.putAll(s.charts); d.song.synth.addAll(s.synth);
                 for (Song.Stem st : s.stems) d.stem(b.find(n, st.file), st.part);
+                // pictures and the look of a level lie beside it
+                String dir = Bundle.dir(n);
+                d.song.cues.replaceAll(c -> c.type().equals("picture") && b.has(dir + c.text()) ? new dev.rhythmmod.song.Cue(c.time(), c.type(), c.who(), dir + c.text(), c.a(), c.b()) : c);
+                for (String p : s.pictures) if (b.has(dir + p)) d.song.pictures.add(dir + p);
+                if (s.scene && b.has(dir + dev.rhythmmod.song.Store.LEVEL)) {
+                    com.google.gson.JsonObject o = J.parse(b.text(dir + dev.rhythmmod.song.Store.LEVEL));
+                    d.level = J.obj(o, "level");
+                    d.song.scene = true;
+                    for (var e : J.obj(o, "files").entrySet()) if (b.has(dir + e.getValue().getAsString().replaceFirst(":.*", ""))) d.looks.put(e.getKey(), dir + e.getValue().getAsString());
+                }
                 out.add(d);
             });
         }

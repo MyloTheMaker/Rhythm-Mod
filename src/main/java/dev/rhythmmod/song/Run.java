@@ -194,6 +194,9 @@ public final class Run {
         return out;
     }
 
+    /** Starting in the middle: what came before is over, and doesn't count. */
+    public void begin(double t) { for (int i = 0; i < state.length; i++) if (state[i] == WAITING && notes.get(i).time() < t) state[i] = PASSED; advance(); }
+
     /** Everything from here on is still to come (the tutorial does a step again). */
     public void rewind(double t) {
         first = notes.size();

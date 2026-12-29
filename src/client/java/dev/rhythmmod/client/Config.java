@@ -18,6 +18,8 @@ public final class Config {
     public java.util.TreeSet<String> twists = new java.util.TreeSet<>();
     /** what songs may do to the screen: 2 = everything, 1 = no flashing or shaking, 0 = nothing */
     public int effects = 2;
+    /** levels from A Dance of Fire and Ice: 2 = the way they were made, 1 = with your stage behind them, 0 = like any other song */
+    public int scene = 2;
     /** controller buttons for 4 to 9 lanes (null = the normal ones), and for Overdrive */
     public int[][][] pads;
     public int[] padBoost = {Pad.RT, Pad.LT};
@@ -43,6 +45,7 @@ public final class Config {
         if (now.twists == null) now.twists = new java.util.TreeSet<>();
         now.twists.retainAll(dev.rhythmmod.song.Twists.ALL.keySet());
         if (now.padBoost == null) now.padBoost = new Config().padBoost;
+        now.scene = Math.max(0, Math.min(2, now.scene));
         now.effects = Math.max(0, Math.min(2, now.effects));
     }
     public static void save() {

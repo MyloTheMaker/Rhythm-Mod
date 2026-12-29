@@ -23,13 +23,16 @@ public class PreviewScreen extends Screen {
     private SongPlayer sound;
     private boolean paused, closed, dragging;
     private String problem = "";
+    private Scene scene;
 
     PreviewScreen(Screen from, Library.Entry e, String diff, String part, double rate) {
         super(Component.literal("Preview"));
         this.from = from; entry = e; this.diff = diff; this.part = part; this.rate = rate;
         song = Twists.apply(e.song(), twists, true);
-        CompletableFuture.supplyAsync(() -> Session.tracks(e, song, twists.contains("backwards"))).whenComplete((l, err) -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
-            if (closed) return;
+        Scene.Raw[] raw = {null};
+        CompletableFuture.supplyAsync(() -> { if (!twists.contains("backwards") && Scene.wanted(e, song)) raw[0] = Scene.read(e.folder()); return Session.tracks(e, song, twists.contains("backwards")); }).whenComplete((l, err) -> net.minecraft.client.Minecraft.getInstance().execute(() -> {
+            if (closed) { if (raw[0] != null) raw[0].close(); return; }
+            if (raw[0] != null) { scene = new Scene(raw[0]); p.scene = scene; }
             if (err != null) problem = "The music can't be played";
             sound = new SongPlayer(l == null ? List.of() : l, Math.max(-500, song.previewAt() - 1500), rate);
             sound.play();
@@ -42,6 +45,7 @@ public class PreviewScreen extends Screen {
         p = Auto.of(c.parts.getOrDefault(part, c.parts.values().iterator().next()));
         part = p.part.id;
         p.twists = twists;
+        p.scene = scene;
         p.run.update(now());
         p.run.combo = 0;
     }
@@ -67,7 +71,7 @@ public class PreviewScreen extends Screen {
     @Override public boolean mouseClicked(double mx, double my, int b) { if (super.mouseClicked(mx, my, b)) return true; if (!bar(my)) return false; dragging = true; go((mx - 8) / (width - 16) * song.length); return true; }
     @Override public boolean mouseDragged(double mx, double my, int b, double dx, double dy) { if (dragging) { go((mx - 8) / (width - 16) * song.length); return true; } return super.mouseDragged(mx, my, b, dx, dy); }
     @Override public boolean mouseReleased(double mx, double my, int b) { dragging = false; return super.mouseReleased(mx, my, b); }
-    @Override public void removed() { closed = true; if (sound != null) sound.close(); sound = null; }
+    @Override public void removed() { closed = true; if (sound != null) sound.close(); sound = null; if (scene != null) scene.close(); scene = null; }
     @Override public void onClose() { minecraft.setScreen(from); }
     @Override public boolean isPauseScreen() { return false; }
 
@@ -84,7 +88,8 @@ public class PreviewScreen extends Screen {
         g.enableScissor(8, top, width - 8, bottom);
         show.back(g, width, height, java.util.Map.of(), java.util.Map.of(), song.beatAt(t));
         double at = t, speed = (song.charts.get(diff) == null ? 1 : song.charts.get(diff).speed) * Config.now.speed * show.speed, x0 = Styles.now().strip ? 8 : width * .2, x1 = Styles.now().strip ? width - 8 : width * .8;
-        show.board(g, width / 2.0, (top + bottom) / 2.0, () -> PlayScreen.board(g, Styles.now(), p, song, at, speed, rate, x0, top + 4, x1, bottom - 4, true));
+        if (scene != null) PlayScreen.board(g, Styles.Style.ORBIT, p, song, at, speed, rate, 8, top, width - 8, bottom, true);
+        else show.board(g, width / 2.0, (top + bottom) / 2.0, () -> PlayScreen.board(g, Styles.now(), p, song, at, speed, rate, x0, top + 4, x1, bottom - 4, true));
         show.front(g, width, height);
         g.disableScissor();
         g.drawString(font, Ui.fit(song.title + (song.artist.isBlank() ? "" : " - " + song.artist), width - 160), 8, 12, Ui.TEXT, false);

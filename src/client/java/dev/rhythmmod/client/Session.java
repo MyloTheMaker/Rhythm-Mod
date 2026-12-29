@@ -67,6 +67,8 @@ public final class Session {
         String singer = "";
         long singerAt;
         boolean alt;
+        /** the level a song from A Dance of Fire and Ice came from */
+        Scene scene;
         final java.util.Set<String> known = new java.util.HashSet<>();
         int next;
     }
@@ -97,6 +99,11 @@ public final class Session {
     private static int cue;
     static final Map<String, net.minecraft.resources.ResourceLocation> PICTURES = new java.util.HashMap<>();
     static final Map<String, int[]> SIZES = new java.util.HashMap<>();
+    /** how the song's own level looks, when it has one */
+    static Scene scene;
+    /** where to begin when a chart is tried out in the editor (ms) */
+    static double start;
+    static boolean testing() { return song != null && EditorScreen.ID.equals(song.id); }
     /** when Overdrive last began */
     static long boosted;
     public static Vec3 center = Vec3.ZERO;
@@ -187,7 +194,8 @@ public final class Session {
         m.put("poses", PoseSet.of(instrument).tag());
         t.put("me", m);
         if (stage != null) t.putLong("stage", stage.asLong());
-        if (canTalk() && !e.song().id.equals(Tutorial.ID)) { send(new Msg(t)); return; }
+        if (!e.song().id.equals(EditorScreen.ID)) start = 0;
+        if (canTalk() && !e.song().id.equals(Tutorial.ID) && !e.song().id.equals(EditorScreen.ID)) { send(new Msg(t)); return; }
         ListTag l = new ListTag();
         m.putUUID("id", mc().player.getUUID());
         m.putString("name", mc().player.getGameProfile().getName());
@@ -224,7 +232,7 @@ public final class Session {
         solo = mode.equals("solo");
         Session.diff = t.getString("diff");
         cue = 0;
-        java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
+        java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || EditorScreen.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
         song = Twists.apply(e.song(), twists, solo);
         chart = song.charts.get(Session.diff);
         local = false;
@@ -252,11 +260,15 @@ public final class Session {
         Song s = song;
         boolean backwards = solo && twists.contains("backwards");
         pictures(e, s, gen);
-        CompletableFuture.supplyAsync(() -> tracks(e, s, backwards)).whenComplete((tracks, err) -> mc().execute(() -> {
-            if (gen != generation) return;
+        Scene.Raw[] raw = {null};
+        boolean looks = me != null && !backwards && Scene.wanted(e, s);
+        CompletableFuture.supplyAsync(() -> { if (looks) raw[0] = Scene.read(e.folder()); return tracks(e, s, backwards); }).whenComplete((tracks, err) -> mc().execute(() -> {
+            if (gen != generation) { if (raw[0] != null) raw[0].close(); return; }
+            if (raw[0] != null && me != null) { me.scene = scene = new Scene(raw[0]); }
             loading = false;
             if (err != null) { RhythmMod.LOG.error("Loading {}", s.title, err); say("Couldn't load the music: " + (err.getCause() == null ? err : err.getCause()).getMessage()); }
-            sound = new SongPlayer(tracks == null ? List.of() : tracks, -3000 * rate, rate);
+            sound = new SongPlayer(tracks == null ? List.of() : tracks, start > 0 ? start - 1800 * rate : -3000 * rate, rate);
+            if (start > 0) for (Player p : players.values()) p.run.begin(start - 20);
             if (local) go(); else send(Msg.of("loaded"));
         }));
         if (!watching) mc().setScreen(new PlayScreen());
@@ -525,7 +537,8 @@ public final class Session {
     }
     /** The show's over: the results come up while everybody takes a bow. */
     private static void finish() {
-        if (Tutorial.on()) { stop(); mc().setScreen(new GuideScreen(null, 1)); }
+        if (testing()) { stop(); mc().setScreen(EditorScreen.back); }
+        else if (Tutorial.on()) { stop(); mc().setScreen(new GuideScreen(null, 1)); }
         else if (mc().screen instanceof PlayScreen) mc().setScreen(new ResultsScreen(results, me));
         else if (watching) { // don't put a screen in front of somebody who's walking around
             CompoundTag top = null;
@@ -537,11 +550,11 @@ public final class Session {
 
     static void restart() {
         if (!solo || me == null || sound == null) return;
-        sound.seek(-2000 * rate);
+        sound.seek(start > 0 ? start - 1500 * rate : -2000 * rate);
         failed = over = told = false;
         helped = auto;
         cue = 0;
-        for (Player p : players.values()) { p.run = new Run(p.part); if (p.me) either(); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
+        for (Player p : players.values()) { p.run = new Run(p.part); if (p.me) either(); p.score = p.combo = p.next = 0; p.health = .5; p.acc = 1; p.said = null; p.missedAt = 0; p.singer = ""; p.alt = false; p.known.clear(); if (start > 0) p.run.begin(start - 20); java.util.Arrays.fill(p.down, 0); Performers.start(p.id, p.instrument, song.bpmAt(0), p.part.lanes, p.poses); }
         sound.play();
     }
 
@@ -556,6 +569,8 @@ public final class Session {
         me = null;
         watching = false;
         song = null;
+        if (scene != null) scene.close();
+        scene = null;
         for (var l : PICTURES.values()) mc().getTextureManager().release(l);
         PICTURES.clear();
         SIZES.clear();

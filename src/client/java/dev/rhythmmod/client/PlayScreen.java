@@ -57,7 +57,8 @@ public class PlayScreen extends Screen {
         boolean arrows = style == Styles.Style.CLASSIC || style == Styles.Style.DANCE, both = arrows || style.strip || style == Styles.Style.STAGE || style == Styles.Style.ROCK || style == Styles.Style.KEYS || style == Styles.Style.TILES;
         double speed = Session.chart.speed * Config.now.speed * show.speed, lean = !arrows && me.flip > .01 ? me.flip * 14 : 0;
         show.tilt += lean;
-        if (show.hud > .02) {
+        if (Session.scene != null) board(g, Styles.Style.ORBIT, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
+        else if (show.hud > .02) {
             g.setColor(1, 1, 1, 1);
             if (duel) {
                 Session.Player f = foe;
@@ -206,7 +207,7 @@ public class PlayScreen extends Screen {
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;
     }
-    private void quit() { Week.stop(); Session.leave(); minecraft.setScreen(null); }
+    private void quit() { boolean test = Session.testing(); Week.stop(); Session.leave(); minecraft.setScreen(test ? EditorScreen.back : null); }
     @Override public void onClose() { if (Session.song != null && Pad.justNow()) return; minecraft.setScreen(null); }
 
     private void gamepad() {

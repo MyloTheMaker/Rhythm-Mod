@@ -21,6 +21,7 @@ final class Demo {
             return;
         }
         ticks++;
+        if (MODE.equals("level")) { levels(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
         if (ticks == 55) shot(mc, "guide");
@@ -127,6 +128,41 @@ final class Demo {
             var n = Session.me.run.notes;
             for (int i = Session.me.run.first(); i < n.size() && n.get(i).time() < t + 25; i++) if (Session.me.run.waiting(i) && !n.get(i).kind().avoid() && (i * 7919 % 97) > 2) { Session.press(n.get(i).lane()); }
             for (int l = 0; l < Session.me.part.lanes; l++) if (Session.me.down[l] != 0 && !Session.me.run.held(l) && System.nanoTime() - Session.me.down[l] > 60_000_000) Session.release(l);
+        }
+    }
+
+    /** A level from A Dance of Fire and Ice with its looks, and the chart editor. */
+    private static final double[] SEE = {2600, 5200, 7800, 10800, 13800, 17600, 21000, 24000};
+    private static int stage, wait;
+    private static Library.Entry find(String t) { for (Library.Entry e : Library.all()) if (e.song().title.equals(t)) return e; return null; }
+    private static void levels(Minecraft mc) {
+        if (ticks < 60) return;
+        Library.Entry e = find("Level Check");
+        if (e == null) { if (ticks % 100 == 0) RhythmMod.LOG.info("DEMO still waiting for the level"); if (ticks > 1500) mc.stop(); return; }
+        wait++;
+        switch (stage) {
+            case 0 -> { RhythmMod.LOG.info("DEMO level {} scene {} notes {}", e.song().charts.keySet(), e.song().scene, e.song().charts.get("original").parts.get("player").notes.size()); mc.setScreen(new SongScreen(null, false)); stage = 1; wait = 0; }
+            case 1 -> { if (wait == 20) shot(mc, "menu"); if (wait == 24) mc.setScreen(new PreviewScreen(null, e, "original", "player", 1)); if (wait == 90) shot(mc, "preview"); if (wait == 95) { Config.now.botplay = true; Session.playSolo(e, "original", "player", "launchpad", 1, false, null); look = 0; stage = 2; wait = 0; } }
+            case 2 -> {
+                if (wait > 1500) { RhythmMod.LOG.error("DEMO the level never got going"); mc.stop(); return; }
+                if (!Session.on || Session.me == null) return;
+                if (look < SEE.length && Session.time() >= SEE[look]) { shot(mc, "level" + look); RhythmMod.LOG.info("DEMO level at {} filters {} score {} missed {} scene {}", (int) Session.time(), Scene.used, Session.me.score, Session.me.run.counts[4], Session.scene != null); Scene.used = ""; look++; }
+                if (look == SEE.length - 1) Config.now.scene = 1;
+                if (look == SEE.length) { Config.now.scene = 2; Config.now.botplay = false; Session.leave(); mc.setScreen(new EditorScreen(null, find("First Steps"), "normal", "piano")); stage = 3; wait = 0; }
+            }
+            case 3 -> {
+                if (!(mc.screen instanceof EditorScreen s)) { if (wait > 60 && !Session.on && Session.song == null) { RhythmMod.LOG.error("DEMO the editor is gone"); mc.stop(); } if (Session.on && Session.me != null) { play(); if (wait == 260) { shot(mc, "editor_try"); RhythmMod.LOG.info("DEMO trying from {} notes left {} score {}", (int) Session.time(), Session.me.run.notes.size() - Session.me.run.first(), Session.me.score); } if (wait == 300) { mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE, 0, 0); mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_Q, 0, 0); wait = 1000; } } return; }
+                if (wait == 30) shot(mc, "editor");
+                if (wait == 35) { int n = s.editing().notes().size(); double x = s.width / 2.0; for (int i = 0; i < 6; i++) { s.mouseClicked(x - 30 + i * 9, s.height * .45 + i * 12, 0); s.mouseDragged(x - 30 + i * 9, s.height * .45 + i * 12 + (i % 2) * 20, 0, 0, 0); s.mouseReleased(x - 30 + i * 9, s.height * .45 + i * 12, 0); } RhythmMod.LOG.info("DEMO editor had {} notes, has {}", n, s.editing().notes().size()); for (int i = 0; i < 8; i++) s.editing().cue(new dev.rhythmmod.song.Cue(s.editing().beat(i * 2 + 1), new String[]{"flash", "spin", "overlay", "text", "singer", "mark", "zoom", "flip"}[i], "", i == 2 ? "rain" : i == 3 ? "Hello" : i == 4 ? "Star" : "", 1, .5)); s.editing().kind(2, dev.rhythmmod.song.Kind.GOLD); s.editing().kind(4, dev.rhythmmod.song.Kind.MINE); }
+                if (wait == 45) shot(mc, "editor_notes");
+                if (wait == 50) s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F1, 0, 0);
+                if (wait == 56) { shot(mc, "editor_keys"); s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F1, 0, 0); s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0); }
+                if (wait == 100) { shot(mc, "editor_play"); s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE, 0, 0); s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER, 0, 0); }
+                if (wait == 1010) { RhythmMod.LOG.info("DEMO back in the editor with {} notes", s.editing().notes().size()); press(mc, "Save"); }
+                if (wait == 1050) { shot(mc, "editor_saved"); Library.Entry q = find("First Steps (my chart)"); RhythmMod.LOG.info("DEMO saved {} with {} events", q != null, q == null ? -1 : q.song().cues.size()); mc.setScreen(new SettingsScreen(null)); stage = 4; wait = 0; }
+            }
+            case 4 -> { if (wait == 8) shot(mc, "settings"); if (wait == 16) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
+            default -> { }
         }
     }
 

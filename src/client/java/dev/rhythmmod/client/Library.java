@@ -41,7 +41,25 @@ public final class Library {
     static Path inbox() { return Config.dir().resolve("import"); }
 
     public static synchronized List<Entry> all() { return ALL.values().stream().filter(e -> !e.guest).toList(); }
-    public static synchronized Entry get(String id) { return Tutorial.ID.equals(id) ? Tutorial.entry() : ALL.get(id); }
+    /** songs made or changed in the chart editor say this is where they're from */
+    static final String MINE = "Made in the chart editor";
+    /** what the editor is trying out */
+    static Entry testing;
+    interface Then<T> { void go(T t, String problem); }
+    /** Writes down a song from the editor. */
+    static void keep(Song s, Path from, boolean replace, Then<Entry> then) {
+        String was = s.id;
+        WORK.execute(() -> {
+            Entry e = null;
+            String err = null;
+            try { Path p = Store.keep(s, from, songs(), replace); e = new Entry(Store.load(p), p, false); synchronized (Library.class) { if (replace) ALL.remove(was); } put(e); newest = e.song.id; } catch (Exception x) { RhythmMod.LOG.warn("Saving {}", s.title, x); err = x.getMessage() == null ? x.toString() : x.getMessage(); }
+            Entry o = e;
+            String m = err;
+            net.minecraft.client.Minecraft.getInstance().execute(() -> then.go(o, m));
+        });
+    }
+    static void share(Entry e, Then<Path> then) { WORK.execute(() -> { Path p = null; String err = null; try { p = Store.share(e.folder, Config.dir().resolve("shared")); } catch (Exception x) { err = String.valueOf(x.getMessage()); } Path o = p; String m = err; net.minecraft.client.Minecraft.getInstance().execute(() -> then.go(o, m)); }); }
+    public static synchronized Entry get(String id) { return EditorScreen.ID.equals(id) ? testing : Tutorial.ID.equals(id) ? Tutorial.entry() : ALL.get(id); }
     private static synchronized void put(Entry e) { Entry o = ALL.get(e.song.id); if (o == null || o.guest) ALL.put(e.song.id, e); version++; }
     public static synchronized void remove(Entry e) { if (e.folder == null) return; ALL.remove(e.song.id); version++; WORK.execute(() -> Store.delete(e.folder)); }
 

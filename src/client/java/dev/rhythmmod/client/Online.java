@@ -405,9 +405,35 @@ final class Online {
         }
     }
 
+    /** Thousands of levels for A Dance of Fire and Ice, rated by the people who play them. */
+    private static final class Tuf extends Site {
+        Tuf() { super("ADOFAI", "A Dance of Fire and Ice levels from The Universal Forum, with their original look", "https://tuforums.com/levels", "tuforums.com"); elsewhere = true; }
+        @Override Page search(String q, int page) throws Exception {
+            JsonObject r = obj(get(this, "https://api.tuforums.com/v2/database/levels?query=" + enc(q) + "&sort=CLEARS_DESC&offset=" + page * 25 + "&limit=25"));
+            List<Item> l = new ArrayList<>();
+            for (JsonElement e : arr(r, "results")) {
+                JsonObject d = obj(e);
+                if ("true".equals(str(d, "isDeleted")) || "true".equals(str(d, "isHidden"))) continue;
+                Item i = new Item();
+                i.id = String.valueOf((long) num(d, "id"));
+                i.title = str(d, "song").replaceAll("<[^>]*>", "");
+                i.by = str(d, "artist");
+                // the letter says how hard: P is for everybody, G for the good ones, U for the best in the world
+                i.info = join(str(obj(d.get("difficulty")), "name"), "level by " + str(d, "creator"), time(num(d, "levelLengthInMs") / 1000), (int) num(d, "clears") + " clears");
+                i.page = "https://tuforums.com/levels/" + i.id;
+                String at = TootTally.link("", str(d, "dlLink")), old = TootTally.link("", str(d, "legacyDllink"));
+                if (str(d, "dlLink").startsWith("https://api.tuforums.com/cdn/")) at = str(d, "dlLink");
+                if (at == null) { at = old; old = null; }
+                i.files = at == null ? List.of() : List.of(new FileInfo(i.title + ".zip", at, 0, "", old));
+                l.add(i);
+            }
+            return new Page(l, "true".equals(str(r, "hasMore")));
+        }
+    }
+
     static final List<Site> SITES = List.of(
         new GameBanana("FNF", "Friday Night Funkin' mods from GameBanana", "https://gamebanana.com/games/8694", 8694),
-        new Osu(), new Encore(), new BeatSaver(), new TootTally(), new BitMidi(), new Folk(), new Openverse(), new Commons(), new NetLabels());
+        new Osu(), new Tuf(), new Encore(), new BeatSaver(), new TootTally(), new BitMidi(), new Folk(), new Openverse(), new Commons(), new NetLabels());
 
     /** Good places that need an account, or don't let programs in: these open in the web browser. */
     static final String[][] LINKS = {

@@ -59,7 +59,7 @@ public final class RhythmClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { ScreenEvents.afterRender(s).register((x, g, mx, my, d) -> Pad.draw(g, x)); if (s.getClass().getName().startsWith("dev.rhythmmod.")) { ScreenMouseEvents.beforeMouseClick(s).register((x, mx, my, b) -> { if (!Pad.justNow()) Pad.keyboard(); }); ScreenKeyboardEvents.beforeKeyPress(s).register((x, k, c, m) -> { if (!Pad.justNow()) Pad.keyboard(); }); } });
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override public ResourceLocation getFabricId() { return RhythmMod.id("animations"); }
-            @Override public void onResourceManagerReload(ResourceManager m) { Anim.clear(); }
+            @Override public void onResourceManagerReload(ResourceManager m) { Anim.clear(); Scene.reload(); }
         });
         Library.start();
         if (Config.now.hat) HatLink.set(true);

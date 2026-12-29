@@ -35,7 +35,7 @@ final class Styles {
         /** Two kinds of notes instead of a key for each: any key of the kind will do. */
         boolean pairs() { return this == DRUM || this == RUNNER || this == ORBIT; }
     }
-    static Style now() { if (Tutorial.on()) return Style.CLASSIC; for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
+    static Style now() { if (Tutorial.on()) return Style.CLASSIC; if (Session.scene != null) return Style.ORBIT; for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
     /** Which kind a lane is in a style with two: 0 = inside / ground, 1 = outside / air. */
     static int kind(Style s, int lane, int lanes) { return s == Style.ORBIT ? 0 : s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
 
@@ -384,7 +384,7 @@ final class Styles {
     /** Where a block is: low ones for left and down, high ones for up and right... like a wave across the lanes. */
     private double[] slot(int lane, double d) { double k = z(d), h = switch (Performers.dir(lane, lanes)) { case 1 -> .55; case 2 -> 1.75; case 4 -> 2; default -> 1.15; }; return new double[]{cx + (lane + .5 - lanes / 2.0) * w * 1.04 / k, py(d) - h * w / k}; }
     /** A chunky arrowhead, or a dot for the middle. */
-    private void sign(double x, double y, double r, int dir, int c) {
+    void sign(double x, double y, double r, int dir, int c) {
         if (dir == 4) { oval(x, y, r * .6, r * .6, c); return; }
         double dx = dir == 0 ? -1 : dir == 3 ? 1 : 0, dy = dir == 1 ? 1 : dir == 2 ? -1 : 0;
         tri(x + dx * r, y + dy * r, x - dx * r * .5 - dy * r, y - dy * r * .5 + dx * r, x - dx * r * .5 + dy * r, y - dy * r * .5 - dx * r, c);
@@ -705,6 +705,14 @@ final class Styles {
     // ---------------------------------------------------------------- Orbit
 
     private void orbit() {
+        if (p.scene != null) {
+            p.scene.draw(g, p, t, x0, y0, x1, y1);
+            if (mine) p.scene.filters(g, t);
+            if (mine) meter(x1 - 46, y0 + 26);
+            if (keys && mine || t < 0) text(Session.mode.equals("battle") && p == Session.me ? "press the key above each tile" : "press any key when a planet lands on a tile", (x0 + x1) / 2, y1 - 14, 1, 0xFFFFFFFF);
+            said((x0 + x1) / 2, y0 + (y1 - y0) * .16, 1.5);
+            return;
+        }
         Orbit o = Orbit.of(song, p.part);
         double u = Math.max(20, Math.min(50, Math.min(x1 - x0, y1 - y0) * .17)), ms = 60000 / song.bpmAt(t), ahead = show * 1.9;
         int i = o.on(t), b = Math.max(0, i - 1);

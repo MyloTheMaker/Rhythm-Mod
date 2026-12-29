@@ -11,6 +11,9 @@ public final class Draft {
     /** Songs whose music is a pile of short sounds (BMS, DTX): when each file starts. They're put together into one recording on import. */
     public record Clip(double time, String file, double length) {}
     public final List<Clip> clips = new ArrayList<>();
+    /** the level this came from, for the ones that are shown the way they were made, and its pictures: name there, file in the bundle */
+    public com.google.gson.JsonObject level;
+    public final java.util.Map<String, String> looks = new java.util.LinkedHashMap<>();
     public Draft(String source) { song.source = source; }
     public void stem(String file, String part) {
         if (file == null) return;

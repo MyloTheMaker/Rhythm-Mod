@@ -59,6 +59,7 @@ public final class Store {
             d.song.pictures.addAll(new java.util.TreeSet<>(named.values()));
             d.song.cues.removeIf(q -> q.type().equals("picture") && !named.containsKey(q.text()) && !named.containsValue(q.text()));
             d.song.cues.replaceAll(q -> q.type().equals("picture") && named.containsKey(q.text()) ? new Cue(q.time(), q.type(), q.who(), named.get(q.text()), q.a(), q.b()) : q);
+            if (d.level != null) level(d, b, tmp);
             Files.writeString(tmp.resolve(JSON), d.song.toJson().toString());
             String id = id(tmp);
             // the same song again? keep the one that's there
@@ -67,6 +68,79 @@ public final class Store {
             for (int k = 2; Files.exists(to); k++) to = songs.resolve(name + " " + k);
             return Files.move(tmp, to);
         } catch (IOException | RuntimeException e) { delete(tmp); throw e; }
+    }
+
+    /** Saves a song from the editor: next to the one it was made from, or in its place. */
+    public static Path keep(Song s, Path from, Path songs, boolean replace) throws IOException {
+        Files.createDirectories(songs);
+        Path tmp = Files.createTempDirectory(songs, ".new");
+        try {
+            if (from != null) try (Stream<Path> l = Files.list(from)) { for (Path p : l.toList()) if (!p.getFileName().toString().equals(JSON) && Files.isRegularFile(p)) Files.copy(p, tmp.resolve(p.getFileName().toString())); }
+            Files.writeString(tmp.resolve(JSON), s.toJson().toString());
+            load(tmp);
+            String name = s.title.replaceAll("[^\\p{L}\\p{N} _.()'-]", "").replaceAll("^[. ]+|[. ]+$", "");
+            if (name.isEmpty()) name = "song";
+            if (name.length() > 60) name = name.substring(0, 60).trim();
+            if (replace && from != null) { Path old = songs.resolve(".old" + System.nanoTime()); Files.move(from, old); try { Files.move(tmp, from); } catch (IOException e) { Files.move(old, from); throw e; } delete(old); return from; }
+            Path to = songs.resolve(name);
+            for (int k = 2; Files.exists(to); k++) to = songs.resolve(name + " " + k);
+            return Files.move(tmp, to);
+        } catch (IOException | RuntimeException e) { delete(tmp); throw e; }
+    }
+    /** A song as one file to give to somebody. */
+    public static Path share(Path folder, Path to) throws IOException {
+        Files.createDirectories(to);
+        Path z = to.resolve(folder.getFileName() + ".zip");
+        try (ZipOutputStream o = new ZipOutputStream(Files.newOutputStream(z)); Stream<Path> l = Files.list(folder)) { for (Path p : l.sorted().toList()) if (Files.isRegularFile(p)) { o.putNextEntry(new ZipEntry(p.getFileName().toString())); Files.copy(p, o); } }
+        return z;
+    }
+    public static final String LEVEL = "level.json";
+    private static final long LOOKS = 220L << 20;
+    /** A level and its pictures. They stay on this computer; other players get the notes and the music. */
+    private static void level(Draft d, Bundle b, Path to) throws IOException {
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject(), files = new com.google.gson.JsonObject();
+        long all = 0;
+        int k = 0;
+        for (var e : d.looks.entrySet()) {
+            if (k >= 900 || all > LOOKS) { d.notes.add(d.song.title + ": it has more pictures than fit, so some are left out"); break; }
+            try {
+                String file = e.getValue().replaceFirst("(\\.png):[\\d.]+$", "$1"), size = e.getValue().substring(file.length());
+                byte[] raw = picture(b.bytes(file));
+                if (raw == null) continue;
+                String f = "look" + k++ + ".png";
+                Files.write(to.resolve(f), raw);
+                all += raw.length;
+                files.addProperty(e.getKey(), f + (size.isEmpty() ? scaled(b.bytes(file), raw) : size));
+            } catch (IOException | RuntimeException | LinkageError x) { /* one broken picture isn't worth the song */ }
+        }
+        o.add("files", files);
+        o.add("level", d.level);
+        Files.writeString(to.resolve(LEVEL), o.toString());
+    }
+    /** ":1.5" behind the name when the picture was made that much smaller. */
+    private static String scaled(byte[] was, byte[] is) {
+        if (was == is || was.length < 24) return "";
+        int w = java.nio.ByteBuffer.wrap(is).getInt(16), o = 0;
+        if ((was[0] & 255) == 0x89) o = java.nio.ByteBuffer.wrap(was).getInt(16);
+        else try (var in = javax.imageio.ImageIO.createImageInputStream(new ByteArrayInputStream(was))) { var r = javax.imageio.ImageIO.getImageReaders(in); if (r.hasNext()) { var q = r.next(); q.setInput(in); o = q.getWidth(0); q.dispose(); } } catch (IOException x) { return ""; }
+        return o <= w || w <= 0 ? "" : ":" + (double) o / w;
+    }
+    /** As a PNG no bigger than 2048 either way, or null when it isn't a picture. */
+    static byte[] picture(byte[] d) throws IOException {
+        boolean png = d.length > 24 && (d[0] & 255) == 0x89 && d[1] == 'P';
+        if (png) { int w = java.nio.ByteBuffer.wrap(d).getInt(16), h = java.nio.ByteBuffer.wrap(d).getInt(20); if (w > 0 && h > 0 && w <= 2048 && h <= 2048) return d; if (w <= 0 || h <= 0 || (long) w * h > 120_000_000L) return null; }
+        java.awt.image.BufferedImage i = javax.imageio.ImageIO.read(new ByteArrayInputStream(d));
+        if (i == null) return null;
+        double f = Math.min(1, 2048.0 / Math.max(i.getWidth(), i.getHeight()));
+        java.awt.image.BufferedImage o = new java.awt.image.BufferedImage(Math.max(1, (int) (i.getWidth() * f)), Math.max(1, (int) (i.getHeight() * f)), java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g = o.createGraphics();
+        g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g.drawImage(i, 0, 0, o.getWidth(), o.getHeight(), null);
+        g.dispose();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        // the size it had matters for how big it is in the level
+        javax.imageio.ImageIO.write(o, "png", out);
+        return out.toByteArray();
     }
 
     public static List<Path> folders(Path songs) {

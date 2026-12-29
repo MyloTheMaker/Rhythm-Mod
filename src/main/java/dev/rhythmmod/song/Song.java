@@ -36,6 +36,8 @@ public final class Song {
     public final List<String> pictures = new ArrayList<>();
     /** where a preview starts (ms), -1 = work it out */
     public double preview = -1;
+    /** the level it came from lies beside it, with everything it looked like (level.json) */
+    public boolean scene;
     public final List<SynthTrack> synth = new ArrayList<>();
 
     public double bpmAt(double ms) {
@@ -131,6 +133,7 @@ public final class Song {
         o.add("timing", a);
         if (!lyrics.isEmpty()) { a = new JsonArray(); for (Object[] l : lyrics) a.add(row(round((double) l[0]), l[1])); o.add("lyrics", a); }
         if (!focus.isEmpty()) { a = new JsonArray(); for (double[] f : focus) a.add(row(round(f[0]), f[1])); o.add("focus", a); }
+        if (scene) o.addProperty("scene", true);
         if (preview >= 0) o.addProperty("preview", round(preview));
         if (!cues.isEmpty()) { a = new JsonArray(); for (Cue c : cues) a.add(row(round(c.time()), c.type(), c.who(), c.text(), Math.round(c.a() * 1000) / 1000.0, Math.round(c.b() * 1000) / 1000.0)); o.add("cues", a); }
         if (!pictures.isEmpty()) { a = new JsonArray(); for (String p : pictures) a.add(p); o.add("pictures", a); }
@@ -189,6 +192,7 @@ public final class Song {
         if (o.has("timing")) for (JsonElement e : o.getAsJsonArray("timing")) s.timing.add(new double[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsDouble()});
         if (o.has("lyrics")) for (JsonElement e : o.getAsJsonArray("lyrics")) s.lyrics.add(new Object[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsString()});
         if (o.has("focus")) for (JsonElement e : o.getAsJsonArray("focus")) s.focus.add(new double[]{e.getAsJsonArray().get(0).getAsDouble(), e.getAsJsonArray().get(1).getAsDouble()});
+        s.scene = o.has("scene") && o.get("scene").getAsBoolean();
         s.preview = num(o, "preview", -1);
         if (o.has("cues")) for (JsonElement e : o.getAsJsonArray("cues")) { JsonArray x = e.getAsJsonArray(); if (x.size() >= 6) s.cues.add(new Cue(x.get(0).getAsDouble(), x.get(1).getAsString(), x.get(2).getAsString(), x.get(3).getAsString(), x.get(4).getAsDouble(), x.get(5).getAsDouble())); }
         if (o.has("pictures")) for (JsonElement e : o.getAsJsonArray("pictures")) s.pictures.add(e.getAsString());

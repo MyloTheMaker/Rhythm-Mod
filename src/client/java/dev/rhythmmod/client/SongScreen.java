@@ -39,7 +39,10 @@ public class SongScreen extends Screen implements Pad.Spots {
 
     private Library.Entry entry() { Library.Entry e = Library.get(chosen); if (e != null) return e; for (Row w : list) if (w.song != null) return w.song; return null; }
     private List<String> diffs() { Library.Entry e = entry(); return e == null ? List.of() : List.copyOf(e.song().charts.keySet()); }
-    private String diff() { List<String> d = diffs(); return d.isEmpty() ? "" : d.contains(Config.now.diff) ? Config.now.diff : d.get(Math.min(1, d.size() - 1)); }
+    /** levels from A Dance of Fire and Ice start with the version they really are */
+    private static String level = "original";
+    private boolean level() { Library.Entry e = entry(); return e != null && e.song().scene; }
+    private String diff() { List<String> d = diffs(); if (level() && d.contains(level)) return level; return d.isEmpty() ? "" : d.contains(Config.now.diff) ? Config.now.diff : d.get(Math.min(1, d.size() - 1)); }
     private Chart chart() { Library.Entry e = entry(); return e == null ? null : e.song().charts.get(diff()); }
     private Part part() { Chart c = chart(); return c == null ? null : c.parts.getOrDefault(part, c.parts.values().iterator().next()); }
 
@@ -52,19 +55,20 @@ public class SongScreen extends Screen implements Pad.Spots {
         box.setHint(Component.literal("Search songs"));
         box.setValue(search);
         box.setResponder(s -> { search = s; scroll = 0; seen = -1; });
-        addRenderableWidget(new Ui.Flat(left + listW - 132, 10, 66, 16, "Find songs", () -> minecraft.setScreen(new BrowseScreen(this))).accent(Highway.PINK).tip("Search ten song sites and get songs without leaving the game"));
+        addRenderableWidget(new Ui.Flat(left + listW - 132, 10, 66, 16, "Find songs", () -> minecraft.setScreen(new BrowseScreen(this))).accent(Highway.PINK).tip("Search eleven song sites and get songs without leaving the game"));
         addRenderableWidget(new Ui.Flat(left + listW - 62, 10, 62, 16, "Import...", () -> Util.getPlatform().openFile(Library.inbox().toFile())).accent(Highway.LIME)
             .tip("Opens the import folder. Put songs in it and come back, or just drop files onto this window. Zips, 7z and rar work, whole FNF week mods too. It knows over 60 kinds of files, and makes a chart for any plain audio file."));
         int y = top + 46, h = 18;
-        addRenderableWidget(new Ui.Pick(right, y, rightW, "Difficulty", this::diff, d -> { List<String> l = diffs(); if (!l.isEmpty()) { Config.now.diff = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); Config.save(); } })); y += h;
+        addRenderableWidget(new Ui.Pick(right, y, rightW, "Difficulty", this::diff, d -> { List<String> l = diffs(); if (!l.isEmpty() && level()) level = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); else if (!l.isEmpty()) { Config.now.diff = l.get(Ui.wrap(l.indexOf(diff()) + d, l.size())); Config.save(); } })); y += h;
         if (!forGroup) {
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Play as", () -> { Part p = part(); return p == null ? "-" : p.name + " (" + p.notes.size() + ")"; }, d -> { Chart c = chart(); if (c != null) { List<String> l = List.copyOf(c.parts.keySet()); part = l.get(Ui.wrap(l.indexOf(part().id) + d, l.size())); suit(); } })
                 .tip("Whose notes you play. The number is how many there are.")); y += h;
             addRenderableWidget(new Ui.Pick(right, y, rightW, "Song speed", () -> String.format(Locale.ROOT, "%.2fx", rate), d -> rate = Math.max(.5, Math.min(2, Math.round((rate + d * .05) * 20) / 20.0))).tip("Slow it down to practice, or speed it up.")); y += h + 2;
-            int third = (rightW - 8) / 3, tw = Config.now.twists.size();
-            addRenderableWidget(new Ui.Flat(right, y, third, 16, Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK).tip("Game style: play it like a different rhythm game. There are " + Styles.Style.values().length + "."));
-            addRenderableWidget(new Ui.Flat(right + third + 4, y, third, 16, "Twists" + (tw > 0 ? " (" + tw + ")" : ""), () -> minecraft.setScreen(new TwistScreen(this))).accent(Highway.GOLD).on(tw > 0).tip("Mirror, mines, backwards, hidden and more: changes for songs you know too well"));
-            addRenderableWidget(new Ui.Flat(right + (third + 4) * 2, y, rightW - (third + 4) * 2, 16, "Preview", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new PreviewScreen(this, e, diff(), part().id, rate)); }).accent(Highway.CYAN).tip("Watch it play itself first")); y += 19;
+            int q = (rightW - 12) / 4, tw = Config.now.twists.size();
+            addRenderableWidget(new Ui.Flat(right, y, q, 16, level() && Config.now.scene > 0 ? "Original" : Styles.now().name, () -> minecraft.setScreen(new StyleScreen(this))).accent(Highway.PINK).tip(level() && Config.now.scene > 0 ? "This one looks the way it does in A Dance of Fire and Ice. Settings > ADOFAI levels changes that." : "Game style: play it like a different rhythm game. There are " + Styles.Style.values().length + "."));
+            addRenderableWidget(new Ui.Flat(right + q + 4, y, q, 16, "Twists" + (tw > 0 ? " " + tw : ""), () -> minecraft.setScreen(new TwistScreen(this))).accent(Highway.GOLD).on(tw > 0).tip("Mirror, mines, backwards, hidden and more: changes for songs you know too well"));
+            addRenderableWidget(new Ui.Flat(right + (q + 4) * 2, y, q, 16, "Preview", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new PreviewScreen(this, e, diff(), part().id, rate)); }).accent(Highway.CYAN).tip("Watch it play itself first"));
+            addRenderableWidget(new Ui.Flat(right + (q + 4) * 3, y, rightW - (q + 4) * 3, 16, "Edit", () -> { Library.Entry e = entry(); if (e != null) minecraft.setScreen(new EditorScreen(this, e, diff(), part().id)); }).accent(Highway.LIME).tip("The chart editor: change this song's notes, or make a new level for it. To chart a song of your own, drop its music onto this menu first.")); y += 19;
             addRenderableWidget(new InstrumentPicker(right, y, rightW, height - 90 - y, () -> Config.now.instrument, i -> { Config.now.instrument = i; Config.save(); }));
         }
         int by = height - 28, bw = (rightW - 4) / 2;

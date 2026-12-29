@@ -50,8 +50,8 @@ final class Unpack {
 
     /** Most pictures, videos of cutscenes and programs aren't songs: leaving them out saves most of the work. Small pictures may be overlays, and scripts say when. */
     private static boolean want(String n, long size) {
-        if (dev.rhythmmod.song.imports.Bundle.ext(n).equals("png")) return size > 0 && size < 3 << 20 && !n.toLowerCase().replace('\\', '/').matches(".*/(characters|icons|noteskins|notesplashes|dialogue|credits|storymenu|menucharacters|mainmenu|achievements|freeplay)/.*");
-        return switch (dev.rhythmmod.song.imports.Bundle.ext(n)) { case "jpg", "jpeg", "gif", "webp", "bmp", "astc", "dds", "exe", "dll", "so", "dylib", "ndll", "ttf", "otf", "fnt", "frag", "vert", "glsl", "swf", "pdb", "psd", "fla", "avi", "wmv", "mkv" -> false; default -> true; };
+        if (dev.rhythmmod.song.imports.Bundle.ext(n).matches("png|jpe?g")) return size > 0 && size < 12 << 20 && !n.toLowerCase().replace('\\', '/').matches(".*/(characters|icons|noteskins|notesplashes|dialogue|credits|storymenu|menucharacters|mainmenu|achievements|freeplay)/.*");
+        return switch (dev.rhythmmod.song.imports.Bundle.ext(n)) { case "gif", "webp", "bmp", "astc", "dds", "exe", "dll", "so", "dylib", "ndll", "ttf", "otf", "fnt", "frag", "vert", "glsl", "swf", "pdb", "psd", "fla", "avi", "wmv", "mkv" -> false; default -> true; };
     }
 
     static void unpack(Path archive, Path to) throws IOException {
