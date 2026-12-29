@@ -4,7 +4,7 @@
 Models are boxes in pixels around the point where the player holds the instrument:
 x = the player's right, y = up, z = behind them (so minus z is in front).
 """
-import json, math, os, random
+import copy, json, math, os, random
 from PIL import Image, ImageDraw
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'main', 'resources')
@@ -428,10 +428,11 @@ instrument('boombox', 'Boombox', [box(-6, -3, -1.8, 6, 3, 1.8, 'dark'), *[b for 
 
 
 # ------------------------------------------------------------------ left, down, up, right
-DIRS = ('left', 'down', 'up', 'right')
+DIRS = ('left', 'down', 'up', 'right', 'middle')
 # as the audience sees it, like the arrows. body, head, whole-body step (right, up, behind), feet apart, tilt of the instrument
 POSE = {'left': ([3, 20, -17], [4, 22, -10], [2.6, -.3, 0], 9, [0, 8, -8]), 'down': ([25, 0, 0], [16, 0, 0], [0, -2.6, 0], 7, [10, 0, 0]),
-        'up': ([-17, 0, 0], [-22, 0, 0], [0, 2.8, 0], 0, [-16, 0, 0]), 'right': ([3, -20, 17], [4, -22, 10], [-2.6, -.3, 0], 9, [0, -8, 8])}
+        'up': ([-17, 0, 0], [-22, 0, 0], [0, 2.8, 0], 0, [-16, 0, 0]), 'right': ([3, -20, 17], [4, -22, 10], [-2.6, -.3, 0], 9, [0, -8, 8]),
+        'middle': ([-6, 0, 0], [-24, 0, 0], [0, 4.6, 0], 27, [-24, 0, 14])} # the star: a star jump
 def mat(r):
     x, y, z = map(math.radians, r); cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
     return [[cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx], [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx], [-sy, cy * sx, cy * cx]]
@@ -449,6 +450,17 @@ def undo(body, arm):
 def pose_all(id, a):
     """every instrument strikes a pose for each arrow, on top of what its hands do"""
     ground = INST[id]['attach'] == 'ground'
+    a = dict(a)
+    # the star has moves of its own: the hands of "down" and "up" by turns, and for the singer an arm straight up in a star jump
+    for tag, src in (('', 'lane_1'), ('_b', 'lane_2')):
+        if src in a and not (tag and id == 'microphone'): a['lane_4' + tag] = copy.deepcopy(a[src])
+    if id == 'microphone':
+        b = a['lane_4']['bones']
+        b['root'] = pos((0, [0, 0, 0]), (.06, [0, 4.6, 0]), (.14, [0, 3, 0]), (.35, [0, 2.4, 0]), (.5, [0, 0, 0]))
+        b['body'] = rot((0, [0, 0, 0]), (.05, [-8, 0, -6]), (.35, [-6, 0, -4]), (.5, [0, 0, 0]))
+        b['head'] = rot((0, [0, 0, 0]), (.05, [-24, 14, 0]), (.35, [-16, 10, 0]), (.5, [0, 0, 0]))
+        b['left_arm'] = rot((0, reach('L', -8, 13, -2)), (.07, reach('L', -13, 35, -1)), (.35, reach('L', -13, 34, -1)), (.5, reach('L', -8, 13, -2)))
+        b['right_leg'] = rot((0, [0, 6, 3]), (.05, [0, 6, 32]), (.35, [0, 6, 24]), (.5, [0, 6, 3])); b['left_leg'] = rot((0, [0, -6, -3]), (.05, [0, -6, -32]), (.35, [0, -6, -24]), (.5, [0, -6, -3]))
     out = {}
     for name, c in a.items():
         if not name.startswith('lane_'): out[name] = c; continue
@@ -508,7 +520,21 @@ def pictures():
         im = Image.new('RGBA', (S * 4, S * 4), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
         d.rounded_rectangle((6, 88, 250, 168), 26, fill=edge); d.rounded_rectangle((22, 102, 234, 154), 16, fill=fill)
         return im.resize((S, S), Image.LANCZOS)
-    for name, f in dict(arrow=arrow, gem=gem, heart=heart, bar=bar).items():
+    def star(fill, edge):
+        """the extra note in the middle: a chubby star with a bright face"""
+        im = Image.new('RGBA', (S * 4, S * 4), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        def pts(R, r, cy=136): return [(128 + (R if i % 2 == 0 else r) * math.sin(math.pi * i / 5), cy - (R if i % 2 == 0 else r) * math.cos(math.pi * i / 5)) for i in range(10)]
+        def fat(p, w, c):
+            d.polygon(p, fill=c); d.line(p + p[:2], fill=c, width=w, joint='curve')
+            for x, y in p: d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=c)
+        if fill[3] > 200: fat(pts(94, 50), 44, edge); fat(pts(94, 50), 12, fill)
+        else: # the one that stands still: an outline
+            fat(pts(94, 50), 42, edge); q = Image.new('L', im.size, 0); e = ImageDraw.Draw(q); p = pts(94, 50); e.polygon(p, fill=255); e.line(p + p[:2], fill=255, width=4, joint='curve')
+            im.paste(Image.new('RGBA', im.size, fill), (0, 0), q)
+        if fill == (255, 255, 255, 255): # a darker rim inside, so it reads as a badge once it's coloured
+            d.polygon(pts(66, 34), fill=(214, 214, 214, 255)); d.polygon(pts(50, 25, 132), fill=(255, 255, 255, 255))
+        return im.resize((S, S), Image.LANCZOS)
+    for name, f in dict(arrow=arrow, gem=gem, heart=heart, bar=bar, star=star).items():
         note, ring, lit = f((255, 255, 255, 255), (40, 36, 52, 255)), f((30, 28, 40, 130), (175, 178, 195, 255)), f((255, 255, 255, 235), (255, 255, 255, 255))
         # a little light from above
         px = note.load()

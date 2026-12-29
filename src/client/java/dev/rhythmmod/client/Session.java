@@ -118,7 +118,7 @@ public final class Session {
             case "prepare" -> prepare(t);
             case "go" -> { if (song != null && !on && sound != null) go(); }
             case "hits" -> hits(t);
-            case "bow" -> { UUID u = t.getUUID("who"); if (t.getString("how").equals("stop")) Performers.stop(u); else Performers.end(u, t.getString("how")); }
+            case "bow" -> { UUID u = t.getUUID("who"); if (local && song != null && players.containsKey(u)) break; if (t.getString("how").equals("stop")) Performers.stop(u); else Performers.end(u, t.getString("how")); }
             case "results" -> { results = t; over = true; finish(); }
             default -> { }
         }

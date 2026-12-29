@@ -15,9 +15,10 @@ import net.minecraft.resources.ResourceLocation;
 /** One player's notes coming down (or up) the screen. */
 final class Highway {
     static final int PINK = 0xFF4FA3, CYAN = 0x35D6FF, LIME = 0x74E84A, RED = 0xFF5A4F, GOLD = 0xFFD34A;
-    private static final int[] BY_DIR = {PINK, CYAN, LIME, RED};
+    private static final int[] BY_DIR = {PINK, CYAN, LIME, RED, GOLD};
     static final String[] SKINS = {"arrow", "gem", "heart", "bar"};
 
+    private static final ResourceLocation STAR = RhythmMod.id("textures/gui/star.png");
     static boolean middle(int lane, int lanes) { return (lanes == 5 || lanes == 7 || lanes == 9) && lane == lanes / 2; }
     static int color(int lane, int lanes) { return middle(lane, lanes) ? GOLD : BY_DIR[Performers.dir(lane, lanes)]; }
 
@@ -118,12 +119,14 @@ final class Highway {
     static int tint(int c, float k) { return (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k); }
 
     private void sprite(GuiGraphics g, PoseStack pose, ResourceLocation tex, int cell, int lane, double d, double size, int rgb, float alpha) {
+        boolean star = middle(lane, p.part.lanes) && !Config.now.skin.equals("bar") && !Config.now.skin.equals("gem");
+        if (star) { tex = STAR; size *= 1.1; }
         double s = w * .98 * size * scale(d);
         pose.pushPose();
         pose.translate(x(lane, d), y(d), 0);
-        if (Config.now.skin.equals("arrow")) {
-            if (middle(lane, p.part.lanes)) pose.mulPose(Axis.ZP.rotationDegrees(45)); // a diamond of an arrow: no direction of its own
-            else pose.mulPose(Axis.ZP.rotationDegrees(new int[]{0, -90, 90, 180}[Performers.dir(lane, p.part.lanes)]));
+        if (star) { if (cell == 0) pose.mulPose(Axis.ZP.rotationDegrees((float) Math.sin(System.nanoTime() / 1.6e8 + d * 6) * 12)); } // it rocks on its way
+        else if (Config.now.skin.equals("arrow")) {
+            pose.mulPose(Axis.ZP.rotationDegrees(new int[]{0, -90, 90, 180, 0}[Performers.dir(lane, p.part.lanes)]));
         }
         pose.scale((float) (s / 64), (float) (s / 64), 1);
         g.setColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, alpha);

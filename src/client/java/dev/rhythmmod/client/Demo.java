@@ -51,10 +51,11 @@ final class Demo {
         if (at == 940) { RhythmMod.LOG.info("DEMO week total {}", Week.total); mc.setScreen(null); lazy = true; Tutorial.start(); }
         if (at == 1040) shot(mc, "tutorial1");
         if (lazy && Tutorial.again > 0) { lazy = false; RhythmMod.LOG.info("DEMO tutorial goes back when notes are missed"); shot(mc, "tutorial2"); }
-        if (at > 940 && Tutorial.on() && Session.on && Session.time() > 62_000 && Session.time() < 80_000 && !late) { late = true; shot(mc, "tutorial3"); }
+        if (at > 940 && Tutorial.on() && Session.on && Session.time() > 66_300 && Session.time() < 80_000 && !late) { late = true; shot(mc, "tutorial3"); }
+        if (late && !star && Tutorial.on() && Session.time() > 93_650) { star = true; RhythmMod.LOG.info("DEMO tutorial lanes {} missed {}", Session.me.part.lanes, Session.me.run.counts[4]); shot(mc, "tutorial5"); }
         if (at > 1000 && !Tutorial.on()) { if (done++ == 10) shot(mc, "tutorial4"); if (done == 20) { RhythmMod.LOG.info("DEMO tutorial ended on {}", mc.screen == null ? "nothing" : mc.screen.getTitle().getString()); RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
     }
-    private static boolean lazy, late;
+    private static boolean lazy, late, star;
     private static int done;
     private static void press(Minecraft mc, String name) { for (var w : java.util.List.copyOf(mc.screen.children())) if (w instanceof net.minecraft.client.gui.components.AbstractWidget b && b.getMessage().getString().equals(name)) { b.onClick(b.getX() + 2, b.getY() + 2); return; } RhythmMod.LOG.error("DEMO no button {}", name); }
     private static void play() {
@@ -106,7 +107,7 @@ final class Demo {
         mc.setScreen(null);
         show++;
         at = 0;
-        Config.now.botplay = show == 4;
+        Config.now.botplay = show == 3;
         Config.now.tilt = show == 3;
         Config.now.skin = show == 3 ? "gem" : "arrow";
         for (Library.Entry e : Library.all()) if (e.song().title.equals(SHOWS[show][0])) { Session.playSolo(e, (String) SHOWS[show][1], (String) SHOWS[show][2], (String) SHOWS[show][3], 1, false, null); return; }

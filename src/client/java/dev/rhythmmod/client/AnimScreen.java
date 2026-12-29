@@ -91,7 +91,7 @@ public class AnimScreen extends Screen {
         int rx = width / 2 + 6, rw = width - rx - 8, third = (rw - 8) / 3;
         addRenderableWidget(new Ui.Flat(rx, 8, third, 16, "Base: " + (move(false) != null && move(false).alone ? "Still" : "Mod's"), () -> { PoseSet.Move m = move(true); m.alone = !m.alone; rebuildWidgets(); }).tip("Mod's: your changes go on top of the mod's own move. Still: start from standing still and make all of it yourself."));
         addRenderableWidget(new Ui.Flat(rx + third + 4, 8, third, 16, "Next: " + ease(), () -> { PoseSet.Key k = key(); if (k == null) { said = "Put the marker on a moment first"; return; } k.ease = PoseSet.EASES.get(Ui.wrap(PoseSet.EASES.indexOf(k.ease) + 1, 4)); rebuildWidgets(); }).tip("How it gets from this moment to the next one: smooth, straight, all at once, or with a bounce"));
-        addRenderableWidget(new Ui.Flat(rx + (third + 4) * 2, 8, third, 16, "Hold here", () -> { PoseSet.Move m = move(true); m.hold = at; said = "Long notes wait at this moment"; }).enabled(pose >= 1 && pose <= 4).tip("Long notes stop the animation here until you let go"));
+        addRenderableWidget(new Ui.Flat(rx + (third + 4) * 2, 8, third, 16, "Hold here", () -> { PoseSet.Move m = move(true); m.hold = at; said = "Long notes wait at this moment"; }).enabled(pose >= 1 && pose <= 5).tip("Long notes stop the animation here until you let go"));
         addRenderableWidget(new Ui.Flat(8, height - 26, 50, 18, playing ? "Stop" : "Play", this::play).accent(Highway.LIME).on(playing));
         addRenderableWidget(new Line(62, height - 26, width - 62 - 118, 18));
         addRenderableWidget(new Ui.Flat(width - 112, height - 26, 34, 18, "", () -> {}) { // how long it takes
@@ -229,7 +229,7 @@ public class AnimScreen extends Screen {
             for (int i = 0; i * step <= len + .001f; i++) g.fill(px(i * step), y + (i % (beats() ? 2 : 5) == 0 ? 3 : h - 5), px(i * step) + 1, y + h - 1, 0xFF3A3560);
             PoseSet.Move m = move(false);
             if (m != null) {
-                if (pose >= 1 && pose <= 4) g.fill(px(m.hold), y + 1, px(m.hold) + 1, y + h - 1, 0xFF000000 | Highway.GOLD);
+                if (pose >= 1 && pose <= 5) g.fill(px(m.hold), y + 1, px(m.hold) + 1, y + h - 1, 0xFF000000 | Highway.GOLD);
                 for (PoseSet.Key k : m.keys) {
                     int x = px(k.t), c = 0xFF000000 | (Math.abs(k.t - at) < .02f ? Highway.PINK : Highway.CYAN);
                     for (int i = 0; i < 5; i++) g.fill(x - i, y + h / 2 - 4 + i, x + i + 1, y + h / 2 + 5 - i, c);

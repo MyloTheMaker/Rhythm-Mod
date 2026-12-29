@@ -9,7 +9,7 @@ Needs Fabric API. To play together, put it on the server and on every client. On
 New to rhythm games? Press **Help** in the song menu and play the tutorial. It shows the keys one at a time and repeats a step that goes wrong.
 
 - Press **\\** (backslash), use an instrument, or use a **Rhythm Stage** block. Pick a song and press **Play**.
-- Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes use more keys; change them in Settings > Keys. Controllers work by themselves (arrows and face buttons, Options pauses).
+- Keys: **D F J K** or the arrow keys. Songs with 5 to 9 lanes (Clone Hero has 5) use more keys, and a star for the one in the middle, on the **space bar**; change them in Settings > Keys. Controllers work by themselves (arrows and face buttons, Options pauses).
 - **Esc** pauses when you play alone. In a group, press it twice to leave.
 - **Battle:** up to 4 against 4. With nobody on the other side, the Rhythm Bot plays.
 - **Band:** up to 8 players, each with their own part and instrument.
@@ -24,7 +24,7 @@ If hits feel off, play a song and look at the results: the mod measures how earl
 
 ## Your own poses
 
-Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
+Song menu > **Poses**. Pick an instrument and a style (Classic, Big, Chill, Rock, Dance, Cute, Robot), then change any pose: left, down, up, right, the star in the middle, between notes, missed, won, lost. Move the whole body, chest, head, arms, legs or instrument with the sliders, copy a pose to the other side, and press **Try it out**. Other players see your poses. They are kept in `config/rhythmmod/poses.json`.
 
 ### Animating them
 
@@ -77,7 +77,7 @@ Settings > **LED hat** > On, then **Connect the hat**. A page opens in your brow
 
 ## Your own animations
 
-Put a Blockbench (Bedrock) animation file at `config/rhythmmod/animations/<instrument>.animation.json`. Clips it has replace the mod's: `idle` (one second = one beat), `left`, `down`, `up`, `right` (and `left_b`... for every other hit), `miss`, `win`, `lose`. Bones: `root`, `body`, `head`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, `instrument`. Start from the files in `src/main/resources/assets/rhythmmod/animations`.
+Put a Blockbench (Bedrock) animation file at `config/rhythmmod/animations/<instrument>.animation.json`. Clips it has replace the mod's: `idle` (one second = one beat), `left`, `down`, `up`, `right`, `middle` (and `left_b`... for every other hit), `miss`, `win`, `lose`. Bones: `root`, `body`, `head`, `right_arm`, `left_arm`, `right_leg`, `left_leg`, `instrument`. Start from the files in `src/main/resources/assets/rhythmmod/animations`.
 
 ## Working on it
 

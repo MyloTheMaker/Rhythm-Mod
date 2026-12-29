@@ -8,7 +8,7 @@ import java.util.UUID;
 
 /** Who is playing what right now, and what their body is doing. Also for players who are only being watched. */
 public final class Performers {
-    private static final String[] DIRS = {"left", "down", "up", "right"};
+    private static final String[] DIRS = {"left", "down", "up", "right", "middle"};
     private static final class Move { String clip; int lane; long start; boolean held; long letGo; }
 
     public static final class P {
@@ -35,9 +35,9 @@ public final class Performers {
     static void stop(UUID u) { ALL.remove(u); }
     static void clear() { ALL.clear(); }
 
-    /** Which arrow a lane is: with more than four, the outer ones are left and right and the rest take turns. */
+    /** Which arrow a lane is: with more than four, the outer ones are left and right and the rest take turns. 4 = the star in the middle */
     static int dir(int lane, int lanes) {
-        int[][] d = {{0, 1, 2, 3}, {0, 1, 2, 2, 3}, {0, 1, 3, 0, 2, 3}, {0, 1, 3, 2, 0, 2, 3}, {0, 1, 2, 3, 0, 1, 2, 3}, {0, 1, 2, 3, 2, 0, 1, 2, 3}};
+        int[][] d = {{0, 1, 2, 3}, {0, 1, 4, 2, 3}, {0, 1, 3, 0, 2, 3}, {0, 1, 3, 4, 0, 2, 3}, {0, 1, 2, 3, 0, 1, 2, 3}, {0, 1, 2, 3, 4, 0, 1, 2, 3}};
         return lanes < 4 || lanes > 9 ? lane & 3 : d[lanes - 4][Math.max(0, Math.min(lanes - 1, lane))];
     }
 
@@ -50,6 +50,7 @@ public final class Performers {
         Move m = new Move();
         m.lane = lane;
         m.clip = DIRS[dir(lane, p.lanes)];
+        if (!Anim.of(p.instrument).clips.containsKey(m.clip)) m.clip = "up";
         if (p.flip++ % 2 == 1 && Anim.of(p.instrument).clips.containsKey(m.clip + "_b")) m.clip += "_b";
         m.start = System.nanoTime();
         m.held = hold;

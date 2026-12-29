@@ -130,13 +130,13 @@ public final class HatLink {
         long last = 0;
         for (int l = 0; l < p.part.lanes; l++) if (lit(p, l, now)) { sing = true; if (p.lit[l] > last) { last = p.lit[l]; dir = Performers.dir(l, p.part.lanes); } }
         boolean sad = p.missedAt != 0 && now - p.missedAt < 500_000_000L;
-        int look = sing ? new int[]{-2, 0, 0, 2}[dir] : 0, ex = w / 5, m = w / 2, e = Math.max(4, w / 8);
+        int look = sing ? new int[]{-2, 0, 0, 2, 0}[dir] : 0, ex = w / 5, m = w / 2, e = Math.max(4, w / 8);
         for (int side = -1; side <= 1; side += 2) {
             int c = side < 0 ? ex : w - 1 - ex;
             if (sad) for (int y = 0; y < h; y++) { int d = Math.abs(y - h / 2); fill(f, c - side * (h / 2 - d) - 1, y, c - side * (h / 2 - d) + 1, y + 1); }
             else fill(f, c - e / 2 + look, sing && dir == 1 ? h / 3 : 0, c - e / 2 + look + e, Math.max(3, h * 3 / 5) + (sing && dir == 1 ? h / 3 : 0));
         }
-        if (sing) { int half = dir == 2 ? 3 : dir == 1 ? 2 : 4; fill(f, m - half + look, h / 5, m + half + look, h); for (int x = m - half + 1 + look; x < m + half - 1 + look; x++) for (int y = h / 5 + 1; y < h - 1; y++) f[x][y] = false; }
+        if (sing) { int half = dir == 2 || dir == 4 ? 3 : dir == 1 ? 2 : 4; fill(f, m - half + look, h / 5, m + half + look, h); for (int x = m - half + 1 + look; x < m + half - 1 + look; x++) for (int y = h / 5 + 1; y < h - 1; y++) f[x][y] = false; }
         else fill(f, m - 4, h - 2, m + 4, h - 1);
     }
     /** How far ahead you are, like the bar on screen. */

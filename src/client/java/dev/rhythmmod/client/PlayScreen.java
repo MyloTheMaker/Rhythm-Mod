@@ -120,6 +120,7 @@ public class PlayScreen extends Screen {
         int[] k = Config.now.keysFor(n);
         for (int i = 0; i < k.length && i < n; i++) if (k[i] == key) return i;
         if (n == 4) return switch (key) { case GLFW.GLFW_KEY_LEFT -> 0; case GLFW.GLFW_KEY_DOWN -> 1; case GLFW.GLFW_KEY_UP -> 2; case GLFW.GLFW_KEY_RIGHT -> 3; default -> -1; };
+        if (n == 5) return switch (key) { case GLFW.GLFW_KEY_LEFT -> 0; case GLFW.GLFW_KEY_DOWN -> 1; case GLFW.GLFW_KEY_UP -> 3; case GLFW.GLFW_KEY_RIGHT -> 4; default -> -1; };
         return -1;
     }
     private void down(int l) { if (l >= 0 && l < 9 && !held[l]) { held[l] = true; if (!paused) Session.press(l); } }
@@ -158,6 +159,7 @@ public class PlayScreen extends Screen {
             int L = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_LEFT, D = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_DOWN, U = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_UP, R = GLFW.GLFW_GAMEPAD_BUTTON_DPAD_RIGHT,
                 X = GLFW.GLFW_GAMEPAD_BUTTON_X, A = GLFW.GLFW_GAMEPAD_BUTTON_A, Y = GLFW.GLFW_GAMEPAD_BUTTON_Y, B = GLFW.GLFW_GAMEPAD_BUTTON_B, LB = GLFW.GLFW_GAMEPAD_BUTTON_LEFT_BUMPER, RB = GLFW.GLFW_GAMEPAD_BUTTON_RIGHT_BUMPER;
             if (n == 4) for (int[] m : new int[][]{{L, 0}, {D, 1}, {U, 2}, {R, 3}, {X, 0}, {A, 1}, {Y, 2}, {B, 3}}) now[m[1]] |= s.buttons(m[0]) != 0;
+            else if (n == 5) for (int[] m : new int[][]{{L, 0}, {D, 1}, {U, 3}, {R, 4}, {X, 0}, {A, 1}, {Y, 3}, {B, 4}, {LB, 2}, {RB, 2}}) now[m[1]] |= s.buttons(m[0]) != 0;
             else {
                 int[][] map = {{L, R, A, Y, B}, {L, D, R, X, A, B}, {L, D, R, LB, X, A, B}, {L, D, U, R, X, A, Y, B}, {L, D, U, R, LB, X, A, Y, B}};
                 for (int i = 0; i < n; i++) now[i] = s.buttons(map[n - 5][i]) != 0;

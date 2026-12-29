@@ -14,7 +14,7 @@ import org.joml.Vector3f;
 
 /** Make your own poses: pick an instrument, a pose and a body part, and move the sliders. Others see them when you play. */
 public class PoseScreen extends Screen {
-    static final String[] POSE_NAMES = {"Between notes", "Left", "Down", "Up", "Right", "Missed", "Won", "Lost"}, BONE_NAMES = {"Whole body", "Chest", "Head", "Right arm", "Left arm", "Right leg", "Left leg", "Instrument"},
+    static final String[] POSE_NAMES = {"Between notes", "Left", "Down", "Up", "Right", "Star (middle)", "Missed", "Won", "Lost"}, BONE_NAMES = {"Whole body", "Chest", "Head", "Right arm", "Left arm", "Right leg", "Left leg", "Instrument"},
         STYLE_NAMES = {"Classic", "Big", "Chill", "Rock", "Dance", "Cute", "Robot"};
     private static int pose = 1, bone = 3;
     private final Screen from;

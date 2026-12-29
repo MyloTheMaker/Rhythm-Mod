@@ -15,7 +15,7 @@ import net.minecraft.nbt.Tag;
 
 /** How one player likes to move with one instrument: a style, and changes of their own to any pose. Other players see it too. */
 public final class PoseSet {
-    static final List<String> POSES = List.of("idle", "left", "down", "up", "right", "miss", "win", "lose");
+    static final List<String> POSES = List.of("idle", "left", "down", "up", "right", "middle", "miss", "win", "lose");
     static final List<String> BONES = List.of("root", "body", "head", "right_arm", "left_arm", "right_leg", "left_leg", "instrument");
     static final List<String> STYLES = List.of("classic", "big", "chill", "rock", "dance", "cute", "robot");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -186,6 +186,9 @@ public final class PoseSet {
         extra("rock", "right", "head", 26, 0, 8, 0, 0, 0, "left_leg", -14, 0, -10, 0, 0, 0, "right_leg", 10, 0, 8, 0, 0, 0);
         extra("rock", "down", "head", 34, 0, 0, 0, 0, 0, "right_leg", 0, 0, 12, 0, 0, 0, "left_leg", 0, 0, -12, 0, 0, 0);
         extra("rock", "up", "head", -14, 0, 0, 0, 0, 0, "right_leg", -40, 0, 4, 0, 0, 0, "body", -6, 0, 0, 0, 0, 0);
+        extra("rock", "middle", "root", 0, 0, -10, 0, 0, 0, "head", 20, 0, 0, 0, 0, 0, "right_leg", -30, 0, 0, 0, 0, 0, "left_leg", 30, 0, 0, 0, 0, 0);
+        extra("dance", "middle", "root", 0, 40, 0, 0, 0, 0, "head", 0, -30, 0, 0, 0, 0);
+        extra("cute", "middle", "head", 0, 0, 16, 0, 0, 0, "left_leg", 45, 0, 0, 0, 0, 0);
         extra("dance", "left", "root", 0, 24, 0, 1.5, 0, 0, "right_leg", -10, 0, 34, 0, 0, 0, "head", 0, 14, -8, 0, 0, 0);
         extra("dance", "right", "root", 0, -24, 0, -1.5, 0, 0, "left_leg", -10, 0, -34, 0, 0, 0, "head", 0, -14, 8, 0, 0, 0);
         extra("dance", "down", "right_leg", -28, 0, 14, 0, 0, 0, "left_leg", 22, 0, -10, 0, 0, 0, "body", 0, 18, 0, 0, 0, 0);
