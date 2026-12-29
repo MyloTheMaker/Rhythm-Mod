@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.0]
+
+- Game styles: play any song as one of 13 kinds of rhythm game. New ones: Main Stage (like Fortnite Festival), Rock Neck, Dance Pad, Circles, Festival Drum, Ring, Block Slicer, Targets, Runner, Key Machine, Piano Tiles and Sheet Music, with a moving preview of each
+- Everybody in a group can use their own style
+- Overdrive: good hits fill a meter; from half full, press Shift and everything counts double for a while
+
 ## [0.3.0]
 
 - Animate your own poses: a timeline with up to 16 moments for each pose, four ways to move between them, ready-made ideas, and animations you can share as text. Others see them
