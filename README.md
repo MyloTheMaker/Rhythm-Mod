@@ -100,6 +100,7 @@ Song menu > **Find songs** searches and downloads without leaving the game:
 
 - **FNF** mods from GameBanana
 - **osu!** maps from the public mirrors osu.direct and Mino
+- **ADOFAI** (A Dance of Fire and Ice) levels from The Universal Forum, about 17,000 of them, with their original look
 - **Clone Hero** charts from Chorus Encore, **Beat Saber** maps from BeatSaver, **Trombone** Champ charts from TootTally
 - **MIDI** files from BitMidi, **Folk tunes** from The Session
 - **Free music** (Creative Commons) from Openverse, **Classical** from Wikimedia Commons, **Netlabels** albums from the Internet Archive: the mod makes the charts
@@ -139,6 +140,14 @@ The mod reads what a song does and does it its own way. Nothing from a mod is ev
 After an import it says what it understood and what it didn't. Cutscenes, videos, shaders, modcharts that move single arrows, and mechanics written in code are not played. Mines from StepMania, bombs from Beat Saber, star power from Clone Hero, kiai from osu! and Taiko's Go-Go time come over too.
 
 Songs you imported before 1.0 need importing again to get all this.
+
+### Levels from A Dance of Fire and Ice
+
+These look the way they do in the original game, on the whole screen: their own path, tile colours and styles, moving tiles, camera, backgrounds, decorations, texts, flashes, shaking, bloom and filters (VHS, glitch, neon, fisheye, aberration, rain and about 30 more). The difficulty **original** has every tile, and any key works; easy, normal and hard have fewer.
+
+Settings > **ADOFAI levels** can also show them over your own stage, or play them like any other song in the style you picked. **Song effects** on Calm leaves out the filters that flash.
+
+Not shown: background videos, and the parts only the game itself can do (particles, 3 planets on screen, free roam areas). The looks stay on your computer: in a group, others get the notes and the music, and need to import the level themselves to see it. Levels you imported before 1.1 need importing again.
 
 ## Experimental
 

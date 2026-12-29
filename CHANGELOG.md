@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0]
+
+- A Dance of Fire and Ice levels look the way they do in the original game: their own path, tile colours and styles, moving tiles, camera, backgrounds, decorations, texts, flashes, bloom and filters. **Levels you imported before need importing again**
+- Find songs has a new tab, ADOFAI: about 17,000 levels from The Universal Forum
+- The difficulty "original" has every tile of a level, long tiles included
+- Settings > ADOFAI levels: original look, on your own stage, or like any other song
+- Fixed: older ADOFAI levels with special corners, holds and three planets had the wrong timing
+
 ## [1.0.0]
 
 The first full release. **Songs you imported before need importing again** to get their events and special notes, and in a group everybody and the server should update.
