@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.3.0]
 
 - Week 3: Lights Out, with three new songs. The light runs on your playing: every hit keeps it on. In the second song you hear a phrase and play it back without seeing the notes, and in the last one the sun comes up
 - Everybody in the stories has a skin now, on the stage and when they talk: Vee, Nova, Echo, Juno, Moth, the Virus, the Glitch King, and the Rhythm Bot for all other songs. Mirror You wears yours

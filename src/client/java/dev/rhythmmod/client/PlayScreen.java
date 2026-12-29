@@ -98,7 +98,8 @@ public class PlayScreen extends Screen {
         if (dark > .01) {
             power(me, foe);
             double k = power * power * (3 - 2 * power), flick = power < .3 ? .9 + .1 * Math.sin(System.nanoTime() / 4e7) * Math.sin(System.nanoTime() / 9e7) : 1;
-            Show.light(g, at, style.strip ? height * .6 : height * .5, height * (.34 + 1.15 * k) * flick, .95 * dark * (1 - k * k * .85), width, height);
+            double aim = style.strip ? .6 : arrows ? (Config.now.down ? .74 : .26) : .62;
+            Show.light(g, at, height * (aim + (.5 - aim) * k), height * (.34 + 1.15 * k) * flick, .95 * dark * (1 - k * k * .85), width, height);
         } else { power = .75; lit = hurt = 0; when = 0; }
         bars(g, me, foe, show);
         if (Week.waiting()) { // on to the next one
