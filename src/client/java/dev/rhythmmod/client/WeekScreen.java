@@ -148,7 +148,7 @@ public class WeekScreen extends Screen implements Pad.Spots {
         g.drawString(font, "Songs", x, top, 0xFF000000 | c, false);
         int fit = (height - 10 - top - 14) / 13;
         for (int i = 0; i < w.songs.size() && i < fit; i++) { boolean rest = i == fit - 1 && w.songs.size() > fit; g.drawString(font, Ui.fit(rest ? "and " + (w.songs.size() - i) + " more" : w.songs.get(i).song().title, rw / 2 - 8), x, top + 14 + i * 13, Ui.TEXT, false); }
-        g.drawString(font, Ui.fit("Everybody plays what the song asks for", rw / 2), x + rw / 2, top, 0xFF7F79A3, false);
+        g.drawString(font, Ui.fit("Every song picks the instruments", rw / 2), x + rw / 2, top, 0xFF7F79A3, false);
         if (Pad.active() && Pad.there()) g.drawString(font, "Y plays the week", x + rw / 2, top + 13, Ui.SOFT, false);
     }
 }

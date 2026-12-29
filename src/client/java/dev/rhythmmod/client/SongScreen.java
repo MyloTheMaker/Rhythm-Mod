@@ -184,6 +184,7 @@ public class SongScreen extends Screen implements Pad.Spots {
             g.drawString(font, Ui.fit((now.song().pack.isBlank() ? "" : now.song().pack + "   ") + Math.round(now.song().bpmAt(0)) + " BPM   " + (now.song().charts.isEmpty() ? "" : now.song().charts.size() + (now.song().charts.size() == 1 ? " difficulty" : " difficulties")), rightW), right, top + 30, 0xFF7F79A3, false);
         }
         if (Pad.active() && Pad.there()) g.drawString(font, "A choose   B back   Y play   LB/RB scroll", right, 13, Ui.SOFT, false);
+        if (!forGroup) { g.pose().pushPose(); g.pose().translate(width - 8 - font.width("Freeplay") * 1.5, 6, 0); g.pose().scale(1.5f, 1.5f, 1); g.drawString(font, "Freeplay", 0, 0, 0xFF000000 | Highway.CYAN, true); g.pose().popPose(); }
         if (now != null && !forGroup && part() != null) {
             Scores.Best b = Scores.of(Scores.song(now.song().id, diff(), part().id));
             if (b != null) { String q = "Best " + String.format("%,d", b.score) + "  " + String.format(Locale.ROOT, "%.1f%%", b.acc * 100) + (b.missed == 0 ? "  FC" : ""); g.drawString(font, q, width - 8 - font.width(q), top + 17, 0xFF000000 | Highway.GOLD, false); }

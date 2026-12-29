@@ -153,10 +153,11 @@ final class Demo {
             if (!Week.waiting()) wait = 0;
         }
         if (mc.screen instanceof ResultsScreen && ++stage == 30) { shot(mc, "week_results"); RhythmMod.LOG.info("DEMO week {} total {} record {} best {}", Week.name, Week.total, Week.record, Scores.of(Scores.week(Week.name, "normal")) != null); mc.screen.onClose(); }
-        if (stage >= 30 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks3"); mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
+        if (stage >= 30 && stage < 60 && mc.screen instanceof WeekScreen && ++stage == 60) { shot(mc, "weeks" + (3 + again)); if (again++ == 0) { mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_UP, 0, 0); press(mc, "Play the week"); stage = 0; return; } mc.screen.onClose(); mc.setScreen(new SongScreen(null, false)); }
         if (stage >= 60 && ++stage == 90) { shot(mc, "freeplay"); RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
     }
     private static String was = "";
+    private static int again;
 
     /** A level from A Dance of Fire and Ice with its looks, and the chart editor. */
     private static final double[] SEE = {2600, 5200, 7800, 10800, 13800, 17600, 21000, 24000};

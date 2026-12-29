@@ -148,7 +148,8 @@ public final class Session {
             case "go" -> { if (song != null && !on && sound != null) go(); }
             case "hits" -> hits(t);
             case "bow" -> { UUID u = t.getUUID("who"); if (local && song != null && players.containsKey(u)) break; if (t.getString("how").equals("stop")) Performers.stop(u); else Performers.end(u, t.getString("how")); }
-            case "results" -> { results = t; over = true; finish(); }
+            case "results" -> { if (solo && me != null) return; // done() already did it, and the next song of a week may be on by now
+                results = t; over = true; finish(); }
             default -> { }
         }
     }
