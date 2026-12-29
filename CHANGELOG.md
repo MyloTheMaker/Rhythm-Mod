@@ -1,11 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.2]
 
-- Fixed ADOFAI levels that couldn't be imported. Many real ones have commas missing or too many of them, and the mod gave up on those
+- Fixed ADOFAI levels showing up as plain songs, without their track and visuals. Many real levels have commas missing or too many of them: the mod gave up on the level and only charted the music. Now it reads them, and if it ever can't, it says so
+- ADOFAI songs always play in Orbit, even if their pictures are missing. "Like other songs" in the settings still turns that off
 - Fixed tracks that drifted away from the music: speed changes half way through a tile, three planets after a midspin, free roam, and five and seven sided corners
 - Tiles that the original game plays by itself aren't notes any more
-- **ADOFAI songs you already have keep their old track. Import them again to get the right one**
+- **Import ADOFAI songs you already have again**, and remove the old ones: right-click a song twice
 
 ## [1.4.1]
 

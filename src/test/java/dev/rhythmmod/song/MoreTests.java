@@ -92,6 +92,8 @@ final class MoreTests {
         same(new Level(com.google.gson.JsonParser.parseString("{\"pathData\":\"RRU!R5\"}").getAsJsonObject()).n, 7, "older levels");
         Draft messy = one(of("lv", "main.adofai", "\uFEFF{\"angleData\": [0, 0, 90, 0,],,\n\"settings\": {\"requiredMods\": [],,\n\"song\": \"A\nB\", \"bpm\": 120, \"offset\": 10,}\n\"actions\": [{\"floor\": 1, \"eventType\": \"Twirl\"}{\"floor\": 2, \"eventType\": \"Twirl\"},]\n\"decorations\": [\n]\n}\n", "a.ogg", "x"));
         ok(messy != null && messy.level.getAsJsonArray("actions").size() == 2 && messy.song.charts.get("original").parts.get("player").notes.size() == 4, "levels with commas too many and too few");
+        Importer.Result bad = Importer.read(of("lv", "main.adofai", "{\"settings\":{\"song\":\"X\"}}", "a.ogg", "x"));
+        ok(bad.songs.isEmpty() && bad.looseAudio.isEmpty() && !bad.problems.isEmpty(), "a level that can't be read says so instead of becoming a plain chart");
         Level t = path("0,0,0,0", "{\"floor\":1,\"eventType\":\"SetSpeed\",\"speedType\":\"Multiplier\",\"bpmMultiplier\":2,\"angleOffset\":90}");
         same(t.time[2] - t.time[1], 750 * .5 + 0, "a speed change half way through a tile"); same(t.time[3] - t.time[2], 250, "and what comes after it");
         same(path("0,555,555,555,555,0", "").y[5], 0, "a pentagon closes"); same(path("0,555,555,555,555,0", "").x[5], 1 - 1, "and ends where it began");

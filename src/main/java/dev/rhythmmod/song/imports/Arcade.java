@@ -361,7 +361,7 @@ final class Arcade {
         if (Bundle.base(n).equalsIgnoreCase("backup.adofai") && b.only == null) return;
         JsonObject o = J.loose(b.text(n)), s = J.obj(o, "settings");
         dev.rhythmmod.song.Level l = new dev.rhythmmod.song.Level(o);
-        if (l.n < 3) return;
+        if (l.n < 3) throw new java.io.IOException("the level is empty");
         double pitch = Math.max(1, J.num(s, "pitch", 100)) / 100;
         Draft d = song(songs, n, "A Dance of Fire and Ice");
         d.song.timing.add(new double[]{l.time[1], l.bpm[0]});

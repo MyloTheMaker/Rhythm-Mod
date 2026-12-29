@@ -36,7 +36,7 @@ final class Styles {
         boolean pairs() { return this == DRUM || this == RUNNER || this == ORBIT; }
     }
     static Style of(String id) { for (Style s : Style.values()) if (s.id.equals(id)) return s; return Style.CLASSIC; }
-    static Style now() { if (Tutorial.on()) return Style.CLASSIC; if (Session.scene != null) return Style.ORBIT; if (Session.song != null && !Session.styled.isEmpty()) return of(Session.styled); for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
+    static Style now() { if (Tutorial.on()) return Style.CLASSIC; if (Session.scene != null || Session.song != null && Session.song.scene && Config.now.scene > 0) return Style.ORBIT; if (Session.song != null && !Session.styled.isEmpty()) return of(Session.styled); for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
     /** Which kind a lane is in a style with two: 0 = inside / ground, 1 = outside / air. */
     static int kind(Style s, int lane, int lanes) { return s == Style.ORBIT ? 0 : s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
 

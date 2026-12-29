@@ -25,7 +25,8 @@ public final class Importer {
         }
         r.problems.addAll(b.problems);
         r.songs.removeIf(d -> { if (d.song.tidy()) return false; r.problems.add(d.song.title + ": no notes in it"); return true; });
-        if (r.songs.isEmpty()) for (String n : b.charts()) if (Bundle.audio(n)) r.looseAudio.add(n);
+        // a level that can't be read isn't turned into a plain chart of its music: that would look like it worked
+        if (r.songs.isEmpty() && b.names().stream().noneMatch(n -> Bundle.ext(n).equals("adofai"))) for (String n : b.charts()) if (Bundle.audio(n)) r.looseAudio.add(n);
         // songs that came together stay together
         if (r.songs.size() > 1 && !b.name.equals("import")) { int k = 0; for (Draft d : r.songs) { k++; if (d.song.pack.isBlank()) { d.song.pack = b.name; d.song.order = 10_000 + k; } } }
         return r;
