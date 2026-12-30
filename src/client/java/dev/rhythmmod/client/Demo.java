@@ -268,7 +268,7 @@ final class Demo {
         if (ticks < 60) return;
         wait++;
         String[] style = {"fight", "rally", "climb"}, songs = {"Winner Stays On", "Love All", "One More Ledge", "Block Battle"};
-        double[][] when = {{3500, 9500, 21000, 38000, 1e9}, {5000, 12000, 27000, 45000}, {5000, 14000, 30000, 48000, 1e9}, {9000, 30000}};
+        double[][] when = {{3500, 9500, 21000, 38000, 1e9}, {5000, 11800, 12300, 45000}, {5000, 14000, 48000, 1e9}, {30000}};
         if (stage < 3) {
             if (wait == 1) { Config.now.style = style[stage]; mc.setScreen(new StyleScreen(null)); }
             if (wait == 60) { shot(mc, "arcade_pick" + stage); mc.setScreen(null); stage++; wait = 0; }

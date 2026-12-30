@@ -78,7 +78,7 @@ final class Puppet {
                 (s == 0 ? m.rightArm : m.leftArm).translateAndRotate(pose);
                 float cx = s == 0 ? -1 : 1;
                 if (prop == Prop.GLOVES) { cube(pose, b, cx - 2.9f, 6.6f, -2.9f, cx + 2.9f, 11.6f, 3.1f, color); cube(pose, b, cx - 2.5f, 5.2f, -2.5f, cx + 2.5f, 6.7f, 2.5f, 0xF2EEE4); }
-                else { cube(pose, b, cx - .6f, 9, -6, cx + .6f, 10.2f, 1.5f, 0x4A3326); cube(pose, b, cx - .5f, 6, -14.5f, cx + .5f, 13.2f, -6, color); cube(pose, b, cx - .7f, 7, -13.5f, cx + .7f, 12.2f, -7, 0xF4F0E0); }
+else { cube(pose, b, cx - .6f, 9, -7, cx + .6f, 10.2f, 1.5f, 0x4A3326); cube(pose, b, cx - 3.6f, 9.1f, -15.5f, cx + 3.6f, 10.1f, -7, color); cube(pose, b, cx - 2.7f, 8.9f, -14.6f, cx + 2.7f, 10.3f, -7.9f, 0xF4F0E0); }
                 pose.popPose();
             }
             g.flush();

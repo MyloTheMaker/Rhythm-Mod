@@ -82,13 +82,13 @@ final class Arcade {
         if (jolt > .3) f.green = f.blue = (float) (1 - jolt * .55);
         if (fall > 0) { f.lean = -88 * fall; f.rightArm = f.leftArm = (float) (-2.6 * fall); f.rightLeg = f.leftLeg = 0; }
         s.oval(fx, floor + 2, size * .5, size * .1, 0x70000000);
-        f.draw(g, them, fx + jolt * h * .025 + fall * size * .6, floor - bob * (1 - fall) - Math.sin(fall * Math.PI) * size * .5, size, -62);
+        f.draw(g, them, fx + jolt * h * .025 - fall * size * 1.1, floor - bob * (1 - fall) - Math.sin(fall * Math.PI) * size * .5, size, -62);
         // you
         Puppet m = new Puppet();
         m.prop = Puppet.Prop.GLOVES; m.color = 0xE8433F;
         int held = -1;
         for (int l = 0; l < lanes; l++) if (p.run.held(l)) held = l;
-        if (won) { m.rightArm = m.leftArm = -2.9f; m.rightArmZ = .3f; m.leftArmZ = -.3f; }
+        if (won) { m.rightArm = m.leftArm = -2.9f; m.rightArmZ = -.35f; m.leftArmZ = .35f; }
         else if (held >= 0) strike(m, 4, 1, true);
         else strike(m, hit < 0 ? 3 : dir(hit), ha < .26 ? 1 - ha / .26 : 0, true);
         if (hu < .35) { double k = 1 - hu / .35; m.lean -= 20 * k; m.green = m.blue = (float) (1 - .6 * k); }
@@ -145,8 +145,8 @@ final class Arcade {
         if (t > first - 1300 && t < first - 200 && t > 300) { double a = (t - first + 1300) / 1100; Overdrive.big(g, "FIGHT!", cx, y0 + h * .4, 4 + 2 * Math.max(0, 1 - a * 5), argb((1 - a) * 4, 0xFFE27A), 0x6A1408); }
         if (won && !Week.waiting()) Overdrive.big(g, p.run.counts[4] == 0 ? "PERFECT!" : "K.O.!", cx, y0 + h * .4, 4.6 + 3 * Math.max(0, 1 - (t - end() - 500) / 150), 0xFFFFE27A, 0x6A1408);
         s.edges = new double[][]{{x0, floor, x1, floor}};
-        s.said(mx + size * 1.9, y0 + h * .3, 1.4);
-        if (mine) s.meter(x1 - 26, y1 - 26);
+        if (!won) s.said(mx + size * 1.9, y0 + h * .3, 1.4);
+        if (mine) s.meter(x1 - 28, y1 - 40);
     }
     private int dir2(Session.Player q, int lane) { return lane < 0 ? 3 : Performers.dir(lane, q.part.lanes); }
     /** High punches come in high, sweeps low. */
@@ -235,6 +235,17 @@ final class Arcade {
         for (double x = nl; x < nr; x += 5) s.rect(x, nb - nh, x + .8, nb, 0x60E8ECF4);
         for (double y = nb - nh; y < nb; y += 5) s.rect(nl, y, nr, y + .8, 0x60E8ECF4);
         s.rect(nl, nb - nh - 2, nr, nb - nh + 1.5, 0xFFF4F6FA); s.rect(nl - 2, nb - nh - 4, nl + 1, nb, 0xFF2A3040); s.rect(nr - 1, nb - nh - 4, nr + 2, nb, 0xFF2A3040);
+        // you
+        Puppet m = new Puppet();
+        m.prop = Puppet.Prop.RACKET; m.color = 0xE8433F;
+        double at = along(t, 380), k = ha < .3 ? ease(1 - ha / .3) : 0, lat = (at - mid * 0) * cw, move = (along(t + 40, 380) - along(t - 40, 380)) * 1.6;
+        m.rightArm = (float) (-.75 - 1.1 * k); m.rightArmZ = (float) (.85 - 1.5 * k); m.leftArm = (float) (-.3 + .4 * k); m.leftArmZ = -.3f;
+        double step = Math.abs(move) > .05 ? Math.sin(s.now / 6e7) * .8 : Math.sin(beat * Math.PI * 2) * .2;
+        m.rightLeg = (float) step; m.leftLeg = (float) -step; m.lean = 8; m.tip = Math.max(-14, Math.min(14, move * 12));
+        if (hu < .3) m.green = m.blue = .5f;
+        double px = cx + lat - size * .7, py = y1 - h * .015;
+        s.oval(px, py, size * .5, size * .11, 0x60000000);
+        m.draw(g, me, px, py - Math.abs(Math.sin(beat * Math.PI)) * h * .006, size * .84, 180 - move * 25);
         // where they come down
         for (int l = 0; l < lanes; l++) {
             double x = cx + (l - mid) * cw, y = ny - .62 * up, a = s.age(l);
@@ -247,24 +258,13 @@ final class Arcade {
             s.spark(l, x, y, r * 1.6);
             if (s.keys) s.label(l, x, ny + r * .9, 1);
         }
-        // you
-        Puppet m = new Puppet();
-        m.prop = Puppet.Prop.RACKET; m.color = 0xE8433F;
-        double at = along(t, 380), k = ha < .3 ? ease(1 - ha / .3) : 0, lat = (at - mid * 0) * cw, move = (along(t + 40, 380) - along(t - 40, 380)) * 1.6;
-        m.rightArm = (float) (-.35 - 1.5 * k); m.rightArmZ = (float) (.85 - 1.5 * k); m.leftArm = (float) (-.3 + .4 * k); m.leftArmZ = -.3f;
-        double step = Math.abs(move) > .05 ? Math.sin(s.now / 6e7) * .8 : Math.sin(beat * Math.PI * 2) * .2;
-        m.rightLeg = (float) step; m.leftLeg = (float) -step; m.lean = 8; m.tip = Math.max(-14, Math.min(14, move * 12));
-        if (hu < .3) m.green = m.blue = .5f;
-        double px = cx + lat - size * .82, py = y1 - h * .015;
-        s.oval(px, py, size * .5, size * .11, 0x60000000);
-        m.draw(g, me, px, py - Math.abs(Math.sin(beat * Math.PI)) * h * .006, size, 180 - move * 25);
         balls(from, to, cw, r, up, mid, false);
         s.edges = new double[][]{{cx - half * near(1), gy(1), cx - half, ny}, {cx + half * near(1), gy(1), cx + half, ny}};
         // the board
         double bw = h * .3, by = y0 + h * .055;
         if (foe == null) { s.rect(cx + w * .24 - bw / 2, by - 2, cx + w * .24 + bw / 2, by + 24, 0xF0101826); s.text("RALLY", cx + w * .24, by + 5, .9, 0xFF8FA2C8); s.text(String.valueOf(p.combo), cx + w * .24, by + 15, 1.6, 0xFFFFD34A); }
-        s.said(cx, y0 + h * .34, 1.5);
-        if (mine) s.meter(x1 - 26, y1 - 26);
+        s.said(x0 + w * .13, y0 + h * .42, 1.5);
+        if (mine) s.meter(x1 - 28, y1 - 40);
     }
     private void balls(int from, int to, double cw, double r, double up, double mid, boolean far) {
         for (int i = to - 1; i >= from; i--) {
@@ -358,9 +358,9 @@ final class Arcade {
             if (on) s.rect(x - e, line - 4, x + e, line + lh + 4, argb(.18, c));
             if (a < .2) s.shine(x, line + lh / 2, lw * .8, h * .08, c, (1 - a / .2) * 1.6);
             s.spark(l, x, line, lh * 1.4);
-            if (s.keys) s.label(l, x, line + lh + 14, 1);
         }
         climber(line, len, cw, mid, size, lh);
+        if (s.keys) for (int l = 0; l < lanes; l++) s.label(l, cx + (l - mid) * cw, line + lh + 14, 1.2);
         // how high
         double mx = x1 - h * .1, ma = y0 + h * .2, mb = y1 - h * .24;
         s.rect(mx - 2.5, ma, mx + 2.5, mb, 0xC0100E1C); s.rect(mx - 1.5, mb - (mb - ma) * up, mx + 1.5, mb, 0xFFFFD34A);
@@ -369,7 +369,7 @@ final class Arcade {
         s.text((int) Math.max(0, up * (end() / 1000) * 5) + " m", mx - 2, mb + 9, 1, 0xFFFFFFFF);
         s.edges = new double[][]{{cx - half, y0, cx - half, y1}, {cx + half, y0, cx + half, y1}};
         s.said(cx, y0 + h * .3, 1.5);
-        if (mine) s.meter(x1 - 26, y1 - 26);
+        if (mine) s.meter(x1 - 28, y1 - 40);
     }
     /** They hang on the last one while it goes down, and jump for the next. */
     private void climber(double line, double len, double cw, double mid, double size, double lh) {
@@ -392,7 +392,7 @@ final class Arcade {
         m.tip = Math.sin(beat * Math.PI) * 3 + (b < s.notes.size() ? jump * 12 * Math.signum(s.notes.get(b).lane() - mid - from) : 0);
         if (hu < .4) m.green = m.blue = .5f;
         double px = cx + x * cw + shake, py = line + y + size * 1.96;
-        if (done) { m.rightArm = m.leftArm = -2.5f; m.rightArmZ = .5f; m.leftArmZ = -.5f; m.rightLeg = m.leftLeg = 0; m.headX = 0; m.tip = 0; py = line + size * 1.9 - Math.abs(Math.sin(beat * Math.PI)) * size * .4; ledge(px, line + size * 1.9, cw * 1.3, lh * 1.4, 0xFFD34A, 1, 7, 1); }
+        if (done) { m.rightArm = m.leftArm = -2.8f; m.rightArmZ = -.4f; m.leftArmZ = .4f; m.rightLeg = m.leftLeg = 0; m.headX = 0; m.tip = 0; py = line + size * 1.9 - Math.abs(Math.sin(beat * Math.PI)) * size * .4; ledge(px, line + size * 1.9, cw * 1.3, lh * 1.4, 0xFFD34A, 1, 7, 1); }
         m.draw(g, me, px, py, size, done ? 0 : 180);
     }
     private void ledge(double x, double y, double lw, double lh, int c, double k, long id, double up) {
@@ -415,7 +415,7 @@ final class Arcade {
         double bh = h * .06, off = (fallen % (bh * 2) + bh * 2) % (bh * 2); long k = (long) Math.floor(fallen / (bh * 2)) * 2;
         for (int j = -2; j * bh < h + bh; j++) {
             double y = y0 + j * bh + off, bw = half * 2 / 7; long id = j - k; boolean odd = Math.floorMod(id, 2) == 1;
-            for (int i = odd ? -1 : 0; i < 7; i++) { double x = cx - half + (i + (odd ? .5 : 0)) * bw, l = Math.max(cx - half, x + .8), e = Math.min(cx + half, x + bw - .8); if (e > l) { double n = noise(id * 31 + i, 8); s.rect(l, y + .8, e, y + bh - .8, 0xFF000000 | mix(b, n < .5 ? 0 : 0xFFFFFF, Math.abs(n - .5) * .22)); s.rect(l, y + .8, e, y + 2, argb(.12, 0xFFFFFF)); if (noise(id * 31 + i, 9) < .05) s.rect(l + (e - l) * .3, y + bh * .2, l + (e - l) * .7, y + bh * .8, argb(.9, mix(0xFFC46A, 0xFFF0B0, pulse))); } }
+            for (int i = odd ? -1 : 0; i < 7; i++) { double x = cx - half + (i + (odd ? .5 : 0)) * bw, l = Math.max(cx - half, x + .8), e = Math.min(cx + half, x + bw - .8); if (e > l) { double n = noise(id * 31 + i, 8); s.rect(l, y + .8, e, y + bh - .8, 0xFF000000 | mix(b, n < .5 ? 0 : 0xFFFFFF, Math.abs(n - .5) * .22)); s.rect(l, y + .8, e, y + 2, argb(.12, 0xFFFFFF)); if (noise(id * 31 + i, 9) < .03) s.rect(l + (e - l) * .42, y + bh * .25, l + (e - l) * .58, y + bh * .75, argb(.6, mix(0xFFC46A, 0xFFF0B0, pulse))); } }
         }
         if (Config.now.cover > .3) s.rect(cx - half, y0, cx + half, y1, argb((Config.now.cover - .3) * .5, 0x050409));
     }
