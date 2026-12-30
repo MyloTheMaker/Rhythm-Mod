@@ -545,7 +545,7 @@ final class Styles {
             rect(cx - sw, sy - 9, cx + sw, sy + 9, 0xFF1A1020); box(cx - sw, sy - 9, cx + sw, sy + 9, 1.2, argb(1, AMBER));
             int bulbs = 9;
             for (int i = 0; i < bulbs; i++) for (int s = -1; s <= 1; s += 2) { boolean on = Math.floorMod(i + (long) Math.floor(beat * 2), 3) == 0; double bx = cx - sw + 5 + (sw * 2 - 10) * i / (bulbs - 1); oval(bx, sy + s * 6.4, 1.3, 1.3, argb(1, on ? 0xFFF0B0 : 0x6A4A20)); }
-            text("ON AIR", cx, sy - 3.5, .95, argb(1, mix(0xFF4A4A, 0xFFFFFF, .35 * pulse())));
+            text("ON AIR", cx, sy, .95, argb(1, mix(0xFF4A4A, 0xFFFFFF, .35 * pulse())));
             meter(mates.size() > 1 ? b + gap + side + 4 : b + 6, line - 20);
         }
         said(cx, y0 + tall * .42, mine ? 1.5 : 1.1);

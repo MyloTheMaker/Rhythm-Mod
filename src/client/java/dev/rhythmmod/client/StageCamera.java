@@ -71,6 +71,9 @@ public final class StageCamera {
                 default -> { angle = 60 - 120 * t; dist *= 1.1; up = 1.2 + .4 * wave; }
             }
         }
+        // Live Band: the band stands above the boards
+        boolean live = !Session.over && Styles.now() == Styles.Style.LIVE && (Session.solo || !duel);
+        if (live) { aside = 0; at = mid; angle = Math.max(-26, Math.min(26, angle)); up = 1.9; look = 1.1; dist = Math.max(4.3, 3.6 + wide * 1.5); }
         if (Config.now.bump && Session.on && beat > 0) { double k = Math.exp(-(beat - Math.floor(beat)) * 5) * ((int) Math.floor(beat) % 4 == 0 ? .05 : .022); dist *= 1 - k; }
 
         // cuts jump, everything else glides
@@ -92,7 +95,7 @@ public final class StageCamera {
             if (h.getType() != HitResult.Type.MISS) { Vec3 back = target.subtract(pos).normalize(); pos = h.getLocation().add(back.scale(.25)); }
         }
         Vec3 d = target.subtract(pos);
-        return new double[]{pos.x, pos.y, pos.z, Math.toDegrees(Math.atan2(-d.x, d.z)), -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)))};
+        return new double[]{pos.x, pos.y, pos.z, Math.toDegrees(Math.atan2(-d.x, d.z)), -Math.toDegrees(Math.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z))) + (live ? 15 : 0)};
     }
 
     private static Vec3 mean(List<Vec3> l) { Vec3 s = Vec3.ZERO; for (Vec3 v : l) s = s.add(v); return s.scale(1.0 / l.size()); }

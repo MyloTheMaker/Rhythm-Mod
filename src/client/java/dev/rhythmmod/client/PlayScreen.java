@@ -89,7 +89,7 @@ public class PlayScreen extends Screen {
                 at = x;
             } else if (live) {
                 at = width / 2.0;
-                show.board(g, at, height * .6, () -> board(g, style, me, Session.song, t, speed, Session.rate, width * .17, height * .2, width * .83, height * .96, true));
+                show.board(g, at, height * .6, () -> board(g, style, me, Session.song, t, speed, Session.rate, width * .17, height * .37, width * .83, height * .96, true));
             } else {
                 boolean open = style == Styles.Style.CIRCLES || style == Styles.Style.TARGETS || style == Styles.Style.ORBIT;
                 double l = style.strip ? 0 : duel ? width * .54 : alone ? width * (open ? .1 : .22) : width * (open ? .38 : .48), e = style.strip ? width : alone ? width - l : width - 8;
