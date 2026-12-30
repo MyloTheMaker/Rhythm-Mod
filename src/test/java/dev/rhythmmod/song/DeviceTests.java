@@ -78,6 +78,7 @@ public final class DeviceTests {
         String[] d = {"Pedal", "Blue pad", "Green pad", "Yellow cymbal", "Red pad", "Orange cymbal"}; for (int i = 0; i < 6; i++) { data(32, 32, 255, 255, 0xFF, ~(4 << i)); is(d[i], "drum"); }
         f.plug(0, 0, 0xA4, 0x20, 1, 0x11); settle(); Thread.sleep(60);
         data(255, 255, 255, 255, 255, 255); now(); ok(r.ext == Remote.Ext.TAIKO, "a Taiko drum"); data(255, 255, 255, 255, 255, 0xBF); is("Left drum", "drum"); data(0, 0, 0, 0, 0, 0xF7); is("Right rim", "rim");
+        Thread.sleep(260); f.mode = 0x30; f.send(); settle(); ok(f.mode == 0x35, "another program changed what it sends, we change it back");
         f.plug(); settle(); is("", "unplugged"); ok(r.ext == Remote.Ext.NONE && f.mode == 0x31, "back to a plain remote");
         f.plug(0, 0, 0xA4, 0x20, 1, 0x20); settle(); Thread.sleep(60);
         data(0, 8, 0, 8, 0, 8, 0, 8, 0xFF, 0xFF, 0xFF); now(); ok(r.ext == Remote.Ext.PRO && f.mode == 0x34, "a Wii U Pro Controller"); is("", "at rest"); data(0xB8, 0xB, 0, 8, 0, 8, 0, 8, 0xFF, 0xF7, 0xFF); is("x,Stick right", "Pro x and right");

@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.6.0]
 
 - Wii Remotes work, and you connect them in the game: Settings > Keys and controllers > Wii Remote. Press Connect, then the red SYNC button on the remote. No PIN. After that, any button on it connects it again (Windows; on Linux too if you may read it)
 - Every button is read by its own name, however short the press. Hold it sideways or upright, or plug in a Nunchuk, a Classic Controller, a Guitar Hero guitar or drums, or a Taiko drum: each has its own lanes, and you can change them. The Wii U Pro Controller works too

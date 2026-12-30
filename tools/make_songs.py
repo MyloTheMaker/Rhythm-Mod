@@ -529,7 +529,7 @@ def little_red_button():
     A, B, C = ['C', 'Am', 'F', 'G'], ['F', 'G', 'Em', 'Am'], ['Dm', 'G', 'C', 'C']
     drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['C', 'G'], 60, ((0, .9), (1.5, .4), (2, .9), (3.5, .4)), .4); at = 8; o = []
     for n, (ch, rh, d) in enumerate([(A, ['calm', 'calm', 'walk', 'hold'], 'rock'), (A, ['walk', 'calm', 'walk', 'hold'], 'rock'), (B, ['walk', 'sync', 'walk', 'hold'], 'four'), (C, ['calm', 'walk', 'run', 'hold'], 'rock'), (A, ['sync', 'walk', 'sync', 'run'], 'four'), (B, ['gallop', 'walk', 'gallop', 'hold'], 'four'), (A, ['run', 'sync', 'run', 'walk'], 'break'), (C, ['walk', 'walk', 'run', 'hold'], 'four')]):
-        m = melody(s, 2400 + n, ch, rh, 60, 81, 67); o.append(at); play(s, you, at, m)
+        m = melody(s, 2500 + n, ch, rh, 60, 81, 67); o.append(at); play(s, you, at, m)
         if n % 2: play(s, them, at, melody(s, 2440 + n, ch, ['calm', 'hold'] * 2, 72, 88, 79), 0, .5)
         drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 2 else 'eight'); pads(s, pd, at, ch, 60, ((0, .9), (1.5, .4), (2, .9), (3.5, .4)), .32); at += 16
     s.cue(1, 'text', 'You can play this one with a Wii Remote', 3); s.cue(o[1] - 1, 'text', "The button's under the battery cover, everybody forgets", 4); s.cue(o[3] - 1, 'text', 'Any Nunchuks? Guitars? Bring those too', 4); s.cue(o[5] - 1, 'text', 'If the meter is full: shake it', 4); s.cue(o[7] + 8, 'text', 'Wear the wrist strap', 3)

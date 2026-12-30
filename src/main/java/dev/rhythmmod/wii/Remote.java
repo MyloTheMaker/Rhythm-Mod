@@ -115,7 +115,7 @@ public final class Remote {
     public volatile long heard = System.nanoTime();
     private final TreeSet<Integer> held = new TreeSet<>(), since = new TreeSet<>();
     private int step, tries, idle;
-    private long stepAt, swingAt, swingOff, tiltAt, askedAt;
+    private long modeAt, stepAt, swingAt, swingOff, tiltAt, askedAt;
     private volatile boolean wanted;
     private boolean plugged, shaking, tilted, rumble;
     private double cx = 128, cy = 128;
@@ -168,7 +168,8 @@ public final class Remote {
         t.start();
     }
     /** What it should keep telling us: buttons and movement, and the bytes of what's plugged in. */
-    private void mode() throws IOException { send(0x12, 4, ext == Ext.PRO ? 0x34 : ext == Ext.NONE ? 0x31 : 0x35); }
+    private int kind() { return ext == Ext.PRO ? 0x34 : ext == Ext.NONE ? 0x31 : 0x35; }
+    private void mode() throws IOException { modeAt = System.nanoTime(); send(0x12, 4, kind()); }
 
     private void ask(int s, long now) throws IOException {
         step = s;
@@ -193,6 +194,8 @@ public final class Remote {
     private void take(byte[] r, long now) throws IOException {
         int kind = u(r, 0);
         if (kind < 0x20 || kind > 0x37 && kind != 0x3E && kind != 0x3F) return;
+        // another program (Steam, Dolphin, Linux itself) may have told it something else
+        if (kind >= 0x30 && kind != kind() && now - modeAt > 250_000_000L) mode();
         TreeSet<Integer> n = new TreeSet<>();
         if (ext != Ext.PRO) core(r, n);
         switch (kind) {

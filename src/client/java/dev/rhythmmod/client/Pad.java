@@ -171,7 +171,7 @@ final class Pad {
     /** Moves around the mod's own menus. The game's menus are left to the game and to controller mods. */
     static void menu(Minecraft mc) {
         Screen s = mc.screen;
-        if (!ours(s) || OTHER || catcher != null) return;
+        if (!ours(s) || OTHER || catcher != null || wii && s instanceof WiiScreen) return; // there you press everything, just to see it
         // the left stick moves the pointer, everything else jumps
         double sx = 0, sy = 0;
         for (int j = GLFW.GLFW_JOYSTICK_1; j <= GLFW.GLFW_JOYSTICK_LAST; j++) if (GLFW.glfwJoystickPresent(j) && GLFW.glfwJoystickIsGamepad(j)) try (GLFWGamepadState g = GLFWGamepadState.calloc()) { if (GLFW.glfwGetGamepadState(j, g)) { sx = Math.abs(g.axes(0)) > .2 ? g.axes(0) : sx; sy = Math.abs(g.axes(1)) > .2 ? g.axes(1) : sy; } }
