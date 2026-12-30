@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.9.0]
 
 - Three new game styles. **Showdown**: a one on one fight, where you stop every hit and hit back. **Rally**: tennis at night, with a crowd. **Climb**: from ledge to ledge up to the stars. You play them with your own skin, and in battles the other one is really there
 - Week 6: Last Quarter, with a song for each of them and a story

@@ -24,6 +24,8 @@ New to rhythm games? Press **Help** in the menu and play the tutorial. It shows 
   - **Week 2: System Failure** (Loose Wires, Channel Surfing, Glitch in the System) has mines, a song that keeps switching to another kind of rhythm game, and a finale with everything at once.
   - **Week 3: Lights Out** (Power Cut, Follow Me, Daybreak): the light runs on your playing, and one song has to be played back from memory. Easy and normal leave a trace of the notes to go by.
   - **Week 4: Out of Orbit** (Small Steps, Turn Around, Out of Orbit): levels like in A Dance of Fire and Ice. One button, a road that bends and speeds up, and three planets at the end.
+  - **Week 5: Last Train** (Mind the Gap, Tunnel Vision, End of the Line): a rail shooter. Aim, and shoot the lamps on the beat.
+  - **Week 6: Last Quarter** (Winner Stays On, Love All, One More Ledge): three old arcade machines, a fight, a tennis match and a climb.
 - **Charter:** **Edit** in Freeplay changes any song's notes or starts an empty level. Click notes in, or listen and tap along; add events, try it from anywhere, save it, share it as one file. Give songs the same week name and they become a week. The song Blank Page is half empty so you can practice.
 - **Tracks:** **Track** in the charter turns the notes into a road like in A Dance of Fire and Ice, which you then change tile by tile or tap anew, with cameras, filters, flashes, colours, text and pictures.
 - **Story:** people can talk before and after each song of a week. The built-in weeks have a story, FNF mods bring theirs along (portraits too), and **Story...** in the Weeks menu lets you write your own or change what's there. It's just text:

@@ -60,7 +60,7 @@ final class Puppet {
         g.setColor(red, green, blue, 1);
         PoseStack pose = g.pose();
         pose.pushPose();
-        pose.translate(x, y, 0);
+        pose.translate(x, y, 250); // in front of the picture behind them, also when they fall over backwards
         pose.scale((float) size, (float) size, (float) -size);
         pose.mulPose(Axis.ZP.rotationDegrees((float) (180 + tip)));
         pose.mulPose(Axis.XP.rotationDegrees(-6));
