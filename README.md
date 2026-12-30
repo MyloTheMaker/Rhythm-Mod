@@ -107,6 +107,9 @@ Freeplay > **Game style** (also in Settings) plays any song as a different kind 
 | Orbit | A Dance of Fire and Ice: the path is made from the song's rhythm, and one key is enough |
 | Live Band | Lightners Live (Deltarune): two buttons, with your bandmates beside you |
 | Rail Shooter | Rez, House of the Dead: ride along, aim, and shoot the lamps on the beat |
+| Showdown | old fighting games: stop every hit, hit back, and win by K.O. |
+| Rally | tennis: run to where the ball comes down and send it back |
+| Climb | jump from ledge to ledge, from the ground to the stars |
 
 The notes and keys are the same in all of them, so everybody in a group can pick their own. In Festival Drum and Runner any key of the right kind works, and in Orbit any key at all, except in battles.
 

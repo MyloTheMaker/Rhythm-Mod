@@ -23,7 +23,8 @@ public class WeekScreen extends Screen implements Pad.Spots {
         "Week 2: System Failure", new Object[]{"The screen is on. It isn't plugged in", Highway.RED},
         "Week 3: Lights Out", new Object[]{"The whole street lost its power. Keep playing and you can see", 0xFFB347},
         "Week 4: Out of Orbit", new Object[]{"Two planets in a shoebox. They walk, you press when a foot comes down", 0xFF7A4A},
-        "Week 5: Last Train", new Object[]{"All the signals are out, and somebody has to sit on the front. Aim, and shoot on the beat", 0x5CFF8A});
+        "Week 5: Last Train", new Object[]{"All the signals are out, and somebody has to sit on the front. Aim, and shoot on the beat", 0x5CFF8A},
+        "Week 6: Last Quarter", new Object[]{"The arcade closes tomorrow. Three old machines, one bag of coins", 0xFFC93A});
     private static String chosen = "", diff = "normal";
     private final Screen from;
     private List<Wk> weeks = List.of();

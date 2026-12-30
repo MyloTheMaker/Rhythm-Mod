@@ -28,13 +28,18 @@ final class Styles {
         SHEET("sheet", "Sheet Music", "The notes on a stave, reading from right to left", true, "BRAVO", "GOOD", "FAIR", "ROUGH", "MISSED"),
         ORBIT("orbit", "Orbit", "Two planets dance along a path made of the song's rhythm. One key is all you need, like A Dance of Fire and Ice", false, "PERFECT", "GREAT", "EARLY/LATE", "BARELY", "MISSED"),
         LIVE("live", "Live Band", "Two buttons, and your bandmates play their own lanes beside you, like Lightners Live from Deltarune", false, "GOLD!", "GREAT", "GOOD", "OK", "MISS"),
-        RAILS("rails", "Rail Shooter", "You ride along, aim, and shoot the lamps on the beat. With the mouse, a Wii Remote you point, or a stick, like Rez and House of the Dead", false, "BULLSEYE", "GREAT", "GOOD", "CLOSE", "MISSED");
+        RAILS("rails", "Rail Shooter", "You ride along, aim, and shoot the lamps on the beat. With the mouse, a Wii Remote you point, or a stick, like Rez and House of the Dead", false, "BULLSEYE", "GREAT", "GOOD", "CLOSE", "MISSED"),
+        FIGHT("fight", "Showdown", "One on one: stop every hit before it gets to you, and hit back. High, low and in between, like an old fighting game", false, "CRITICAL!", "COUNTER", "BLOCKED", "GRAZED", "OOF"),
+        RALLY("rally", "Rally", "Tennis at night: run to where the ball comes down and send it back over the net", false, "ACE!", "SMASH", "GOOD", "FRAME", "OUT"),
+        CLIMB("climb", "Climb", "Jump from ledge to ledge, from the ground up to the stars. Grab each one when it gets to your hands", false, "SOLID!", "GOOD GRIP", "GOT IT", "SLIPPING", "MISSED");
         final String id, name, tip;
         /** goes across the whole screen */
         final boolean strip;
         final String[] words;
         Style(String id, String name, String tip, boolean strip, String... words) { this.id = id; this.name = name; this.tip = tip; this.strip = strip; this.words = words; }
         /** Two kinds of notes instead of a key for each: any key of the kind will do. */
+        /** takes the whole screen, with a picture of its own behind it */
+        boolean full() { return this == FIGHT || this == RALLY || this == CLIMB; }
         boolean pairs() { return this == DRUM || this == RUNNER || this == ORBIT; }
     }
     static Style of(String id) { for (Style s : Style.values()) if (s.id.equals(id)) return s; return Style.CLASSIC; }
@@ -44,16 +49,16 @@ final class Styles {
 
     // ---------------------------------------------------------------- drawing
 
-    private final GuiGraphics g;
-    private final Style style;
-    private final Session.Player p;
-    private final Song song;
-    private final double t, show, x0, y0, x1, y1;
-    private final boolean mine, keys, boost;
-    private final int lanes;
-    private final long now = System.nanoTime();
-    private final double beat;
-    private final List<Note> notes;
+    final GuiGraphics g;
+    final Style style;
+    final Session.Player p;
+    final Song song;
+    final double t, show, x0, y0, x1, y1;
+    final boolean mine, keys, boost;
+    final int lanes;
+    final long now = System.nanoTime();
+    final double beat;
+    final List<Note> notes;
 
     /** Draws somebody's notes into a box on the screen. speed = how much faster than normal */
     static void draw(GuiGraphics g, Style s, Session.Player p, Song song, double time, double speed, double rate, double x0, double y0, double x1, double y1, boolean mine) { new Styles(g, s, p, song, time, speed, rate, x0, y0, x1, y1, mine).draw(); }
@@ -72,11 +77,11 @@ final class Styles {
 
     /** soft light round things, all put on at once at the end: x, y, radius, radius, colour, strength */
     private final List<double[]> shine = new java.util.ArrayList<>();
-    private void shine(double x, double y, double rx, double ry, int c, double a) { shine.add(new double[]{x, y, rx * 1.6, ry * 1.6, c, a * .34}); if (boost ) shine.add(new double[]{x, y, rx * 2.1, ry * 2.1, Overdrive.GOLD, a * .5}); }
+    void shine(double x, double y, double rx, double ry, int c, double a) { shine.add(new double[]{x, y, rx * 1.6, ry * 1.6, c, a * .34}); if (boost ) shine.add(new double[]{x, y, rx * 2.1, ry * 2.1, Overdrive.GOLD, a * .5}); }
     /** the edges of the board, for Overdrive's lightning */
-    private double[][] edges = {};
+    double[][] edges = {};
     /** Sparks when a lane was hit just now. */
-    private void spark(int lane, double x, double y, double size) { if (p.burst == null || p.burst.length != p.lit.length) p.burst = p.lit.clone(); if (p.burst[lane] == p.lit[lane]) return; p.burst[lane] = p.lit[lane]; Glow.burst(p.sparks, x, y, color(lane), size, boost); }
+    void spark(int lane, double x, double y, double size) { if (p.burst == null || p.burst.length != p.lit.length) p.burst = p.lit.clone(); if (p.burst[lane] == p.lit[lane]) return; p.burst[lane] = p.lit[lane]; Glow.burst(p.sparks, x, y, color(lane), size, boost); }
     private void finish() {
         if (!shine.isEmpty()) { Glow.begin(g); for (double[] s : shine) Glow.spot(s[0], s[1], s[2], s[3], (int) s[4], s[5]); Glow.end(); }
         if (boost && edges.length > 0) Overdrive.edge(g, edges, beat);
@@ -84,7 +89,7 @@ final class Styles {
     }
 
     /** What a note looks like it's made of. */
-    private int tone(Note n) { return tone(n, color(n.lane())); }
+    int tone(Note n) { return tone(n, color(n.lane())); }
     static int tone(Note n, int c) { return switch (n.kind()) { case MINE -> 0x5A1420; case DEATH -> 0x1A1420; case HEAL -> 0x3BD66B; case GOLD -> 0xFFC93A; case MUST -> 0xFFE23A; default -> c; }; }
     /** 1 = there, 0 = not to be seen: ghost notes, and the Hidden and Sudden twists */
     static double seen(Session.Player p, Note n, double q) {
@@ -96,13 +101,13 @@ final class Styles {
     }
 /** can't draw a note half there; when they have to be played from memory these show them for a moment, far away */
     private boolean solid() { return !(style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS); }
-    private boolean skip(int i, Note n) { return p.run.passed(i) || p.run.waiting(i) && (solid() ? p.veil > 0 && d(n) < p.veil * .6 : false) || p.run.waiting(i) && seen(p, n, d(n)) / (solid() ? Math.max(.001, 1 - p.veil) : 1) < (style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS ? .02 : .5); }
+    boolean skip(int i, Note n) { return p.run.passed(i) || p.run.waiting(i) && (solid() ? p.veil > 0 && d(n) < p.veil * .6 : false) || p.run.waiting(i) && seen(p, n, d(n)) / (solid() ? Math.max(.001, 1 - p.veil) : 1) < (style == Style.STAGE || style == Style.ROCK || style == Style.BLOCKS ? .02 : .5); }
     /** Boomerang notes nearly arrive, turn round, and come back. */
     static double bend(double q) { return q > .5 ? .3 + (q - .5) * 1.4 : q > .3 ? .3 + (.5 - q) * 2.25 : q > 0 ? q * 2.5 : q; }
 
     /** The other half of a pair, when one key is enough. */
-    private boolean echo(int i) { return p.run.echo(i) && p.run.waiting(i); }
-    private void box(double ax, double ay, double bx, double by, double w, int c) { rect(ax, ay, bx, ay + w, c); rect(ax, by - w, bx, by, c); rect(ax, ay + w, ax + w, by - w, c); rect(bx - w, ay + w, bx, by - w, c); }
+    boolean echo(int i) { return p.run.echo(i) && p.run.waiting(i); }
+    void box(double ax, double ay, double bx, double by, double w, int c) { rect(ax, ay, bx, ay + w, c); rect(ax, by - w, bx, by, c); rect(ax, ay + w, ax + w, by - w, c); rect(bx - w, ay + w, bx, by - w, c); }
 
     /** The sign on a special note. */
     void badge(Kind k, double x, double y, double r, double a) {
@@ -140,6 +145,9 @@ final class Styles {
             case RING -> ring();
             case ORBIT -> orbit();
             case LIVE -> live();
+            case FIGHT -> new Arcade(this).fight();
+            case RALLY -> new Arcade(this).rally();
+            case CLIMB -> new Arcade(this).climb();
             case RAILS -> { if (p == Session.me) Session.ahead = show; new Ride(g, p, song, t, show, x0, y0, x1, y1, mine).draw(); }
             default -> { }
         }
@@ -149,12 +157,12 @@ final class Styles {
 
     private static int argb(double a, int rgb) { return (int) (Math.max(0, Math.min(1, a)) * 255) << 24 | rgb & 0xFFFFFF; }
     private static int mix(int a, int b, double f) { int o = 0; for (int s = 0; s < 24; s += 8) o |= (int) ((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * f) << s; return o; }
-    private int color(int lane) { return Highway.color(lane, lanes); }
-    private double pulse() { return Math.exp(-(beat - Math.floor(beat)) * 5); }
+    int color(int lane) { return Highway.color(lane, lanes); }
+    double pulse() { return Math.exp(-(beat - Math.floor(beat)) * 5); }
     /** seconds since a lane was last hit */
-    private double age(int lane) { return p.lit[lane] == 0 ? 99 : (now - p.lit[lane]) / 1e9; }
-    private boolean pressed(int lane) { return p.me ? p.down[lane] != 0 : p.run.held(lane); }
-    private boolean hit(int i) { return !p.run.waiting(i) && !p.run.missed(i) && !p.run.passed(i); }
+    double age(int lane) { return p.lit[lane] == 0 ? 99 : (now - p.lit[lane]) / 1e9; }
+    boolean pressed(int lane) { return p.me ? p.down[lane] != 0 : p.run.held(lane); }
+    boolean hit(int i) { return !p.run.waiting(i) && !p.run.missed(i) && !p.run.passed(i); }
 
     void quad(double ax, double ay, int ac, double bx, double by, int bc, double cx, double cy, int cc, double dx, double dy, int dc) {
         double area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay) + (cx - ax) * (dy - ay) - (dx - ax) * (cy - ay);
@@ -184,16 +192,16 @@ final class Styles {
         }
     }
     void circle(double x, double y, double r, double w, int c) { arc(x, y, r, r, w, 0, Math.PI * 2, c); }
-    private void text(String s, double x, double y, double size, int c) { if ((c >>> 24) < 8) return; Highway.text(g, s, x, y, size, c); }
+    void text(String s, double x, double y, double size, int c) { if ((c >>> 24) < 8) return; Highway.text(g, s, x, y, size, c); }
 
     /** The first note that could still be on screen, and the first one that isn't yet. */
-    private int first(double back) { int a = 0, b = notes.size(); double at = t - back; while (a < b) { int m = (a + b) >>> 1; if (notes.get(m).time() < at) a = m + 1; else b = m; } return a; }
-    private int last(double ahead) { return first(-ahead); }
-    private double d(Note n) { return far(n, t, show); }
+    int first(double back) { int a = 0, b = notes.size(); double at = t - back; while (a < b) { int m = (a + b) >>> 1; if (notes.get(m).time() < at) a = m + 1; else b = m; } return a; }
+    int last(double ahead) { return first(-ahead); }
+    double d(Note n) { return far(n, t, show); }
     static double far(Note n, double t, double show) { double q = (n.time() - t) / show; return n.kind() == Kind.BACK && n.length() <= 0 ? bend(q) : q; }
 
     /** What the last hit was worth, and how many in a row. */
-    private void said(double x, double y, double size) {
+    void said(double x, double y, double size) {
         if (p.said != null && now - p.saidAt < 550_000_000L) {
             double a = (now - p.saidAt) / 1e9, pop = 1 + .3 * Math.max(0, 1 - a * 9);
             int c = switch (p.said) { case SICK -> style == Style.STAGE ? 0xFFE66B : Highway.CYAN; case GOOD -> Highway.LIME; case OK -> Highway.GOLD; case BAD -> 0xFF9A4A; default -> Highway.RED; };
@@ -201,7 +209,7 @@ final class Styles {
         }
         if (p.combo >= 5) Overdrive.big(g, String.valueOf(p.combo), x, y + 11.5 * size, size * (.95 + .12 * pulse()), boost ? 0xFFFFE08A : 0xFFFFFFFF, 0x12101E);
     }
-    private void label(int lane, double x, double y, double size) { text(Tutorial.key(lane, lanes), x, y, size, 0xFFFFFFFF); }
+    void label(int lane, double x, double y, double size) { text(Tutorial.key(lane, lanes), x, y, size, 0xFFFFFFFF); }
 
     // ---------------------------------------------------------------- roads that come at you: Main Stage, Rock Neck
 
@@ -326,7 +334,7 @@ final class Styles {
         said(cx, y0 + (y1 - y0) * .5, mine ? 1.6 : 1.1);
     }
     /** How much Overdrive there is. */
-    private void meter(double x, double y) { if (!Tutorial.on()) Overdrive.meter(g, Math.min(x + 20, x1 - 20), Math.max(y0 + 20, y), p.run, t, beat); }
+    void meter(double x, double y) { if (!Tutorial.on()) Overdrive.meter(g, Math.min(x + 20, x1 - 20), Math.max(y0 + 20, y), p.run, t, beat); }
 
     // ---------------------------------------------------------------- Block Slicer
 

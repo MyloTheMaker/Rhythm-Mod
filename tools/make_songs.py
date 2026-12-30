@@ -589,4 +589,41 @@ def end_of_the_line():
     s.cue(o[0], 'overlay', 'rain', 0, .6); s.cue(o[3], 'overlay', 'rain', 0, 0); s.cue(o[2], 'flash', 'FFFFFF', .5); s.cue(o[5], 'flash', 'C8D8FF', .8); s.cue(o[5], 'kiai', '', 1); s.cue(o[8], 'kiai', '', 0); s.cue(o[8], 'flash', 'FFD9A0', 1)
     s.d['mines'] += [[o[1], o[3], .3], [o[6], o[8], .35]]; s.d['special'].append([o[1], at, 8, 'GOLD HEAL MUST GHOST']); ending(s, at, ((you, 76), (bs, 28)), dr); return week(s, W5, 3)
 
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button(), commercial_break(), mind_the_gap(), tunnel_vision(), end_of_the_line()], sys.stdout)
+W6 = 'Week 6: Last Quarter'
+def machine(title, bpm, scale, root, seed, style, rival, lead, prog, side, sprog, intro, secs, says, lo=60, hi=82, mid=71, first='hat'):
+    """an old arcade machine, with its own game style. secs = chords, rhythms, drums, bass"""
+    s = Song(title, bpm, scale, root)
+    you, them = s.track('Player', lead, prog), s.track('Keys', side, sprog)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 38), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'synth_stack', 80)
+    s.cue(0, 'style', style); s.cue(0, 'rival', rival)
+    drums(s, dr, 0, 2, first); bass(s, bs, 0, intro, 'eight'); play(s, them, 0, melody(s, seed + 90, intro, ['fast', 'run'], 72, 91, 79), 0, .4); at = 8; o = []
+    for n, (ch, rh, d, b) in enumerate(secs):
+        o.append(at); play(s, you, at, melody(s, seed + n, ch, rh, lo, hi, mid), 0, .85)
+        if n % 2: play(s, them, at, melody(s, seed + 40 + n, ch, ['run', 'walk'] * 2, 72, 91, 79), 0, .35)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, b); pads(s, pd, at, ch, 57, ((0, .4), (1.5, .4), (3, .4)), .22); at += 16
+    o.append(at)
+    for n, t, l in says: s.cue(o[int(n)] + (n % 1) * 16, 'text', t, l)
+    return s, o, at, (you, bs, dr)
+def winner_stays_on():
+    """a fight"""
+    A, B, C = ['Em', 'Em', 'C', 'D'], ['C', 'D', 'Em', 'G'], ['Am', 'Em', 'B', 'B']
+    s, o, at, (you, bs, dr) = machine('Winner Stays On', 148, MIN, 4, 4100, 'fight', 'Juno', 'electric_guitar', 30, 'keytar', 81, ['Em', 'D'],
+        [(A, ['calm', 'walk', 'calm', 'hold'], 'rock', 'eight'), (A, ['walk', 'walk', 'sync', 'hold'], 'rock', 'eight'), (B, ['run', 'walk', 'run', 'hold'], 'four', 'eight'), (C, ['long', 'hold', 'long', 'walk'], 'hat', 'root'), (B, ['walk', 'gallop', 'walk', 'run'], 'break', 'eight'), (A, ['run', 'sync', 'run', 'gallop'], 'four', 'eight'), (B, ['run', 'gallop', 'run', 'hold'], 'four', 'eight')],
+        [(0, 'Stop them when they get to your glove', 3), (3, 'Long ones: push back!', 2.6), (5, "She's getting tired", 2.4)], first='rock')
+    s.cue(o[4], 'flash', 'FFFFFF', .5); s.cue(o[5], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.d['mines'].append([o[5], at, .25]); s.d['special'].append([o[1], at, 9, 'GOLD HEAL MUST']); ending(s, at, ((you, 76), (bs, 28)), dr); return week(s, W6, 1)
+def love_all():
+    """a tennis match"""
+    A, B, C = ['F', 'C', 'Dm', 'Bb'], ['Bb', 'C', 'F', 'Dm'], ['Gm', 'Dm', 'Bb', 'C']
+    s, o, at, (you, bs, dr) = machine('Love All', 126, MAJ, 5, 4200, 'rally', 'Vee', 'marimba', 12, 'trumpet', 80, ['F', 'C'],
+        [(A, ['calm', 'calm', 'calm', 'hold'], 'four', 'root'), (A, ['calm', 'walk', 'calm', 'hold'], 'four', 'eight'), (B, ['walk', 'sync', 'walk', 'calm'], 'rock', 'eight'), (C, ['long', 'calm', 'long', 'hold'], 'hat', 'root'), (B, ['sync', 'walk', 'run', 'hold'], 'four', 'eight'), (A, ['run', 'walk', 'run', 'calm'], 'break', 'eight'), (B, ['run', 'sync', 'run', 'hold'], 'four', 'eight')],
+        [(0, 'It bounces once, then it is yours', 3), (3, 'Spin! Keep it on the racket', 2.8), (5, 'Whoever painted this crowd was very patient', 3.2)], 60, 81, 69)
+    s.cue(o[4], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.d['special'].append([o[1], at, 9, 'GOLD HEAL']); s.d['doubles'].append([o[6], at, 8]); ending(s, at, ((you, 77), (bs, 29)), dr); return week(s, W6, 2)
+def one_more_ledge():
+    """a climb, from the ground to the stars"""
+    A, B, C, D = ['D', 'A', 'Bm', 'G'], ['G', 'A', 'D', 'Bm'], ['Em', 'G', 'D', 'A'], ['Bm', 'G', 'A', 'A']
+    s, o, at, (you, bs, dr) = machine('One More Ledge', 140, MAJ, 2, 4300, 'climb', 'Moth', 'violin', 48, 'keytar', 88, ['D', 'A'],
+        [(A, ['calm', 'walk', 'calm', 'hold'], 'hat', 'root'), (A, ['walk', 'walk', 'walk', 'hold'], 'rock', 'root'), (B, ['walk', 'sync', 'walk', 'run'], 'four', 'eight'), (D, ['long', 'long', 'hold', 'long'], 'hat', 'root'), (C, ['run', 'walk', 'sync', 'hold'], 'rock', 'eight'), (B, ['run', 'gallop', 'run', 'hold'], 'four', 'eight'), (D, ['hold', 'long', 'hold', 'walk'], 'hat', 'root'), (B, ['run', 'run', 'gallop', 'hold'], 'four', 'eight'), (A, ['run', 'gallop', 'run', 'hold'], 'break', 'eight')],
+        [(0, 'Grab them when they get to your hands', 3), (3, 'There is a rope', 2.4), (4.5, 'It gets cold up here', 2.6), (7, 'You can see the cabinet from here', 3)], 62, 86, 74)
+    s.cue(o[5], 'kiai', '', 1); s.cue(o[6], 'kiai', '', 0); s.cue(o[7], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.cue(o[7], 'flash', 'C8D8FF', .6); s.d['mines'].append([o[4], o[6], .3]); s.d['special'].append([o[1], at, 9, 'GOLD HEAL MUST']); ending(s, at, ((you, 86), (bs, 38)), dr); return week(s, W6, 3)
+
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button(), commercial_break(), mind_the_gap(), tunnel_vision(), end_of_the_line(), winner_stays_on(), love_all(), one_more_ledge()], sys.stdout)

@@ -81,6 +81,7 @@ public class PlayScreen extends Screen {
         show.tilt += lean;
         if (Session.scene != null) board(g, Styles.Style.ORBIT, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
         else if (ride) board(g, Styles.Style.RAILS, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
+        else if (style.full()) board(g, style, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
         else if (show.hud > .02) {
             g.setColor(1, 1, 1, 1);
             boolean live = style == Styles.Style.LIVE && (foe == null || foe.bot && Session.solo); // the bandmates are on the board already
@@ -104,7 +105,8 @@ public class PlayScreen extends Screen {
                 show.board(g, at, height * .5, () -> board(g, style, me, Session.song, t, speed, Session.rate, a, style.strip ? height * (duel ? .52 : .54) : 8, b, style.strip ? height * (duel ? .76 : .86) : height * (duel ? .84 : .97), true));
             }
         }
-        if (ride) at = width / 2.0;
+        boolean full = ride || Session.scene == null && style.full();
+        if (full) at = width / 2.0;
         if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
         if (dark > .01) {
             power(me, foe);
@@ -119,10 +121,10 @@ public class PlayScreen extends Screen {
             Overdrive.big(g, "Next: " + (n == null ? "" : n.song().title), width / 2.0, height * .46, 2.6, 0xFFFFFFFF, 0x3A1440);
             Overdrive.big(g, "Song " + (Week.place() + 1) + " of " + Week.size() + "     " + String.format("%,d", Week.total) + " so far", width / 2.0, height * .57, 1.1, 0xFFFFD34A, 0x2A1A00);
         }
-        if (!ride) tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
+        if (!full) tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
         if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
         show.front(g, width, height);
-        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : ride && duel ? 44 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
+        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : style == Styles.Style.FIGHT && full ? height * (duel ? .28 : .17) : full && duel ? 44 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
         if (Tutorial.on() && Session.on) Tutorial.draw(g, width, height, t);
         String l = Session.song.lyricAt(t);
         if (!l.isEmpty()) { int w = font.width(l), y = height - (duel ? 44 : 34), x = duel || Config.now.center ? width / 2 : (int) (width * .3); g.fill(x - w / 2 - 6, y - 4, x + w / 2 + 6, y + 12, 0xA0000000); g.drawCenteredString(font, l, x, y, 0xFFFFFFFF); }
@@ -166,7 +168,7 @@ public class PlayScreen extends Screen {
             int na = 0, nb = 0;
             for (Session.Player p : Session.players.values()) if (p.side == me.side) { a += p.score; na++; } else { b += p.score; nb++; }
             double x = a / (double) Math.max(1, na), y = b / (double) Math.max(1, nb), share = foe.bot ? me.health : x + y < 1 ? .5 : .5 + Math.max(-.5, Math.min(.5, (x - y) / Math.max(4000, (x + y) * .35)));
-            int w = (int) (width * .4), l = (width - w) / 2, top = Config.now.down || ride() ? 14 : height - 22, cut = l + (int) (w * (1 - share));
+            int w = (int) (width * .4), l = (width - w) / 2, top = Config.now.down || ride() || Session.scene == null && Styles.now().full() ? 14 : height - 22, cut = l + (int) (w * (1 - share));
             g.fill(l - 2, top - 2, l + w + 2, top + 9, 0xFF0B0A14);
             g.fillGradient(l, top, cut, top + 7, 0xFFFF8A7A, 0xFFC92A3A);
             g.fillGradient(cut, top, l + w, top + 7, 0xFFB6FF8A, 0xFF3FB03A);

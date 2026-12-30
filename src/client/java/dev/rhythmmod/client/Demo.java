@@ -64,6 +64,7 @@ final class Demo {
         if (MODE.equals("level")) { levels(mc); return; }
         if (MODE.equals("wii")) { wii(mc); return; }
         if (MODE.equals("rails") || MODE.equals("aim")) { if (MODE.equals("aim") && stage < 2) stage = 2; rails(mc); return; }
+        if (MODE.equals("arcade")) { arcade(mc); return; }
         if (MODE.equals("weeks")) { weeks(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
@@ -262,6 +263,32 @@ final class Demo {
             default -> { if (wait == 40) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
         }
     }
+    /** The three arcade styles: the menu, their songs, and a battle. */
+    private static void arcade(Minecraft mc) {
+        if (ticks < 60) return;
+        wait++;
+        String[] style = {"fight", "rally", "climb"}, songs = {"Winner Stays On", "Love All", "One More Ledge", "Block Battle"};
+        double[][] when = {{3500, 9500, 21000, 38000, 1e9}, {5000, 12000, 27000, 45000}, {5000, 14000, 30000, 48000, 1e9}, {9000, 30000}};
+        if (stage < 3) {
+            if (wait == 1) { Config.now.style = style[stage]; mc.setScreen(new StyleScreen(null)); }
+            if (wait == 60) { shot(mc, "arcade_pick" + stage); mc.setScreen(null); stage++; wait = 0; }
+        } else if (stage < 7) {
+            int n = stage - 3;
+            if (wait == 1) { Config.now.botplay = true; Config.now.style = n == 3 ? "fight" : "classic"; Session.playSolo(find(songs[n]), "hard", "player", new String[]{"electric_guitar", "drum_kit", "violin", "microphone"}[n], 1, false, null); }
+            if (wait > 2600) { RhythmMod.LOG.error("DEMO arcade {} never got there", songs[n]); mc.stop(); return; }
+            if (!Session.on || Session.me == null || Session.sound == null) return;
+            var l = Session.me.run.notes;
+            double at = look < when[n].length ? when[n][look] : 0;
+            if (at == 1e9) at = l.get(l.size() - 1).end() + 1300;
+            if (look < when[n].length && Session.time() >= at) {
+                shot(mc, "arcade" + n + "_" + look);
+                RhythmMod.LOG.info("DEMO arcade {} at {} style {} missed {} score {} fps {}", songs[n], (int) Session.time(), Styles.now(), Session.me.run.counts[4], Session.me.score, mc.getFps());
+                if (n == 1 && look == 1) { Session.me.run.energy = 1; Session.boost(); }
+                look++;
+            } else if (look == when[n].length) { Config.now.botplay = false; Session.leave(); mc.setScreen(null); wait = -20; look = 0; stage++; }
+        } else if (wait == 20) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); }
+    }
+
     /** The rail shooter: how it looks everywhere, then somebody aims with a real mouse pointer, then with a made-up remote that has a MotionPlus. */
     private static void rails(Minecraft mc) {
         if (ticks < 60) return;

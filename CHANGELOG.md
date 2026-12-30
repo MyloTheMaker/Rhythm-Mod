@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Three new game styles. **Showdown**: a one on one fight, where you stop every hit and hit back. **Rally**: tennis at night, with a crowd. **Climb**: from ledge to ledge up to the stars. You play them with your own skin, and in battles the other one is really there
+- Week 6: Last Quarter, with a song for each of them and a story
+- The game style menu has two columns, so it fits on small screens
+
 ## [1.8.0]
 
 - Rail Shooter, a new game style: you ride along a track, aim, and shoot the lamps on the beat. Works with every song. Long notes have to be followed, chords become one target, and what's too fast to aim at is left out
