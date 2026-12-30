@@ -63,7 +63,7 @@ final class Demo {
         ticks++;
         if (MODE.equals("level")) { levels(mc); return; }
         if (MODE.equals("wii")) { wii(mc); return; }
-        if (MODE.equals("rails")) { rails(mc); return; }
+        if (MODE.equals("rails") || MODE.equals("aim")) { if (MODE.equals("aim") && stage < 2) stage = 2; rails(mc); return; }
         if (MODE.equals("weeks")) { weeks(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
@@ -299,7 +299,7 @@ final class Demo {
     private static java.io.Writer aimAt;
     /** Every frame: tells whoever moves the mouse or the remote how far off it is, and when to shoot. */
     static void aiming() {
-        if (!MODE.equals("rails") || stage != 2 && stage != 3 || !Session.on || Session.me == null || Session.sound == null || Session.song == null || Styles.now() != Styles.Style.RAILS) return;
+        if (!MODE.equals("rails") && !MODE.equals("aim") || stage != 2 && stage != 3 || !Session.on || Session.me == null || Session.sound == null || Session.song == null || Styles.now() != Styles.Style.RAILS) return;
         long now = System.nanoTime();
         if (now - toldAt < 25_000_000L) return;
         toldAt = now;

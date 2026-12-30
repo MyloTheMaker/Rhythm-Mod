@@ -41,17 +41,16 @@ fi
 sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 if [ $MODE = wii ]; then
-  printf 'blacklist hid_wiimote\nblacklist hid-wiimote\ninstall hid_wiimote /bin/true\n' | sudo tee /etc/modprobe.d/nowii.conf >/dev/null; sudo modprobe -r hid_wiimote 2>/dev/null # Linux's own driver keeps putting the MotionPlus to sleep
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
   sudo modprobe hid-wiimote 2>/dev/null && echo "with the kernel's own driver"
   rm -f run/wii-*; sudo python3 tools/ci/wiimote.py "$PWD/run" > wii.log 2>&1 &
   python3 tools/ci/rgb_keyboard.py > rgb.log 2>&1 &
 fi
-if [ $MODE = rails ]; then
+if [ $MODE = rails ] || [ $MODE = aim ]; then
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
+  W=$(modinfo -n hid_wiimote 2>/dev/null); [ -n "$W" ] && sudo mv "$W" /tmp/ && sudo depmod && echo "Linux's own driver is out of the way" # it keeps putting the MotionPlus to sleep
   which xdotool >/dev/null || sudo apt-get install -y -qq xdotool >/dev/null 2>&1
   rm -f run/wii-* run/aim-* run/rails-*; sudo python3 tools/ci/wiimote.py "$PWD/run" rails > wii.log 2>&1 &
-  sleep 3; lsmod | grep -i wiimote; sudo rmmod hid_wiimote 2>/dev/null && echo "threw out the kernel's driver"
   python3 tools/ci/mouse.py "$PWD/run" > mouse.log 2>&1 &
 fi
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
@@ -61,6 +60,6 @@ python3 tools/ci/adofai_level.py /tmp/lvl && (cd /tmp/lvl && zip -qr "$OLDPWD/$I
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
 grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|ERROR|mixin" client.log | grep -viE "realms|telemetry|authlib|narrator|refmap" | cut -c1-260 | head -120
 echo "controller:"; tail -5 pad.log; echo "hat page $(wc -c < page.html) bytes, $(grep -c data hat.txt) pictures, $(grep data hat.txt | sort -u | wc -l) different"
-[ $MODE = rails ] && { echo "mouse:"; tail -5 mouse.log; echo "remote:"; tail -12 wii.log; }
+[ $MODE = rails -o $MODE = aim ] && { echo "mouse:"; tail -5 mouse.log; echo "remote:"; tail -12 wii.log; }
 [ $MODE = wii ] && { echo "remote:"; tail -30 wii.log; echo "keyboard:"; tail -12 rgb.log; }
 grep -q "DEMO finished" client.log
