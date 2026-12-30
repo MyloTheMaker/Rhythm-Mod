@@ -1,0 +1,61 @@
+total 5908
+drwxr-xr-x 2 runner runner    4096 Dec 30 18:17 .
+drwxr-xr-x 3 runner runner    4096 Dec 30 18:17 ..
+-rw-r--r-- 1 runner runner 1243705 Dec 30 18:17 Test - Flac.flac
+-rw-r--r-- 1 runner runner  362465 Dec 30 18:17 Test - M4a.m4a
+-rw-r--r-- 1 runner runner  320591 Dec 30 18:17 Test - Mp3.mp3
+-rw-r--r-- 1 runner runner  230752 Dec 30 18:17 Test - Ogg.ogg
+-rw-r--r-- 1 runner runner  342694 Dec 30 18:17 Test - Opus.opus
+-rw-r--r-- 1 runner runner 3528078 Dec 30 18:17 Test - Wav.wav
+	   \-- mixinextras 0.4.1
+	- rhythmmod 1.9.0
+[18:17:46] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.15.5+mixin.0.8.7/22f9eb729e216a091673a574a5906dc1b9027fb3/sponge-mixin-0.15.5+mixin.0.8.7.jar Service=Kn
+[18:17:48] [main/INFO]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.4.1).
+[18:17:54] [Render thread/ERROR]: No data fixer registered for snowboard
+[18:17:54] [Render thread/ERROR]: No data fixer registered for motobug
+[18:17:54] [Render thread/ERROR]: No data fixer registered for portal_ring
+[18:17:54] [Render thread/ERROR]: No data fixer registered for eggman_drone
+[18:17:54] [Render thread/ERROR]: No data fixer registered for chrome_comet
+[18:17:54] [Render thread/ERROR]: No data fixer registered for comet_bot
+[18:17:54] [Render thread/ERROR]: No data fixer registered for emp_grenade
+[18:17:54] [Render thread/ERROR]: No data fixer registered for mirror_double
+[18:17:54] [Render thread/ERROR]: No data fixer registered for shard_echo
+[18:17:54] [Render thread/ERROR]: No data fixer registered for time_warden
+[18:17:54] [Render thread/ERROR]: No data fixer registered for dummy_ring_bomb
+[18:17:54] [Render thread/ERROR]: No data fixer registered for web_shot
+[18:17:54] [Render thread/ERROR]: No data fixer registered for mjolnir
+[18:17:55] [Rhythm Mod songs/INFO]: Imported Level Check (A Dance of Fire and Ice)
+[18:17:55] [Rhythm Mod songs/INFO]: Listening to Test - Flac.flac...
+[18:17:56] [Rhythm Mod songs/INFO]: Made a chart for Flac (120 BPM)
+[18:17:56] [Rhythm Mod songs/INFO]: Listening to Test - M4a.m4a...
+[18:17:57] [Rhythm Mod songs/INFO]: Made a chart for M4a (120 BPM)
+[18:17:57] [Rhythm Mod songs/INFO]: Listening to Test - Mp3.mp3...
+[18:17:57] [Rhythm Mod songs/INFO]: Made a chart for Mp3 (120 BPM)
+[18:17:57] [Rhythm Mod songs/INFO]: Listening to Test - Ogg.ogg...
+[18:17:57] [Render thread/INFO]: Reloading ResourceManager: vanilla, fabric, chaossuper, cloth-config, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-blockrenderlayer-v1, fabric
+[18:17:58] [Rhythm Mod songs/INFO]: Made a chart for Ogg (120 BPM)
+[18:17:58] [Rhythm Mod songs/INFO]: Listening to Test - Opus.opus...
+[18:17:59] [Render thread/INFO]: DEMO waiting at Loading Minecraft
+[18:17:59] [Rhythm Mod songs/INFO]: Made a chart for Opus (120 BPM)
+[18:17:59] [Rhythm Mod songs/INFO]: Listening to Test - Wav.wav...
+[18:18:00] [Rhythm Mod songs/INFO]: Made a chart for Wav (120 BPM)
+[18:18:01] [Render thread/INFO]: DEMO waiting at Loading Minecraft
+[18:18:05] [Render thread/INFO]: DEMO waiting at Worlds using Experimental Settings are not supported
+[18:18:49] [Render thread/INFO]: DEMO arcade Winner Stays On at 3547 style FIGHT missed 0 score 404 fps 36
+[18:18:55] [Render thread/INFO]: DEMO arcade Winner Stays On at 9547 style FIGHT missed 0 score 6960 fps 39
+[18:19:06] [Render thread/INFO]: DEMO arcade Winner Stays On at 21005 style FIGHT missed 0 score 25818 fps 37
+[18:19:23] [Render thread/INFO]: DEMO arcade Winner Stays On at 38004 style FIGHT missed 0 score 51632 fps 37
+[18:19:37] [Render thread/INFO]: DEMO arcade Winner Stays On at 51490 style FIGHT missed 0 score 73584 fps 38
+[18:19:47] [Render thread/INFO]: DEMO arcade Love All at 5027 style RALLY missed 0 score 1255 fps 38
+[18:19:53] [Render thread/INFO]: DEMO arcade Love All at 11847 style RALLY missed 0 score 7036 fps 38
+[18:19:54] [Render thread/INFO]: DEMO arcade Love All at 12327 style RALLY missed 0 score 7920 fps 38
+[18:20:27] [Render thread/INFO]: DEMO arcade Love All at 45035 style RALLY missed 0 score 64315 fps 34
+[18:20:36] [Render thread/INFO]: DEMO arcade One More Ledge at 5023 style CLIMB missed 0 score 1666 fps 38
+[18:20:45] [Render thread/INFO]: DEMO arcade One More Ledge at 14025 style CLIMB missed 0 score 13055 fps 41
+[18:21:19] [Render thread/INFO]: DEMO arcade One More Ledge at 48031 style CLIMB missed 0 score 60598 fps 40
+[18:21:40] [Render thread/INFO]: DEMO arcade One More Ledge at 68089 style CLIMB missed 0 score 91006 fps 43
+[18:22:15] [Render thread/INFO]: DEMO arcade Block Battle at 30012 style FIGHT missed 0 score 15427 fps 41
+[18:22:17] [Render thread/INFO]: DEMO finished
+controller:
+pad at /dev/input/event2
+hat page 7748 bytes, 495 pictures, 11 different

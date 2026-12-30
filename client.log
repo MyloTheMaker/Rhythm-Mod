@@ -1,0 +1,274 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.2.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Fabric Loom: 1.13.6
+
+> Task :downloadAssets
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+> Task :compileClientJava UP-TO-DATE
+> Task :processClientResources UP-TO-DATE
+> Task :jar UP-TO-DATE
+> Task :processIncludeJars UP-TO-DATE
+> Task :remapJar UP-TO-DATE
+
+> Task :packedClient
+[18:17:46] [main/INFO]: Loading Minecraft 1.21.1 with Fabric Loader 0.16.14
+[18:17:46] [main/INFO]: Fabric is preparing JARs on first launch, this may take a few seconds...
+[18:17:46] [main/INFO]: Loading 66 mods:
+	- chaossuper 1.9.197
+	   |-- cloth-config 15.0.140
+	   |    \-- cloth-basic-math 0.6.1
+	   |-- fantasy 0.6.4+1.21
+	   |-- gravityengine 0.1.0+fabric
+	   \-- timecontrol 1.1.0+1.21
+	- fabric-api 0.116.4+1.21.1
+	   |-- fabric-api-base 0.4.42+6573ed8c19
+	   |-- fabric-api-lookup-api-v1 1.6.71+b559734419
+	   |-- fabric-biome-api-v1 13.0.31+d527f9fd19
+	   |-- fabric-block-api-v1 1.1.0+0bc3503219
+	   |-- fabric-block-view-api-v2 1.0.11+ebb2264e19
+	   |-- fabric-blockrenderlayer-v1 1.1.52+0af3f5a719
+	   |-- fabric-client-tags-api-v1 1.1.15+6573ed8c19
+	   |-- fabric-command-api-v1 1.2.49+f71b366f19
+	   |-- fabric-command-api-v2 2.2.28+6ced4dd919
+	   |-- fabric-commands-v0 0.2.66+df3654b319
+	   |-- fabric-content-registries-v0 8.0.19+b559734419
+	   |-- fabric-convention-tags-v1 2.1.5+7f945d5b19
+	   |-- fabric-convention-tags-v2 2.11.1+a406e79519
+	   |-- fabric-crash-report-info-v1 0.2.29+0af3f5a719
+	   |-- fabric-data-attachment-api-v1 1.4.5+6116a37819
+	   |-- fabric-data-generation-api-v1 20.2.32+5b9dea2e19
+	   |-- fabric-dimensions-v1 4.0.0+6fc22b9919
+	   |-- fabric-entity-events-v1 1.8.0+2b27e0a419
+	   |-- fabric-events-interaction-v0 0.7.13+ba9dae0619
+	   |-- fabric-game-rule-api-v1 1.0.53+6ced4dd919
+	   |-- fabric-item-api-v1 11.1.1+d5debaed19
+	   |-- fabric-item-group-api-v1 4.1.7+def88e3a19
+	   |-- fabric-key-binding-api-v1 1.0.47+0af3f5a719
+	   |-- fabric-keybindings-v0 0.2.45+df3654b319
+	   |-- fabric-lifecycle-events-v1 2.6.0+0865547519
+	   |-- fabric-loot-api-v2 3.0.15+3f89f5a519
+	   |-- fabric-loot-api-v3 1.0.3+3f89f5a519
+	   |-- fabric-message-api-v1 6.0.14+8aaf3aca19
+	   |-- fabric-model-loading-api-v1 2.0.0+fe474d6b19
+	   |-- fabric-networking-api-v1 4.3.0+c7469b2119
+	   |-- fabric-object-builder-api-v1 15.2.1+40875a9319
+	   |-- fabric-particles-v1 4.0.2+6573ed8c19
+	   |-- fabric-recipe-api-v1 5.0.14+248df81c19
+	   |-- fabric-registry-sync-v0 5.3.1+e3eddc2119
+	   |-- fabric-renderer-api-v1 3.4.0+c705a49c19
+	   |-- fabric-renderer-indigo 1.7.0+c705a49c19
+	   |-- fabric-renderer-registries-v1 3.2.69+df3654b319
+	   |-- fabric-rendering-data-attachment-v1 0.3.49+73761d2e19
+	   |-- fabric-rendering-fluids-v1 3.1.6+1daea21519
+	   |-- fabric-rendering-v0 1.1.72+df3654b319
+	   |-- fabric-rendering-v1 5.1.0+ab4c25a019
+	   |-- fabric-resource-conditions-api-v1 4.3.0+8dc279b119
+	   |-- fabric-resource-loader-v0 1.3.1+5b5275af19
+	   |-- fabric-screen-api-v1 2.0.25+8b68f1c719
+	   |-- fabric-screen-handler-api-v1 1.3.90+b559734419
+	   |-- fabric-sound-api-v1 1.0.23+6573ed8c19
+	   |-- fabric-transfer-api-v1 5.4.3+c24bd99419
+	   \-- fabric-transitive-access-wideners-v1 6.2.0+45b9699719
+	- fabricloader 0.16.14
+	   \-- mixinextras 0.4.1
+	- herovr 0.20.0
+	- java 21
+	- minecraft 1.21.1
+	- rhythmmod 1.9.0
+	   |-- com_github_junrar_junrar 8.1.2
+	   |-- io_github_jaredmdobson_concentus 1.0.2
+	   |-- javazoom_jlayer 1.0.1
+	   |-- org_jflac_jflac-codec 1.5.2
+	   \-- org_tukaani_xz 1.10
+[18:17:46] [main/INFO]: SpongePowered MIXIN Subsystem Version=0.8.7 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/net.fabricmc/sponge-mixin/0.15.5+mixin.0.8.7/22f9eb729e216a091673a574a5906dc1b9027fb3/sponge-mixin-0.15.5+mixin.0.8.7.jar Service=Knot/Fabric Env=CLIENT
+[18:17:46] [main/INFO]: Compatibility level set to JAVA_21
+[18:17:48] [main/INFO]: Initializing MixinExtras via com.llamalad7.mixinextras.service.MixinExtrasServiceImpl(version=0.4.1).
+[18:17:48] [Datafixer Bootstrap/INFO]: 226 Datafixer optimizations took 377 milliseconds
+[18:17:53] [Render thread/INFO]: Environment: Environment[sessionHost=https://sessionserver.mojang.com, servicesHost=https://api.minecraftservices.com, name=PROD]
+[18:17:53] [Render thread/INFO]: Setting user: Tester
+[18:17:54] [Render thread/ERROR]: No data fixer registered for snowboard
+[18:17:54] [Render thread/ERROR]: No data fixer registered for motobug
+[18:17:54] [Render thread/ERROR]: No data fixer registered for portal_ring
+[18:17:54] [Render thread/ERROR]: No data fixer registered for eggman_drone
+[18:17:54] [Render thread/ERROR]: No data fixer registered for chrome_comet
+[18:17:54] [Render thread/ERROR]: No data fixer registered for comet_bot
+[18:17:54] [Render thread/ERROR]: No data fixer registered for emp_grenade
+[18:17:54] [Render thread/ERROR]: No data fixer registered for mirror_double
+[18:17:54] [Render thread/ERROR]: No data fixer registered for shard_echo
+[18:17:54] [Render thread/ERROR]: No data fixer registered for time_warden
+[18:17:54] [Render thread/ERROR]: No data fixer registered for dummy_ring_bomb
+[18:17:54] [Render thread/INFO]: [ChaosSuper] The servers are the seven Chaos. Ready.
+[18:17:54] [Render thread/INFO]: Registered gravity and body-attitude state payloads
+[18:17:54] [Render thread/ERROR]: No data fixer registered for web_shot
+[18:17:54] [Render thread/ERROR]: No data fixer registered for mjolnir
+[18:17:55] [Render thread/INFO]: [Indigo] Registering Indigo renderer!
+[18:17:55] [Render thread/INFO]: Backend library: LWJGL version 3.3.3-snapshot
+[18:17:55] [Rhythm Mod songs/INFO]: Imported Level Check (A Dance of Fire and Ice)
+[18:17:55] [Rhythm Mod songs/INFO]: Listening to Test - Flac.flac...
+[18:17:56] [Rhythm Mod songs/INFO]: Made a chart for Flac (120 BPM)
+[18:17:56] [Rhythm Mod songs/INFO]: Listening to Test - M4a.m4a...
+[18:17:57] [Rhythm Mod songs/INFO]: Made a chart for M4a (120 BPM)
+[18:17:57] [Rhythm Mod songs/INFO]: Listening to Test - Mp3.mp3...
+[18:17:57] [Rhythm Mod songs/INFO]: Made a chart for Mp3 (120 BPM)
+[18:17:57] [Rhythm Mod songs/INFO]: Listening to Test - Ogg.ogg...
+[18:17:57] [Render thread/INFO]: Reloading ResourceManager: vanilla, fabric, chaossuper, cloth-config, fabric-api, fabric-api-base, fabric-api-lookup-api-v1, fabric-biome-api-v1, fabric-block-api-v1, fabric-block-view-api-v2, fabric-blockrenderlayer-v1, fabric-client-tags-api-v1, fabric-command-api-v1, fabric-command-api-v2, fabric-commands-v0, fabric-content-registries-v0, fabric-convention-tags-v1, fabric-convention-tags-v2, fabric-crash-report-info-v1, fabric-data-attachment-api-v1, fabric-data-generation-api-v1, fabric-dimensions-v1, fabric-entity-events-v1, fabric-events-interaction-v0, fabric-game-rule-api-v1, fabric-item-api-v1, fabric-item-group-api-v1, fabric-key-binding-api-v1, fabric-keybindings-v0, fabric-lifecycle-events-v1, fabric-loot-api-v2, fabric-loot-api-v3, fabric-message-api-v1, fabric-model-loading-api-v1, fabric-networking-api-v1, fabric-object-builder-api-v1, fabric-particles-v1, fabric-recipe-api-v1, fabric-registry-sync-v0, fabric-renderer-api-v1, fabric-renderer-indigo, fabric-renderer-registries-v1, fabric-rendering-data-attachment-v1, fabric-rendering-fluids-v1, fabric-rendering-v0, fabric-rendering-v1, fabric-resource-conditions-api-v1, fabric-resource-loader-v0, fabric-screen-api-v1, fabric-screen-handler-api-v1, fabric-sound-api-v1, fabric-transfer-api-v1, fabric-transitive-access-wideners-v1, fabricloader, gravityengine, herovr, rhythmmod, timecontrol
+[18:17:57] [Worker-Main-2/INFO]: Found unifont_all_no_pua-15.1.05.hex, loading
+[18:17:58] [Rhythm Mod songs/INFO]: Made a chart for Ogg (120 BPM)
+[18:17:58] [Rhythm Mod songs/INFO]: Listening to Test - Opus.opus...
+[18:17:58] [Worker-Main-2/INFO]: Found unifont_jp_patch-15.1.05.hex, loading
+[18:17:58] [Worker-Main-1/WARN]: Texture chaossuper:item/phantom_ruby with size 26x32 limits mip level from 4 to 1
+[18:17:58] [Worker-Main-1/WARN]: minecraft:textures/atlas/blocks.png: dropping miplevel from 4 to 1, because of minimum power of two: 2
+[18:17:59] [Render thread/INFO]: DEMO waiting at Loading Minecraft
+[18:17:59] [Rhythm Mod songs/INFO]: Made a chart for Opus (120 BPM)
+[18:17:59] [Rhythm Mod songs/INFO]: Listening to Test - Wav.wav...
+[18:18:00] [Rhythm Mod songs/INFO]: Made a chart for Wav (120 BPM)
+[18:18:01] [Render thread/INFO]: DEMO waiting at Loading Minecraft
+[18:18:01] [Render thread/WARN]: Missing sound for event: minecraft:item.goat_horn.play
+[18:18:01] [Render thread/WARN]: Missing sound for event: minecraft:entity.goat.screaming.horn_break
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[ALSOFT] (EE) Could not query RTKit: No such file or directory (2)
+[18:18:01] [Render thread/INFO]: OpenAL initialized on device No Output
+[18:18:01] [Render thread/INFO]: Sound engine started
+[18:18:01] [Render thread/INFO]: Created: 1024x1024x1 minecraft:textures/atlas/blocks.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/signs.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/shield_patterns.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x512x4 minecraft:textures/atlas/banner_patterns.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 1024x1024x4 minecraft:textures/atlas/armor_trims.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 256x256x4 minecraft:textures/atlas/chest.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 128x64x4 minecraft:textures/atlas/decorated_pot.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/beds.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x256x4 minecraft:textures/atlas/shulker_boxes.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/particles.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 512x256x0 minecraft:textures/atlas/paintings.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 256x128x0 minecraft:textures/atlas/mob_effects.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 64x64x0 minecraft:textures/atlas/map_decorations.png-atlas
+[18:18:01] [Render thread/INFO]: Created: 1024x512x0 minecraft:textures/atlas/gui.png-atlas
+[18:18:01] [Render thread/WARN]: Shader rendertype_entity_translucent_emissive could not find sampler named Sampler2 in the specified shader program.
+[18:18:02] [Render thread/INFO]: Found new data pack chaossuper, loading it automatically
+[18:18:02] [Render thread/INFO]: Found new data pack fantasy, loading it automatically
+[18:18:02] [Render thread/INFO]: Found new data pack herovr, loading it automatically
+[18:18:03] [Render thread/INFO]: Loaded 1709 recipes
+[18:18:03] [Render thread/INFO]: Loaded 1482 advancements
+[18:18:05] [Render thread/INFO]: DEMO waiting at Worlds using Experimental Settings are not supported
+[18:18:05] [Render thread/INFO]: Applied 16 biome modifications to 11 of 64 new biomes in 6.819 ms
+[18:18:05] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1
+[18:18:05] [Server thread/INFO]: Generating keypair
+[18:18:27] [Server thread/INFO]: Preparing start region for dimension minecraft:overworld
+[18:18:27] [Render thread/INFO]: Preparing spawn area: 0%
+[18:18:28] [Server thread/INFO]: [ChaosSuper] 9 custom robot part(s) loaded
+[18:18:28] [Server thread/INFO]: Changing view distance to 6, from 10
+[18:18:28] [Server thread/INFO]: Changing simulation distance to 12, from 0
+[18:18:28] [Render thread/INFO]: Time elapsed: 577 ms
+[18:18:29] [Server thread/INFO]: Tester[local:E:a7729e4b] logged in with entity id 1 at (0.5, -60.0, 0.5)
+[18:18:29] [Server thread/INFO]: Tester joined the game
+[18:18:29] [Render thread/INFO]: Loaded 2 advancements
+[18:18:49] [Render thread/INFO]: DEMO arcade Winner Stays On at 3547 style FIGHT missed 0 score 404 fps 36
+[18:18:55] [Render thread/INFO]: DEMO arcade Winner Stays On at 9547 style FIGHT missed 0 score 6960 fps 39
+[18:19:06] [Render thread/INFO]: DEMO arcade Winner Stays On at 21005 style FIGHT missed 0 score 25818 fps 37
+[18:19:23] [Render thread/INFO]: DEMO arcade Winner Stays On at 38004 style FIGHT missed 0 score 51632 fps 37
+[18:19:37] [Render thread/INFO]: DEMO arcade Winner Stays On at 51490 style FIGHT missed 0 score 73584 fps 38
+[18:19:47] [Render thread/INFO]: DEMO arcade Love All at 5027 style RALLY missed 0 score 1255 fps 38
+[18:19:53] [Render thread/INFO]: DEMO arcade Love All at 11847 style RALLY missed 0 score 7036 fps 38
+[18:19:54] [Render thread/INFO]: DEMO arcade Love All at 12327 style RALLY missed 0 score 7920 fps 38
+[18:20:27] [Render thread/INFO]: DEMO arcade Love All at 45035 style RALLY missed 0 score 64315 fps 34
+[18:20:36] [Render thread/INFO]: DEMO arcade One More Ledge at 5023 style CLIMB missed 0 score 1666 fps 38
+[18:20:45] [Render thread/INFO]: DEMO arcade One More Ledge at 14025 style CLIMB missed 0 score 13055 fps 41
+[18:21:19] [Render thread/INFO]: DEMO arcade One More Ledge at 48031 style CLIMB missed 0 score 60598 fps 40
+[18:21:40] [Render thread/INFO]: DEMO arcade One More Ledge at 68089 style CLIMB missed 0 score 91006 fps 43
+[18:22:15] [Render thread/INFO]: DEMO arcade Block Battle at 30012 style FIGHT missed 0 score 15427 fps 41
+[18:22:17] [Render thread/INFO]: DEMO finished
+[18:22:17] [Render thread/INFO]: Stopping!
+[18:22:17] [Server thread/INFO]: Tester lost connection: Disconnected
+[18:22:17] [Server thread/INFO]: Tester left the game
+[18:22:17] [Server thread/INFO]: Stopping singleplayer server as player logged out
+[18:22:17] [Server thread/INFO]: Stopping server
+[18:22:17] [Server thread/INFO]: Saving players
+[18:22:17] [Server thread/INFO]: Saving worlds
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_4
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:metal_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:neon_shard_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:shattered_present
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:neon_shard_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_2
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:frozen_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:maze_shard_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:sea_shard_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:machine_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:barren_shard_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_3
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:volcanic_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:flooded_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:dawn_of_time
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_1
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:sea_shard
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:crystal_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:maze_shard_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:sea_shard_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_5
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:space
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:maze_shard
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:overgrown_future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_8
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:golden_age_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:neon_shard
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:nightfall_present
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:primordial
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:future
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_7
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:barren_shard_past
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:universe_6
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:end_of_time
+[18:22:18] [Server thread/INFO]: Saving chunks for level 'ServerLevel[world]'/chaossuper:barren_shard
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (solo): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_4): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (metal_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM-1): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (neon_shard_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (shattered_present): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (neon_shard_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_2): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (frozen_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (maze_shard_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (sea_shard_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (machine_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (barren_shard_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_3): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (volcanic_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (flooded_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (dawn_of_time): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_1): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (sea_shard): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (crystal_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (maze_shard_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (sea_shard_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_5): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (space): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (maze_shard): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (overgrown_future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_8): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (golden_age_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (neon_shard): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (nightfall_present): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (primordial): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (future): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_7): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (barren_shard_past): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (DIM1): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (universe_6): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (end_of_time): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage (barren_shard): All chunks are saved
+[18:22:18] [Server thread/INFO]: ThreadedAnvilChunkStorage: All dimensions are saved
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798654656404.json
+
+BUILD SUCCESSFUL in 4m 46s
+9 actionable tasks: 2 executed, 7 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.2.1/userguide/configuration_cache_enabling.html
