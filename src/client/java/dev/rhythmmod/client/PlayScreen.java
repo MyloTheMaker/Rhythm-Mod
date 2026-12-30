@@ -122,7 +122,7 @@ public class PlayScreen extends Screen {
         if (!ride) tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
         if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
         show.front(g, width, height);
-        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
+        if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : ride && duel ? 44 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
         if (Tutorial.on() && Session.on) Tutorial.draw(g, width, height, t);
         String l = Session.song.lyricAt(t);
         if (!l.isEmpty()) { int w = font.width(l), y = height - (duel ? 44 : 34), x = duel || Config.now.center ? width / 2 : (int) (width * .3); g.fill(x - w / 2 - 6, y - 4, x + w / 2 + 6, y + 12, 0xA0000000); g.drawCenteredString(font, l, x, y, 0xFFFFFFFF); }

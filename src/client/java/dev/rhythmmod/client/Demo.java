@@ -285,11 +285,12 @@ final class Demo {
                 if (wait == 1) { touch(stage == 2 ? "rails-mouse" : "wii-rails"); Config.now.style = "classic"; Session.playSolo(find("Mind the Gap"), "normal", "player", "electric_guitar", 1, false, null); }
                 if (wait > 1500) { RhythmMod.LOG.error("DEMO nobody could aim"); mc.stop(); return; }
                 if (!Session.on || Session.me == null || Session.sound == null) return;
+                if (!taken && Session.time() > 2500) { taken = true; shot(mc, "hint" + stage); }
                 if (look == 0 && Session.time() > 16000) { look = 1; shot(mc, "aim" + stage); }
                 if (Session.time() > 32000) {
                     var o = dev.rhythmmod.client.devices.Wii.one();
                     RhythmMod.LOG.info("DEMO aimed with {}: hits {} combo {} score {} gyro {} shots off {}", Aim.with, java.util.Arrays.toString(Session.me.run.counts), Session.me.run.best, Session.me.score, o != null && o.gyro(), (int) (Session.me.run.offBy / Math.max(1, Session.me.run.offCount)));
-                    aimAt = null; Session.leave(); mc.setScreen(null); wait = -20; look = 0; stage++;
+                    taken = false; aimAt = null; Session.leave(); mc.setScreen(null); wait = -20; look = 0; stage++;
                 }
             }
             default -> { if (wait == 20) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }

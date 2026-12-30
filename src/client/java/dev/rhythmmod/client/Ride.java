@@ -106,7 +106,7 @@ final class Ride {
         for (int i = slots; i >= 0; i--) {
             double d = (first + i) * SLOT - z0;
             track(d, d + SLOT);
-            if (d > 1) beside(first + i, d);
+            if (d > 1 || d + SLOT > 1 && place((d + z0 - 400) / STEP) == Place.TUNNEL) beside(first + i, d);
         }
         boolean tunnel = here == Place.TUNNEL && turn < .5;
         if (!tunnel && Config.now.cover > .5) pen.rect(x0, y0, x1, y1, argb((Config.now.cover - .5) * .9, 0x050409));
@@ -191,6 +191,7 @@ final class Ride {
             boolean lamp = slot % 2 == 0;
             int c = lamp ? 0x3A3440 : 0x2C2732;
             double w = 6.4, top = 7.4, e = d + SLOT;
+            if (d < 1) { d = 1; lamp = false; }
             for (int s = -1; s <= 1; s += 2) { flat(at(s * w, -.5, d), at(s * w, 4.8, d), at(s * w, 4.8, e), at(s * w, -.5, e), wall(c, d)); flat(at(s * w, 4.8, d), at(s * 3.4, top, d), at(s * 3.4, top, e), at(s * w, 4.8, e), wall(mix(c, 0, .2), d)); }
             flat(at(-3.4, top, d), at(3.4, top, d), at(3.4, top, e), at(-3.4, top, e), wall(mix(c, 0, .35), d));
             if (lamp) for (int s = -1; s <= 1; s += 2) { double[] a = at(s * 6.3, 4, d), b = at(s * 6.3, 4, d + 1.4); double k = Math.exp(-(beat - Math.floor(beat)) * 4); flat(at(s * 6.3, 3.7, d), at(s * 6.3, 4.2, d), at(s * 6.3, 4.2, d + 1.4), at(s * 6.3, 3.7, d + 1.4), far(mix(q.glow, 0xFFFFFF, .3 * k), d * .5)); }

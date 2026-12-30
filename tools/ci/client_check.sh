@@ -41,7 +41,7 @@ fi
 sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 if [ $MODE = wii ]; then
-  echo 'install hid_wiimote /bin/true' | sudo tee /etc/modprobe.d/nowii.conf >/dev/null; sudo modprobe -r hid_wiimote 2>/dev/null # Linux's own driver keeps putting the MotionPlus to sleep
+  printf 'blacklist hid_wiimote\nblacklist hid-wiimote\ninstall hid_wiimote /bin/true\n' | sudo tee /etc/modprobe.d/nowii.conf >/dev/null; sudo modprobe -r hid_wiimote 2>/dev/null # Linux's own driver keeps putting the MotionPlus to sleep
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
   sudo modprobe hid-wiimote 2>/dev/null && echo "with the kernel's own driver"
   rm -f run/wii-*; sudo python3 tools/ci/wiimote.py "$PWD/run" > wii.log 2>&1 &
@@ -51,6 +51,7 @@ if [ $MODE = rails ]; then
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
   which xdotool >/dev/null || sudo apt-get install -y -qq xdotool >/dev/null 2>&1
   rm -f run/wii-* run/aim-* run/rails-*; sudo python3 tools/ci/wiimote.py "$PWD/run" rails > wii.log 2>&1 &
+  sleep 3; lsmod | grep -i wiimote; sudo rmmod hid_wiimote 2>/dev/null && echo "threw out the kernel's driver"
   python3 tools/ci/mouse.py "$PWD/run" > mouse.log 2>&1 &
 fi
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
