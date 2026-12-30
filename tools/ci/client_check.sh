@@ -49,7 +49,7 @@ fi
 if [ $MODE = rails ] || [ $MODE = aim ]; then
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
   W=$(modinfo -n hid_wiimote 2>/dev/null); [ -n "$W" ] && sudo mv "$W" /tmp/ && sudo depmod && echo "Linux's own driver is out of the way" # it keeps putting the MotionPlus to sleep
-  sudo modprobe hid_generic || echo 'no hid_generic'; (sleep 6; ls /dev/hidraw*; lsmod | grep hid) > hid.log 2>&1 &
+  sudo modprobe hid_generic; echo 1 | sudo tee /sys/module/hid/parameters/ignore_special_drivers >/dev/null; (sleep 6; ls /dev/hidraw*; lsmod | grep hid) > hid.log 2>&1 &
   which xdotool >/dev/null || sudo apt-get install -y -qq xdotool >/dev/null 2>&1
   rm -f run/wii-* run/aim-* run/rails-*; sudo python3 tools/ci/wiimote.py "$PWD/run" rails > wii.log 2>&1 &
   python3 tools/ci/mouse.py "$PWD/run" > mouse.log 2>&1 &
