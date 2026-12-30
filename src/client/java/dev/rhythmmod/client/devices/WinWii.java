@@ -47,6 +47,7 @@ public final class WinWii {
         int BluetoothEnumerateInstalledServices(Pointer radio, Pointer info, IntByReference n, Pointer guids);
         int BluetoothSetServiceState(Pointer radio, Pointer info, Pointer guid, int flags);
         int BluetoothRemoveDevice(Pointer address);
+        int BluetoothGetDeviceInfo(Pointer radio, Pointer info);
     }
     private static Kernel k;
     private static Config32 cfg;
@@ -182,6 +183,7 @@ public final class WinWii {
         List<Pointer> radios = radios();
         if (radios.isEmpty()) { say.accept("Windows has no Bluetooth here, or it's turned off"); return 0; }
         int[] made = {0};
+        java.util.Map<Long, Integer> tried = new java.util.HashMap<>();
         Pointer hid = guid(0x00001124, 0, 0x1000, 0x80, 0, 0, 0x80, 0x5F, 0x9B, 0x34, 0xFB);
         try {
             // half-made pairings from trying it with the PIN window stand in the way
@@ -194,19 +196,50 @@ public final class WinWii {
                 if (bt.BluetoothGetRadioInfo(r, ri) != 0) continue;
                 byte[] mine = ri.getByteArray(8, 6);
                 devices(r, 3, i -> {
-                    if (!remote(i) || i.getInt(20) != 0 || !go.getAsBoolean()) return;
-                    say.accept("Found one! Pairing...");
-                    if (i.getInt(28) == 0) {
-                        int e = pair(r, i, mine);
-                        if (e != 0) say.accept("Found one, but Windows wouldn't pair it (error " + e + "). Trying without...");
+                    if (!remote(i) || made[0] > 0 || !go.getAsBoolean()) return;
+                    long who = i.getLong(8);
+                    if (i.getInt(20) != 0 && i.getInt(28) != 0 && ready(r, i, hid)) { if (tried.containsKey(who)) { made[0]++; say.accept("Paired. Press a button on it..."); } return; } // it's there and working
+                    if (i.getInt(20) == 0 && i.getInt(28) != 0) { // Windows knows it from before, but it isn't answering
+                        // it may just be another one that's off. If nothing else turns up, the old pairing is what's in the way
+                        if (tried.merge(who, 1, Integer::sum) >= 3) { bt.BluetoothRemoveDevice(i.share(8)); say.accept("Cleared an old pairing. Press SYNC once more"); }
+                        return;
                     }
-                    int e = bt.BluetoothSetServiceState(r, i, hid, 1);
-                    if (e == 0) { made[0]++; say.accept("Paired. Windows is setting it up..."); }
-                    else say.accept("Windows couldn't connect it (error " + e + "). Press SYNC once more");
+                    say.accept("Found one! Pairing...");
+                    int no = 0;
+                    if (i.getInt(28) == 0) no = pair(r, i, mine);
+                    bt.BluetoothGetDeviceInfo(r, i); // what Windows thinks of it now: the next call wants to know
+                    int e = enable(r, i, hid);
+                    if (e == 0) { made[0]++; say.accept("Paired. Windows is setting it up..."); return; }
+                    dev.rhythmmod.RhythmMod.LOG.info("Wii Remote: pairing said {}, connecting said {}, connected {} remembered {} paired {}", no, e, i.getInt(20), i.getInt(24), i.getInt(28));
+                    // what's left of a try that went wrong stands in the way of the next one
+                    if (tried.merge(who, 1, Integer::sum) % 2 == 0) bt.BluetoothRemoveDevice(i.share(8));
+                    say.accept("Windows didn't take it (error " + (no != 0 ? no + ", " : "") + e + "). Still trying: press SYNC once more");
                 });
             }
         } finally { radios.forEach(k::CloseHandle); }
         return made[0];
+    }
+    /** Does Windows use it as a controller already? */
+    private static boolean ready(Pointer radio, Pointer info, Pointer hid) {
+        IntByReference n = new IntByReference(32);
+        Memory all = new Memory(32 * 16);
+        all.clear();
+        if (bt.BluetoothEnumerateInstalledServices(radio, info, n, all) != 0) return false;
+        byte[] want = hid.getByteArray(0, 16);
+        for (int a = 0; a < Math.min(32, n.getValue()); a++) if (java.util.Arrays.equals(want, all.getByteArray(a * 16L, 16))) return true;
+        return false;
+    }
+    /** Tells Windows to use it as a controller. "Error 87" can mean that it does already, or that it has to be switched off first. */
+    private static int enable(Pointer radio, Pointer info, Pointer hid) {
+        int e = 0;
+        for (int go = 0; go < 3; go++) {
+            e = bt.BluetoothSetServiceState(radio, info, hid, 1);
+            if (e == 0 || info.getInt(28) != 0 && ready(radio, info, hid)) return 0;
+            try { Thread.sleep(250); } catch (InterruptedException x) { return e; }
+            if (go > 0) bt.BluetoothSetServiceState(radio, info, hid, 0);
+            bt.BluetoothGetDeviceInfo(radio, info);
+        }
+        return e;
     }
     @SuppressWarnings("deprecation")
     private static int pair(Pointer radio, Pointer info, byte[] mine) {

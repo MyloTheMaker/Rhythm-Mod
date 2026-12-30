@@ -4,6 +4,7 @@
 
 - Rail Shooter, a new game style: you ride along a track, aim, and shoot the lamps on the beat. Works with every song. Long notes have to be followed, chords become one target, and what's too fast to aim at is left out
 - Aim with the mouse, by pointing a Wii Remote with MotionPlus (built in or plugged on), by tilting an older one, or with a controller's stick. How fast the sight moves and how exact you have to be is up to you: Game style > Rail Shooter
+- Fixed "error 87" when connecting a Wii Remote on Windows. It can mean that Windows already uses the remote, and the mod counted that as a failure. Now it checks, tries again properly, and clears away half-made pairings by itself
 - Week 5: Last Train, with three new songs, a story, and somebody new
 
 ## [1.7.0]
