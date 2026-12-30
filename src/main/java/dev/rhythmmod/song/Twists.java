@@ -13,6 +13,7 @@ public final class Twists {
     /** id: name, what it does. The first ones change the notes, so they only work alone. */
     public static final Map<String, String[]> ALL = new LinkedHashMap<>();
     static {
+        ALL.put("two", new String[]{"Two buttons", "Left and right are all there is"});
         ALL.put("mirror", new String[]{"Mirror", "Left and right change places"});
         ALL.put("shuffle", new String[]{"Shuffle", "Every lane goes somewhere else"});
         ALL.put("mines", new String[]{"Minefield", "Mines between the notes. Don't touch them"});
@@ -26,7 +27,7 @@ public final class Twists {
         ALL.put("dark", new String[]{"Lights out", "You only see a circle of light"});
         ALL.put("power", new String[]{"Power cut", "The light runs on you: it gets dark when you stop hitting notes"});
     }
-    public static final Set<String> ALONE = Set.of("mirror", "shuffle", "mines", "special", "backwards");
+    public static final Set<String> ALONE = Set.of("two", "mirror", "shuffle", "mines", "special", "backwards");
 
     /** A changed copy, or the same song when there's nothing to change. */
     public static Song apply(Song s, Set<String> on, boolean alone) {
@@ -37,6 +38,7 @@ public final class Twists {
         long seed = s.title.hashCode() * 31L + (long) s.length;
         if (alone && on.contains("backwards")) backwards(o);
         if (notes) for (Map.Entry<String, Chart> c : o.charts.entrySet()) for (Part p : c.getValue().parts.values()) {
+            if (on.contains("two")) two(p);
             Random r = new Random(seed + p.id.hashCode() + c.getKey().hashCode());
             if (on.contains("mirror")) p.notes.replaceAll(n -> n.in(p.lanes - 1 - n.lane()));
             if (on.contains("shuffle")) { List<Integer> l = new ArrayList<>(); for (int i = 0; i < p.lanes; i++) l.add(i); do Collections.shuffle(l, r); while (p.lanes > 1 && inOrder(l)); p.notes.replaceAll(n -> n.in(l.get(n.lane()))); }
@@ -49,6 +51,39 @@ public final class Twists {
         return o;
     }
     private static boolean inOrder(List<Integer> l) { for (int i = 0; i < l.size(); i++) if (l.get(i) != i) return false; return true; }
+
+    /**
+     * The same tune for two buttons. The left half of the lanes goes left, the right half goes right, and what's in the middle takes turns.
+     * Quick runs go back and forth between the hands, and a held note stops when its button is needed again.
+     */
+    public static void two(Part p) {
+        if (p.lanes <= 2) return;
+        p.notes.sort(java.util.Comparator.comparingDouble(Note::time).thenComparingInt(Note::lane));
+        List<Note> out = new ArrayList<>();
+        int[] last = {-1, -1};
+        int hand = 1, was = -1;
+        double at = -1e9;
+        for (Note n : p.notes) {
+            int side = n.lane() * 2 + 1 == p.lanes ? 1 - hand : n.lane() * 2 >= p.lanes ? 1 : 0;
+            double gap = n.time() - at;
+            boolean avoid = n.kind().avoid();
+            if (!avoid && gap >= 35 && gap < 190 && side == hand && n.lane() != was) side = 1 - hand;
+            int k = last[side];
+            if (k >= 0) {
+                Note q = out.get(k);
+                if (n.time() - q.time() < 35) { if (!avoid && (q.kind().avoid() || n.length() > q.length())) out.set(k, new Note(q.time(), side, n.length(), n.pitch(), q.kind().avoid() ? n.kind() : q.kind())); continue; }
+                if (q.end() > n.time() - 70) { if (avoid) continue; double len = n.time() - 70 - q.time(); out.set(k, new Note(q.time(), side, len < 120 ? 0 : len, q.pitch(), q.kind())); }
+            }
+            last[side] = out.size();
+            out.add(n.in(side));
+            if (avoid) continue;
+            hand = side; was = n.lane(); at = n.time();
+        }
+        p.notes.clear();
+        p.notes.addAll(out);
+        p.lanes = 2;
+        p.tidy();
+    }
 
     /** Turns about one in so many notes into something else. */
     public static void special(Part p, Random r, int every) { special(p, r, every, Kind.GOLD, Kind.BACK, Kind.HEAL, Kind.GHOST, Kind.SWAP, Kind.GOLD, Kind.MUST); }

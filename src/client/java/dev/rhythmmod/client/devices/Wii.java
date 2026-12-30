@@ -165,6 +165,8 @@ public final class Wii {
     /** The one that was touched last. */
     public static Remote one() { if (last == null || !last.open) last = ALL.isEmpty() ? null : ALL.get(0); return last; }
     public static Remote.Way way() { Remote r = one(); return r == null ? "upright".equals(Config.now.wiiHold) ? Remote.Way.UPRIGHT : Remote.Way.SIDEWAYS : r.way(Config.now.wiiHold); }
+    /** nothing plugged in, so only two buttons are in easy reach */
+    public static boolean bare() { Remote r = one(); return r != null && (r.way(Config.now.wiiHold) == Remote.Way.SIDEWAYS || r.way(Config.now.wiiHold) == Remote.Way.UPRIGHT); }
     public static String title() { Remote r = one(); if (r == null) return ""; Remote.Way w = way(); return r.ext == Remote.Ext.PRO ? "Wii U Pro Controller" : w == Remote.Way.SIDEWAYS || w == Remote.Way.UPRIGHT ? "Wii Remote" : "Wii Remote + " + (w == Remote.Way.NUNCHUK ? "Nunchuk" : w.title); }
 
     /** Once a frame: everything that's down. Gives back the menu buttons it means, and whether something new was pressed. */

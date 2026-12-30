@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+- Two buttons: any song can be played with just left and right now. With a bare Wii Remote that happens by itself, so 1 and 2 are all you need (or A and B, upright). Everybody else finds it under Twists. Runs go back and forth between your hands, and nothing overlaps
+- New game style, Live Band, like Lightners Live from Deltarune: two buttons in the middle, and your bandmates play their own lanes beside you
+- Two-lane songs can be imported and charted as they are, and the two buttons can be set for keyboards, controllers and everything you plug into a Wii Remote
+- New song: Commercial Break
+
 ## [1.6.0]
 
 - Wii Remotes work, and you connect them in the game: Settings > Keys and controllers > Wii Remote. Press Connect, then the red SYNC button on the remote. No PIN. After that, any button on it connects it again (Windows; on Linux too if you may read it)

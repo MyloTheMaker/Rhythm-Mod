@@ -13,6 +13,7 @@ public class StyleScreen extends Screen {
     private Song song;
     private Session.Player p;
     private long began;
+    private boolean live;
     StyleScreen(Screen from) { super(Component.literal("Game styles")); this.from = from; }
 
     /** Somebody who never misses plays the first built-in song, over and over. */
@@ -21,6 +22,8 @@ public class StyleScreen extends Screen {
         if (song == null) song = Tutorial.entry().song();
         Chart c = song.charts.get("hard");
         if (c == null) c = song.charts.values().iterator().next();
+        live = Config.now.style.equals("live");
+        if (live) { song = dev.rhythmmod.song.Twists.apply(song, java.util.Set.of("two"), true); c = song.charts.get(song.charts.containsKey("hard") ? "hard" : song.charts.keySet().iterator().next()); }
         Part x = c.parts.values().iterator().next();
         p = Auto.of(x);
         // straight to where it gets busy
@@ -28,7 +31,7 @@ public class StyleScreen extends Screen {
     }
 
     @Override protected void init() {
-        if (p == null) again();
+        if (p == null || live != Config.now.style.equals("live")) again();
         Styles.Style[] all = Styles.Style.values();
         int w = Math.min(120, width / 4), h = Math.min(20, (height - 62) / all.length), y = 30;
         for (Styles.Style s : all) { addRenderableWidget(new Ui.Flat(8, y, w, h - 2, s.name, () -> { Config.now.style = s.id; Config.save(); rebuildWidgets(); }).accent(Highway.PINK).on(Config.now.style.equals(s.id))); y += h; }

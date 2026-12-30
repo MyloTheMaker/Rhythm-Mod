@@ -535,4 +535,18 @@ def little_red_button():
     s.cue(1, 'text', 'You can play this one with a Wii Remote', 3); s.cue(o[1] - 1, 'text', "The button's under the battery cover, everybody forgets", 4); s.cue(o[3] - 1, 'text', 'Any Nunchuks? Guitars? Bring those too', 4); s.cue(o[5] - 1, 'text', 'If the meter is full: shake it', 4); s.cue(o[7] + 8, 'text', 'Wear the wrist strap', 3)
     s.cue(o[4], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 72), (them, 84), (bs, 36)), dr); return s.d
 
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button()], sys.stdout)
+def commercial_break():
+    """two buttons, and a band that plays beside you"""
+    s = Song('Commercial Break', 138, MIN, 9)
+    you, dr, vo = s.track('Player', 'electric_guitar', 29), s.track('Drums', 'drum_kit', 0, True), s.track('Vocals', 'microphone', 85)
+    bs, pd = s.track('Bass', 'bass_guitar', 33), s.track('Backing', 'synth_stack', 90)
+    A, B, C = ['Am', 'G', 'F', 'E'], ['F', 'G', 'Am', 'C'], ['Dm', 'Am', 'F', 'E']
+    s.cue(0, 'style', 'live'); drums(s, dr, 0, 2, 'break'); at = 8; o = []
+    for n, (ch, rh, d) in enumerate([(A, ['walk', 'calm', 'walk', 'hold'], 'rock'), (A, ['walk', 'sync', 'walk', 'hold'], 'rock'), (B, ['sync', 'walk', 'sync', 'walk'], 'four'), (B, ['run', 'walk', 'run', 'hold'], 'four'), (C, ['calm', 'hold', 'calm', 'hold'], 'hat'), (C, ['walk', 'walk', 'run', 'hold'], 'rock'), (A, ['gallop', 'walk', 'gallop', 'sync'], 'break'), (B, ['run', 'sync', 'run', 'walk'], 'four'), (B, ['run', 'gallop', 'run', 'run'], 'four'), (A, ['sync', 'walk', 'run', 'hold'], 'rock')]):
+        o.append(at); play(s, you, at, melody(s, 2700 + n, ch, rh, 57, 77, 64), 0, .8)
+        if n > 0: play(s, vo, at, melody(s, 2740 + n, ch, ['long', 'hold', 'calm', 'long'], 64, 81, 72), 0, .6)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n in (0, 4) else 'eight'); pads(s, pd, at, ch, 57, ((0, 1.8), (2.5, 1.2)), .28); at += 16
+    s.cue(1, 'text', "We're back in five, four...", 2.6); s.cue(o[0] + 2, 'text', 'Two buttons. Left, right', 3); s.cue(o[1] + 1, 'text', 'The other two know their parts', 3); s.cue(o[4], 'text', 'Quiet, somebody is selling a mattress', 3.5); s.cue(o[6], 'flash', 'FFFFFF', .5); s.cue(o[7], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.cue(o[9] + 6, 'text', 'Stay tuned!', 3)
+    s.d['two'] = True; ending(s, at, ((you, 69), (vo, 76), (bs, 33)), dr); return s.d
+
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button(), commercial_break()], sys.stdout)

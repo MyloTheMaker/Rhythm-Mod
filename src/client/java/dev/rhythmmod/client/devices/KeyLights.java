@@ -167,6 +167,7 @@ public final class KeyLights {
             int v = me.run.held(l) || lit > 0 ? mix(c, 0xFFFFFF, me.run.held(l) ? .45 : lit * .8) : mix(0, c, .22 + .78 * near[l] * near[l]); // it brightens as a note comes
             if (Board.PLACES.containsKey(k)) m.put(k, v);
             if (n == 4) m.put(new int[]{263, 264, 265, 262}[l], v);
+            if (n == 2) m.put(l == 0 ? 263 : 262, v);
         }
     }
     private KeyLights() {}

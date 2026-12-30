@@ -69,6 +69,7 @@ public final class DemoSongs {
                 }
                 level++;
             }
+            if (o.has("two")) for (Chart c : s.charts.values()) for (Part p : c.parts.values()) Twists.two(p);
             if (o.has("blank")) for (Chart c : s.charts.values()) { var x = o.getAsJsonArray("blank"); c.parts.get("player").notes.removeIf(n -> n.time() > x.get(0).getAsDouble() * beat - 5 && n.time() < x.get(1).getAsDouble() * beat); }
             JsonObject road = o.has("level") ? road(s, o.getAsJsonObject("level"), beat) : null;
             String id = s.title.toLowerCase().replace(' ', '_');

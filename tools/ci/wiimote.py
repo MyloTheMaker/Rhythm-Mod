@@ -70,7 +70,7 @@ wait('wii-menu'); time.sleep(.5)
 for _ in range(3): press('left')  # held sideways that's down
 press('up'); press('down')
 wait('wii-play')
-for _ in range(3): press('up'); press('left'); press('one'); press('two')
+for _ in range(9): press('one', hold=.1, rest=.1); press('two', hold=.1, rest=.1)
 press('B')
 time.sleep(1.2); data = bytes([32, 32, 15, 15, 0xFF, 0xFF]); plug(bytes([0, 0, 0xA4, 0x20, 1, 3])); time.sleep(.8)
 for _ in range(9):

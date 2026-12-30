@@ -82,7 +82,7 @@ public final class DeviceTests {
         f.plug(); settle(); is("", "unplugged"); ok(r.ext == Remote.Ext.NONE && f.mode == 0x31, "back to a plain remote");
         f.plug(0, 0, 0xA4, 0x20, 1, 0x20); settle(); Thread.sleep(60);
         data(0, 8, 0, 8, 0, 8, 0, 8, 0xFF, 0xFF, 0xFF); now(); ok(r.ext == Remote.Ext.PRO && f.mode == 0x34, "a Wii U Pro Controller"); is("", "at rest"); data(0xB8, 0xB, 0, 8, 0, 8, 0, 8, 0xFF, 0xF7, 0xFF); is("x,Stick right", "Pro x and right");
-        for (Remote.Way w : Remote.Way.values()) for (int n = 4; n <= 9; n++) { Set<Integer> u = new HashSet<>(); int count = 0, empty = 0; for (int[] l : Remote.lanes(w, n)) { if (l.length == 0) empty++; for (int c : l) { u.add(c); count++; } } ok(u.size() == count && empty == 0 && Remote.lanes(w, n).length == n, w + " with " + n + " lanes"); }
+        for (Remote.Way w : Remote.Way.values()) for (int n : new int[]{2, 4, 5, 6, 7, 8, 9}) { Set<Integer> u = new HashSet<>(); int count = 0, empty = 0; for (int[] l : Remote.lanes(w, n)) { if (l.length == 0) empty++; for (int c : l) { u.add(c); count++; } } ok(u.size() == count && empty == 0 && Remote.lanes(w, n).length == n, w + " with " + n + " lanes"); }
         r.close(); t.join(1000); ok(!t.isAlive(), "and gone");
     }
 

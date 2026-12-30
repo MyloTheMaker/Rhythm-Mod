@@ -65,6 +65,7 @@ final class Pad {
     /** What the lanes are when nobody changed them: arrows on the left, the four buttons on the right, shoulders for the middle. */
     static int[][] normal(int lanes) {
         int[][] m = switch (lanes) {
+            case 2 -> new int[][]{{LEFT, X, LB, SL, A}, {RIGHT, B, RB, SR, Y}};
             case 4 -> new int[][]{{LEFT, X, SL}, {DOWN, A, SD}, {UP, Y, SU}, {RIGHT, B, SR}};
             case 5 -> new int[][]{{LEFT, X, SL}, {DOWN, A, SD}, {LB, RB}, {UP, Y, SU}, {RIGHT, B, SR}};
             case 6 -> new int[][]{{LEFT}, {DOWN, UP}, {RIGHT}, {X}, {A, Y}, {B}};
@@ -77,6 +78,7 @@ final class Pad {
         return m;
     }
     static int[][] of(int lanes) {
+        if (lanes == 2) return Config.now.padTwo != null && Config.now.padTwo.length == 2 ? Config.now.padTwo : normal(2);
         int[][][] own = Config.now.pads;
         int k = Math.max(4, Math.min(9, lanes)) - 4;
         return own != null && own.length > k && own[k] != null && own[k].length == lanes ? own[k] : normal(lanes);
@@ -87,9 +89,9 @@ final class Pad {
         int[][] c = new int[lanes][];
         // one button can't be two lanes
         for (int i = 0; i < lanes; i++) c[i] = i == lane ? new int[]{code} : Arrays.stream(m[i]).filter(x -> x != code).toArray();
-        Config.now.pads[lanes - 4] = c;
+        if (lanes == 2) Config.now.padTwo = c; else Config.now.pads[lanes - 4] = c;
     }
-    static void reset(int lanes) { if (Config.now.pads != null && Config.now.pads.length == 6) Config.now.pads[lanes - 4] = null; }
+    static void reset(int lanes) { if (lanes == 2) Config.now.padTwo = null; else if (Config.now.pads != null && Config.now.pads.length == 6) Config.now.pads[lanes - 4] = null; }
 
     private static boolean any(TreeSet<Integer> s, int[] l) { for (int c : l) if (s.contains(c)) return true; return false; }
     /** Which lanes are down. Guitars only play when the strum bar moves. */

@@ -24,7 +24,7 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); track(); editing(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); track(); two(); editing(); }
 
     private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
 
@@ -57,6 +57,28 @@ final class MoreTests {
         if (d != null) { c = cues(d.song); ok(c.contains("500 zoomto 1.2 1.0") && c.contains("800 pose player hey") && c.contains("4000 flash FFFFFF 0.5") && c.contains("6000 shake") && c.contains("8000 shake"), "base game events " + c); ok(notes(d, "hard", "player").get(0).kind() == Kind.ALT, "alt notes"); }
     }
 
+    static void two() throws Exception {
+        for (int lanes = 4; lanes <= 9; lanes++) {
+            java.util.Random r = new java.util.Random(lanes);
+            Part p = new Part("player", "P", "piano").lanes(lanes);
+            double t = 1000;
+            for (int i = 0; i < 1500; i++) { p.notes.add(new Note(t, r.nextInt(lanes), r.nextInt(4) == 0 ? 200 + r.nextInt(900) : 0, -1, r.nextInt(12) == 0 ? Kind.MINE : r.nextInt(9) == 0 ? Kind.GOLD : Kind.NORMAL)); if (r.nextInt(3) > 0) t += new int[]{90, 120, 250, 500}[r.nextInt(4)]; }
+            p.tidy();
+            java.util.Set<Double> was = new java.util.TreeSet<>(); for (Note n : p.notes) if (!n.kind().avoid()) was.add(n.time());
+            Twists.two(p);
+            double[] end = {-1e9, -1e9}, last = {-1e9, -1e9};
+            int bad = 0; for (Note n : p.notes) { if (n.time() < end[n.lane()]) bad++; if (!n.kind().avoid()) { if (n.time() - last[n.lane()] < 35) bad++; last[n.lane()] = n.time(); } end[n.lane()] = n.end(); }
+            java.util.Set<Double> now = new java.util.TreeSet<>(); for (Note n : p.notes) if (!n.kind().avoid()) now.add(n.time());
+            ok(p.lanes == 2 && bad == 0 && now.size() >= was.size() * .97 && was.containsAll(now), lanes + " lanes as two: " + p.notes.size() + " notes, " + bad + " in each other's way, " + now.size() + " of " + was.size() + " moments kept");
+        }
+        Song s = new Song(); s.title = "T"; s.length = 9000; s.timing.add(new double[]{0, 120}); Part p = new Part("player", "P", "piano"); Chart c = new Chart(); c.add(p); s.charts.put("normal", c);
+        for (int i = 0; i < 8; i++) p.notes.add(new Note(i * 500, i % 4, 0, -1));
+        Song o = Twists.apply(s, java.util.Set.of("two"), true);
+        ok(o.charts.get("normal").parts.get("player").lanes == 2 && s.charts.get("normal").parts.get("player").lanes == 4, "a copy with two buttons");
+        ok(o.charts.get("normal").parts.get("player").notes.stream().map(Note::lane).toList().equals(java.util.List.of(0, 0, 1, 1, 0, 0, 1, 1)), "left is left and right is right");
+        Song k = Song.fromJson(o.toJson().toString()); ok(k.charts.get("normal").parts.get("player").lanes == 2, "and it stays that way when it's saved");
+        ok(Twists.apply(s, java.util.Set.of("two"), false) == s, "not with others");
+    }
     static void track() throws Exception {
         java.util.Random r = new java.util.Random(3);
         Song s = new Song(); s.title = "T"; s.timing.add(new double[]{200, 130}); s.timing.add(new double[]{20000, 97});

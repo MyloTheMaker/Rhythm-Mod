@@ -71,13 +71,14 @@ public class PlayScreen extends Screen {
         double room = duel ? width * .4 : width * .5, lane = Math.min(height / 8.2, Math.min(44, room / (me.part.lanes + .3)));
         double at = alone ? width / 2.0 : duel ? width - me.part.lanes * lane / 2 - 50 : Math.min(width * .73, width - me.part.lanes * lane / 2 - 50);
         Styles.Style style = Styles.now();
-        boolean arrows = style == Styles.Style.CLASSIC || style == Styles.Style.DANCE, both = arrows || style.strip || style == Styles.Style.STAGE || style == Styles.Style.ROCK || style == Styles.Style.KEYS || style == Styles.Style.TILES;
+        boolean arrows = style == Styles.Style.CLASSIC || style == Styles.Style.DANCE, both = arrows || style.strip || style == Styles.Style.STAGE || style == Styles.Style.ROCK || style == Styles.Style.KEYS || style == Styles.Style.TILES || style == Styles.Style.LIVE;
         double speed = Session.chart.speed * Config.now.speed * show.speed, lean = !arrows && me.flip > .01 ? me.flip * 14 : 0;
         show.tilt += lean;
         if (Session.scene != null) board(g, Styles.Style.ORBIT, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
         else if (show.hud > .02) {
             g.setColor(1, 1, 1, 1);
-            if (duel) {
+            boolean live = style == Styles.Style.LIVE && (foe == null || foe.bot && Session.solo); // the bandmates are on the board already
+            if (duel && !live) {
                 Session.Player f = foe;
                 if (both && !arrows) { double move = style.strip ? 0 : show.swap * width * .56; show.board(g, width * .22 + move, height * .5, () -> board(g, style, f, Session.song, t, speed, Session.rate, style.strip ? 0 : 6 + move, style.strip ? height * .2 : height * .1, style.strip ? width : width * .4 + move, style.strip ? height * .42 : height * .84, false)); tag(g, f, width * .22 + move, style.strip ? height * .2 - 10 : height * .1); }
                 else { double fl = Math.min(lane * .92, room / (foe.part.lanes + .3)), fx = foe.part.lanes * fl / 2 + 14; fx += (at - fx) * show.swap; double x = fx; show.board(g, x, height * .5, () -> new Highway(f, x, fl, 0, height, Session.song, speed, Session.rate, style == Styles.Style.DANCE).draw(g, t, false)); tag(g, f, x, height * .5 - 40); }
@@ -86,6 +87,9 @@ public class PlayScreen extends Screen {
                 double home = me.part.lanes * lane / 2 + 14, x = duel ? at + (home - at) * show.swap : at;
                 show.board(g, x, height * .5, () -> new Highway(me, x, lane, 0, height, Session.song, speed, Session.rate, style == Styles.Style.DANCE).draw(g, t, true));
                 at = x;
+            } else if (live) {
+                at = width / 2.0;
+                show.board(g, at, height * .6, () -> board(g, style, me, Session.song, t, speed, Session.rate, width * .17, height * .2, width * .83, height * .96, true));
             } else {
                 boolean open = style == Styles.Style.CIRCLES || style == Styles.Style.TARGETS || style == Styles.Style.ORBIT;
                 double l = style.strip ? 0 : duel ? width * .54 : alone ? width * (open ? .1 : .22) : width * (open ? .38 : .48), e = style.strip ? width : alone ? width - l : width - 8;
@@ -205,10 +209,16 @@ public class PlayScreen extends Screen {
         int n = Session.me == null ? 4 : Session.me.part.lanes;
         int[] k = Config.now.keysFor(n);
         for (int i = 0; i < k.length && i < n; i++) if (k[i] == key) return i;
+        if (n == 2) {
+            int[] four = Config.now.keysFor(4);
+            for (int i = 0; i < 4; i++) if (four[i] == key) return i / 2;
+            return switch (key) { case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_Z -> 0; case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_X -> 1; default -> -1; };
+        }
         if (n == 4) return switch (key) { case GLFW.GLFW_KEY_LEFT -> 0; case GLFW.GLFW_KEY_DOWN -> 1; case GLFW.GLFW_KEY_UP -> 2; case GLFW.GLFW_KEY_RIGHT -> 3; default -> -1; };
         if (n == 5) return switch (key) { case GLFW.GLFW_KEY_LEFT -> 0; case GLFW.GLFW_KEY_DOWN -> 1; case GLFW.GLFW_KEY_UP -> 3; case GLFW.GLFW_KEY_RIGHT -> 4; default -> -1; };
         return -1;
     }
+    private final java.util.Set<Integer> on = new java.util.HashSet<>();
     private void down(int l) { if (l >= 0 && l < 9 && !held[l]) { held[l] = true; if (!paused) Session.press(l); } }
     private void up(int l) { if (l >= 0 && l < 9 && held[l]) { held[l] = false; Session.release(l); } }
 
@@ -222,16 +232,17 @@ public class PlayScreen extends Screen {
         if (key == GLFW.GLFW_KEY_ENTER && Pad.justNow()) return true; // a controller mod's idea of the A button
         if (!Pad.justNow()) Pad.keyboard();
         if (key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT || key == GLFW.GLFW_KEY_ENTER) { if (lane(key) < 0) { Session.boost(); return true; } }
+        if (Session.me != null && Session.me.part.lanes == 2) { int l = lane(key); if (l >= 0 && on.add(key)) { up(l); down(l); } return true; } // several keys for each side: every one counts
         down(lane(key));
         return true; // nothing else hears the keys during a song
     }
-    @Override public boolean keyReleased(int key, int scan, int mods) { up(lane(key)); return true; }
+    @Override public boolean keyReleased(int key, int scan, int mods) { int q = lane(key); on.remove(key); if (Session.me != null && Session.me.part.lanes == 2) for (int k : on) if (lane(k) == q) return true; up(q); return true; }
 
     private void escape() {
         if (Session.failed && Session.solo) { quit(); return; }
         if (Session.solo && Session.on) {
             paused = !paused;
-            if (paused) for (int i = 0; i < 9; i++) up(i);
+            if (paused) { on.clear(); for (int i = 0; i < 9; i++) up(i); }
             if (paused) Session.sound.pause(); else Session.sound.play();
         } else if (System.currentTimeMillis() < leaveAt || !Session.on && Session.solo) quit();
         else leaveAt = System.currentTimeMillis() + 2500;

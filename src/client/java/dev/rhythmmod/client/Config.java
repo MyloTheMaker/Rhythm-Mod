@@ -34,6 +34,12 @@ public final class Config {
     /** keys for 4, 5, ... 9 lanes */
     public int[][] keys = {{68, 70, 74, 75}, {68, 70, 32, 74, 75}, {83, 68, 70, 74, 75, 76}, {83, 68, 70, 32, 74, 75, 76}, {65, 83, 68, 70, 74, 75, 76, 59}, {65, 83, 68, 70, 32, 74, 75, 76, 59}};
 
+    /** the two keys when there are only two lanes */
+    public int[] two = {70, 74};
+    /** controller buttons for those (null = the normal ones), and whether a plain Wii Remote gets them by itself */
+    public int[][] padTwo;
+    public boolean wiiTwo = true;
+
     public static Path dir() { return FabricLoader.getInstance().getConfigDir().resolve("rhythmmod"); }
     public static void load() {
         try {
@@ -50,6 +56,7 @@ public final class Config {
         if (now.diff == null) now.diff = "normal";
         if (now.twists == null) now.twists = new java.util.TreeSet<>();
         now.twists.retainAll(dev.rhythmmod.song.Twists.ALL.keySet());
+        if (now.two == null || now.two.length != 2) now.two = new Config().two;
         if (now.wiiHold == null) now.wiiHold = "sideways";
         if (now.wiiLanes == null) now.wiiLanes = new java.util.HashMap<>();
         if (now.padBoost == null) now.padBoost = new Config().padBoost;
@@ -59,5 +66,5 @@ public final class Config {
     public static void save() {
         try { Files.createDirectories(dir()); Files.writeString(dir().resolve("settings.json"), GSON.toJson(now)); } catch (Exception e) { RhythmMod.LOG.warn("Couldn't save the settings: {}", e.toString()); }
     }
-    public int[] keysFor(int lanes) { return keys[Math.max(4, Math.min(9, lanes)) - 4]; }
+    public int[] keysFor(int lanes) { return lanes == 2 ? two : keys[Math.max(4, Math.min(9, lanes)) - 4]; }
 }

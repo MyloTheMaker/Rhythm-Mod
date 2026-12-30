@@ -105,7 +105,7 @@ public final class Editing {
         song.charts.clear(); song.charts.putAll(all);
         diff = name.trim(); undo.clear(); redo.clear(); dirty = true;
     }
-    public void lanes(int n) { n = Math.max(4, Math.min(9, n)); mark(); Part p = part(); int was = p.lanes; List<Note> l = new ArrayList<>(p.notes); p.lanes = n; p.notes.clear(); int k = n; for (Note x : l) if (x.lane() < k) p.notes.add(x); undo.pop(); if (n != was) { undo.clear(); redo.clear(); } }
+    public void lanes(int n) { n = n == 2 ? 2 : Math.max(4, Math.min(9, n)); mark(); Part p = part(); int was = p.lanes; List<Note> l = new ArrayList<>(p.notes); p.lanes = n; p.notes.clear(); int k = n; for (Note x : l) if (x.lane() < k) p.notes.add(x); undo.pop(); if (n != was) { undo.clear(); redo.clear(); } }
 
     /** The tempo from the start (the whole song for most), and when the first beat is. Notes stay where they are. */
     public void tempo(double bpm, double offset) { mark(); double[] t = song.timing.get(0); t[1] = Math.max(20, Math.min(999, bpm)); t[0] = offset; }

@@ -16,7 +16,7 @@ public final class Part {
 
     /** Sorts, drops doubles, keeps every note inside the lanes, and folds lane counts nobody has fingers for. */
     public void tidy() {
-        int from = Math.max(1, lanes), to = Math.max(4, Math.min(9, from));
+        int from = Math.max(1, lanes), to = from == 2 ? 2 : Math.max(4, Math.min(9, from)); // two buttons are a way to play of their own
         notes.sort(java.util.Comparator.comparingDouble(Note::time).thenComparingInt(Note::lane));
         List<Note> out = new ArrayList<>();
         double[] last = new double[to], end = new double[to];

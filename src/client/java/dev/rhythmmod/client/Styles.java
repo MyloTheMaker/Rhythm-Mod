@@ -26,7 +26,8 @@ final class Styles {
         KEYS("keys", "Key Machine", "Slim bars dropping onto a keyboard with light beams, like beatmania and DJMAX", false, "JUST", "GREAT", "GOOD", "BAD", "POOR"),
         TILES("tiles", "Piano Tiles", "Black tiles on white: don't miss one", false, "PERFECT", "GREAT", "GOOD", "OK", "MISS"),
         SHEET("sheet", "Sheet Music", "The notes on a stave, reading from right to left", true, "BRAVO", "GOOD", "FAIR", "ROUGH", "MISSED"),
-        ORBIT("orbit", "Orbit", "Two planets dance along a path made of the song's rhythm. One key is all you need, like A Dance of Fire and Ice", false, "PERFECT", "GREAT", "EARLY/LATE", "BARELY", "MISSED");
+        ORBIT("orbit", "Orbit", "Two planets dance along a path made of the song's rhythm. One key is all you need, like A Dance of Fire and Ice", false, "PERFECT", "GREAT", "EARLY/LATE", "BARELY", "MISSED"),
+        LIVE("live", "Live Band", "Two buttons, and your bandmates play their own lanes beside you, like Lightners Live from Deltarune", false, "GOLD!", "GREAT", "GOOD", "OK", "MISS");
         final String id, name, tip;
         /** goes across the whole screen */
         final boolean strip;
@@ -38,7 +39,7 @@ final class Styles {
     static Style of(String id) { for (Style s : Style.values()) if (s.id.equals(id)) return s; return Style.CLASSIC; }
     static Style now() { if (Tutorial.on()) return Style.CLASSIC; if (Session.scene != null || Session.song != null && Session.song.scene && Config.now.scene > 0) return Style.ORBIT; if (Session.song != null && !Session.styled.isEmpty()) return of(Session.styled); for (Style s : Style.values()) if (s.id.equals(Config.now.style)) return s; return Style.CLASSIC; }
     /** Which kind a lane is in a style with two: 0 = inside / ground, 1 = outside / air. */
-    static int kind(Style s, int lane, int lanes) { return s == Style.ORBIT ? 0 : s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
+    static int kind(Style s, int lane, int lanes) { return s == Style.ORBIT ? 0 : lanes == 2 ? lane : s == Style.RUNNER ? lane * 2 >= lanes ? 1 : 0 : lane < Math.max(1, lanes / 4) || lane >= lanes - Math.max(1, lanes / 4) ? 1 : 0; }
 
     // ---------------------------------------------------------------- drawing
 
@@ -137,6 +138,7 @@ final class Styles {
             case CIRCLES, TARGETS -> places();
             case RING -> ring();
             case ORBIT -> orbit();
+            case LIVE -> live();
             default -> { }
         }
         finish();
@@ -451,6 +453,102 @@ final class Styles {
         }
         if (mine) meter(l0 + lanes * w + 4, line - 20);
         said(cx, y0 + (y1 - y0) * .42, mine ? 1.7 : 1.1);
+    }
+
+    // ---------------------------------------------------------------- Live Band
+
+    private static final int AMBER = 0xFFB43A, SKY = 0x3FA9FF, ROSE = 0xFF5FA8;
+    /** The others in the band, drums first. */
+    private List<dev.rhythmmod.song.Part> mates() {
+        List<dev.rhythmmod.song.Part> l = new java.util.ArrayList<>();
+        for (dev.rhythmmod.song.Chart c : song.charts.values()) if (c.parts.containsValue(p.part)) { for (dev.rhythmmod.song.Part q : c.parts.values()) if (q != p.part && !q.notes.isEmpty()) l.add(q); break; }
+        l.sort(java.util.Comparator.comparingInt(q -> { String n = (q.id + " " + q.instrument).toLowerCase(); return n.contains("drum") || n.contains("cajon") ? 0 : n.contains("bass") ? 2 : 1; }));
+        return l.size() > 2 ? l.subList(0, 2) : l;
+    }
+    /** A lit board on the stage: the lanes, the strip the notes land on, and the frame. */
+    private void board(double a, double b, double top, double bottom, double line, int n, int c, double k) {
+        rect(a, top, b, bottom, argb(.5 + Config.now.cover * .42, 0x05050D));
+        quad(a, line - (line - top) * .5, argb(0, c), b, line - (line - top) * .5, argb(0, c), b, line, argb(.16 * k + .1 * k * pulse(), c), a, line, argb(.16 * k + .1 * k * pulse(), c));
+        for (int i = 1; i < n; i++) rect(a + (b - a) * i / n - .5, top, a + (b - a) * i / n + .5, bottom, argb(.35 * k, c));
+        double b0 = Math.ceil(beat);
+        for (int i = 0; i < 24; i++) { double q = (b0 + i - beat) * 60000 / song.bpmAt(t) / show; if (q > 1) break; boolean bar = Math.floorMod((long) (b0 + i), 4) == 0; rect(a, line - (line - top) * q - .4, b, line - (line - top) * q + .4, argb((bar ? .4 : .15) * k, 0xFFFFFF)); }
+        box(a - 2.5, top - 2.5, b + 2.5, bottom + 2.5, 2.5, argb(k, mix(c, 0, .15)));
+        box(a - 3.5, top - 3.5, b + 3.5, bottom + 3.5, 1, argb(.6 * k, mix(c, 0xFFFFFF, .6)));
+    }
+    private void live() {
+        boolean band = mine && Session.players.values().stream().noneMatch(q -> !q.bot && q.side != p.side && q != p);
+        List<dev.rhythmmod.song.Part> mates = band ? mates() : List.of();
+        double wide = x1 - x0, tall = y1 - y0, mid = Math.min(lanes * 48, wide * (mates.isEmpty() ? .8 : .36)), gap = 10, side = Math.min(wide * .26, 96);
+        cx = (x0 + x1) / 2;
+        double a = cx - mid / 2, b = cx + mid / 2, top = y0 + 16, line = y1 - tall * .13, len = line - top;
+        w = mid / lanes;
+        // bandmates: smaller, dimmer, and they never miss
+        for (int m = 0; m < mates.size(); m++) {
+            dev.rhythmmod.song.Part q = mates.get(m);
+            int n = m == 0 ? 2 : 3, c = m == 0 ? AMBER : ROSE;
+            double l = m == 0 ? a - gap - side : b + gap, r = l + side, s = side / n, mt = top + tall * .1, ml = mt + (line - mt), h = ml - mt;
+            board(l, r, mt, y1 - 4, ml, n, c, .7);
+            int i = 0, z = q.notes.size();
+            for (int hi = z; i < hi; ) { int v = (i + hi) >>> 1; if (q.notes.get(v).time() < t - 5000) i = v + 1; else hi = v; }
+            double[] hot = new double[n];
+            for (; i < z; i++) {
+                Note o = q.notes.get(i);
+                double d0 = (o.time() - t) / show, d1 = (Math.max(o.end(), o.time() + (m == 1 ? 110 : 0)) - t) / show;
+                if (d0 > 1) break;
+                if (o.kind().avoid()) continue;
+                int u = Math.min(n - 1, o.lane() * n / Math.max(1, q.lanes));
+                if (d0 <= 0) hot[u] = Math.max(hot[u], t < o.end() ? 1 : 1 - (t - o.time()) / 200);
+                double lo = Math.min(ml, ml - h * d0), hiY = Math.max(mt, ml - h * d1), ux = l + s * u;
+                if (d1 > 0 && lo - hiY > 2) rect(ux + s * .3, hiY, ux + s * .7, lo, argb(.55, c));
+                if (d0 > 0) { rect(ux + 2, ml - h * d0 - 2, ux + s - 2, ml - h * d0 + 2, argb(.85, mix(c, 0xFFFFFF, .35))); }
+            }
+            for (int u = 0; u < n; u++) { rect(l + s * u + 2, ml - 1.5, l + s * (u + 1) - 2, ml + 1.5, argb(.55 + .45 * Math.max(0, hot[u]), mix(c, 0xFFFFFF, .5 * Math.max(0, hot[u])))); if (hot[u] > .02) shine(l + s * (u + .5), ml, s * .6, 7, c, hot[u]); }
+            if (keys) text(q.name, (l + r) / 2, y1 - 14, .9, 0xFFFFFFFF);
+        }
+        board(a, b, top, y1, line, lanes, SKY, 1);
+        for (int l = 0; l < lanes; l++) if (pressed(l) || age(l) < .15) { double k = pressed(l) ? .5 : .5 * (1 - age(l) / .15), x = a + l * w; quad(x + 1, line, argb(k, SKY), x + w - 1, line, argb(k, SKY), x + w - 1, line - len * .45, argb(0, SKY), x + 1, line - len * .45, argb(0, SKY)); }
+        // the strip they land on
+        for (int l = 0; l < lanes; l++) { boolean on = pressed(l); rect(a + l * w + 3, line - 4, a + (l + 1) * w - 3, line + 4, argb(on ? .95 : .4, on ? 0xFFFFFF : SKY)); box(a + l * w + 3, line - 4, a + (l + 1) * w - 3, line + 4, 1, argb(.95, mix(SKY, 0xFFFFFF, .6))); }
+        int from = first(12000), to = last(show * 1.05);
+        for (int i = to - 1; i >= from; i--) {
+            Note n = notes.get(i);
+            if (skip(i, n)) continue;
+            double q = d(n), x = a + n.lane() * w, y = line - len * q;
+            boolean hold = p.run.holds(i), miss = p.run.missed(i);
+            int c = miss ? 0x5A5868 : tone(n, 0xFFFFFF);
+            if (n.length() > 0 && (!hit(i) || hold)) {
+                double e = Math.max(top, line - len * (n.end() - t) / show), s = hold ? line : Math.min(line + 16, y);
+                if (s > e) { rect(x + w * .3, e, x + w * .7, s, argb(hold ? .95 : miss ? .35 : .6, hold ? 0xFFE27A : miss ? c : SKY)); if (hold) shine(x + w / 2, line, w * .5, 10, 0xFFD34A, .8); }
+            }
+            if (hit(i) || q < -.15 || y < top) continue;
+            if (echo(i)) { box(x + 4, y - 4, x + w - 4, y + 4, 1.4, argb(1, c)); continue; }
+            rect(x + 3, y - 4.5, x + w - 3, y + 4.5, argb(1, miss ? 0x2A2836 : 0x0C2A55));
+            rect(x + 4, y - 3.5, x + w - 4, y + 3.5, argb(1, c));
+            rect(x + 4, y + .5, x + w - 4, y + 3.5, argb(.45, miss ? c : SKY));
+            if (!miss) { shine(x + w / 2, y, w * .5, 7, n.kind() == Kind.NORMAL ? SKY : c, .8); badge(n.kind(), x + w / 2, y, w * .18, 1); }
+        }
+        // a perfect one goes up in gold
+        for (int l = 0; l < lanes; l++) {
+            double g0 = age(l), x = a + (l + .5) * w;
+            spark(l, x, line, w * .4);
+            if (g0 > .28) continue;
+            double k = 1 - g0 / .28, r = w * (.35 + .4 * (1 - k));
+            int c = p.said == dev.rhythmmod.song.Run.Judge.SICK ? 0xFFD34A : 0xFFFFFF;
+            for (int s = -1; s <= 1; s += 2) rect(x - r, line + s * (4 + 9 * (1 - k)) - 1, x + r, line + s * (4 + 9 * (1 - k)) + 1, argb(k, c));
+            shine(x, line, r * 1.2, 16 * k, c, k);
+        }
+        edges = new double[][]{{a - 3, y1, a - 3, top}, {b + 3, y1, b + 3, top}};
+        if (keys) for (int l = 0; l < lanes; l++) label(l, a + (l + .5) * w, y1 - 13, 1.1);
+        // the sign over it, with bulbs that run round on the beat
+        if (mine) {
+            double sw = Math.min(mid * .5, 62), sy = top - 13;
+            rect(cx - sw, sy - 9, cx + sw, sy + 9, 0xFF1A1020); box(cx - sw, sy - 9, cx + sw, sy + 9, 1.2, argb(1, AMBER));
+            int bulbs = 9;
+            for (int i = 0; i < bulbs; i++) for (int s = -1; s <= 1; s += 2) { boolean on = Math.floorMod(i + (long) Math.floor(beat * 2), 3) == 0; double bx = cx - sw + 5 + (sw * 2 - 10) * i / (bulbs - 1); oval(bx, sy + s * 6.4, 1.3, 1.3, argb(1, on ? 0xFFF0B0 : 0x6A4A20)); }
+            text("ON AIR", cx, sy - 3.5, .95, argb(1, mix(0xFF4A4A, 0xFFFFFF, .35 * pulse())));
+            meter(mates.size() > 1 ? b + gap + side + 4 : b + 6, line - 20);
+        }
+        said(cx, y0 + tall * .42, mine ? 1.5 : 1.1);
     }
 
     // ---------------------------------------------------------------- from the side: Festival Drum, Runner, Sheet Music

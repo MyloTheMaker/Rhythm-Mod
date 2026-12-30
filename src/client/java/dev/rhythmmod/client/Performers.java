@@ -41,6 +41,7 @@ public final class Performers {
     /** Which arrow a lane is: with more than four, the outer ones are left and right and the rest take turns. 4 = the star in the middle */
     public static int dir(int lane, int lanes) {
         int[][] d = {{0, 1, 2, 3}, {0, 1, 4, 2, 3}, {0, 1, 3, 0, 2, 3}, {0, 1, 3, 4, 0, 2, 3}, {0, 1, 2, 3, 0, 1, 2, 3}, {0, 1, 2, 3, 4, 0, 1, 2, 3}};
+        if (lanes == 2) return lane == 0 ? 0 : 3;
         return lanes < 4 || lanes > 9 ? lane & 3 : d[lanes - 4][Math.max(0, Math.min(lanes - 1, lane))];
     }
 

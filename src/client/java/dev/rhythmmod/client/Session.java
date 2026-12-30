@@ -237,9 +237,10 @@ public final class Session {
         Session.diff = t.getString("diff");
         cue = 0;
         styled = "";
-        java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || EditorScreen.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : java.util.Set.copyOf(Config.now.twists);
+        java.util.Set<String> twists = Tutorial.ID.equals(e.song().id) || EditorScreen.ID.equals(e.song().id) || !mineToo ? java.util.Set.of() : twists(e.song(), solo);
         song = Twists.apply(e.song(), twists, solo);
         chart = song.charts.get(Session.diff);
+        for (var q : song.cues) if (q.time() < 5 && q.type().equals("style")) styled = q.text(); // right from the countdown
         local = false;
         turns = t.getBoolean("turns") && !chart.parts.containsKey("opponent");
         rate = Math.max(.5, Math.min(2, t.getDouble("rate")));
@@ -278,6 +279,14 @@ public final class Session {
         }));
         if (!watching) mc().setScreen(new PlayScreen());
         else if (mc().screen instanceof LobbyScreen) mc().setScreen(null);
+    }
+
+    /** The player's twists, and two buttons where that's what the song is played with: a bare Wii Remote, or the style that's made for it. */
+    static java.util.Set<String> twists(Song s, boolean alone) {
+        java.util.Set<String> l = new java.util.TreeSet<>(Config.now.twists);
+        boolean opening = s.cues.stream().anyMatch(c -> c.time() < 5 && c.type().equals("style"));
+        if (alone && !(s.scene && Config.now.scene > 0) && (Config.now.wiiTwo && Pad.wii && Pad.active() && dev.rhythmmod.client.devices.Wii.bare() || !opening && Config.now.style.equals(Styles.Style.LIVE.id))) l.add("two");
+        return l;
     }
 
     /** Double notes, for those who asked for one key to be enough. */

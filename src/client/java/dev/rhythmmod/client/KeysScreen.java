@@ -27,7 +27,7 @@ public class KeysScreen extends Screen {
         } : null;
         String[] tabs = {"Keyboard", "Controller", "Wii Remote"};
         for (int i = 0; i < 3; i++) { int q = i; addRenderableWidget(new Ui.Flat(width / 2 - 153 + i * 103, 30, 100, 18, tabs[i], () -> { pad = q > 0; wii = q == 2; waiting = -1; rebuildWidgets(); }).accent(Highway.CYAN).on(q == (wii ? 2 : pad ? 1 : 0))); }
-        addRenderableWidget(new Ui.Pick(width / 2 - 104, 54, 208, "Lanes", () -> String.valueOf(lanes), d -> { lanes = 4 + Ui.wrap(lanes - 4 + d, 6); waiting = -1; rebuildWidgets(); }));
+        addRenderableWidget(new Ui.Pick(width / 2 - 104, 54, 208, "Lanes", () -> String.valueOf(lanes), d -> { lanes = Ui.wrap(Math.max(0, lanes - 3) + d, 7); lanes = lanes == 0 ? 2 : lanes + 3; waiting = -1; rebuildWidgets(); }));
         int w = Math.min(66, (width - 40) / lanes), x = width / 2 - w * lanes / 2;
         for (int i = 0; i < lanes; i++) { int k = i; addRenderableWidget(new Ui.Flat(x + i * w + 2, height / 2 - 20, w - 4, 40, waiting == i ? "..." : pad ? names(lane(i)) : name(Config.now.keysFor(lanes)[i]), () -> { waiting = k; rebuildWidgets(); }).accent(Highway.color(i, lanes)).on(waiting == i)); }
         if (wii) {
@@ -37,7 +37,7 @@ public class KeysScreen extends Screen {
             addRenderableWidget(new Ui.Flat(width / 2 - 104, height / 2 + 44, 102, 18, "Overdrive: " + (waiting == 99 ? "..." : names(Config.now.padBoost)), () -> { waiting = 99; rebuildWidgets(); }).accent(Highway.GOLD).on(waiting == 99));
             addRenderableWidget(new Ui.Pick(width / 2 + 2, height / 2 + 45, 102, "Strum", () -> Config.now.strum ? "On" : "Off", d -> Config.now.strum = !Config.now.strum).tip("For guitar controllers: hold the notes and play them with the strum bar"));
         }
-        addRenderableWidget(new Ui.Flat(width / 2 - 104, height - 28, 100, 20, "Back to normal", () -> { if (wii) Wii.reset(Wii.way(), lanes); else if (pad) { Pad.reset(lanes); Config.now.padBoost = new Config().padBoost; } else Config.now.keys[lanes - 4] = new Config().keys[lanes - 4]; waiting = -1; rebuildWidgets(); }));
+        addRenderableWidget(new Ui.Flat(width / 2 - 104, height - 28, 100, 20, "Back to normal", () -> { if (wii) Wii.reset(Wii.way(), lanes); else if (pad) { Pad.reset(lanes); Config.now.padBoost = new Config().padBoost; } else if (lanes == 2) Config.now.two = new Config().two; else Config.now.keys[lanes - 4] = new Config().keys[lanes - 4]; waiting = -1; rebuildWidgets(); }));
         addRenderableWidget(new Ui.Flat(width / 2 + 4, height - 28, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
     /** What a lane listens to: the numbers for unknown controllers only when there's nothing better. */
@@ -66,6 +66,6 @@ public class KeysScreen extends Screen {
             StringBuilder s = new StringBuilder();
             for (int c : wii && Wii.one() != null ? Wii.one().down() : Pad.down) s.append(s.isEmpty() ? "   pressed: " : ", ").append(Pad.called(c));
             g.drawCenteredString(font, Ui.fit(wii ? Wii.there() ? Wii.title() + ", " + Wii.way().title.toLowerCase() + s : "No Wii Remote connected" : Pad.there() ? Pad.controller() + s : "No controller found. Plug one in or connect it, any time.", width - 20), width / 2, height / 2 + 32, Pad.there() ? 0xFF000000 | Highway.LIME : 0xFF7F79A3);
-        } else g.drawCenteredString(font, lanes == 4 ? "The arrow keys always work too." : "", width / 2, height / 2 + 32, 0xFF7F79A3);
+        } else g.drawCenteredString(font, lanes == 4 ? "The arrow keys always work too." : lanes == 2 ? "The arrow keys work too, and so do your keys for four lanes: two for each side." : "", width / 2, height / 2 + 32, 0xFF7F79A3);
     }
 }

@@ -62,7 +62,7 @@ Windows asks for a PIN that nobody can type: it's the computer's own Bluetooth a
 2. Take off the battery cover and press the small red **SYNC** button. The four lights blink while it looks.
 3. That's it. Next time, any button on the remote connects it again. If one was paired before and won't come back, press **Forget them all** and start over.
 
-Hold it sideways (D-pad left, 1 and 2 right) or upright, or plug in a **Nunchuk**, **Classic Controller**, **Guitar Hero guitar or drums**, or **Taiko drum**. Each has its own lanes, which you can change. Up to four remotes work at once, and the **Wii U Pro Controller** connects the same way. Two quick shakes start Overdrive. Linux works too if your user may read the remote (a udev rule for `hidraw`, vendor `057e`); Macs can't pair Wii Remotes any more. Don't use Dolphin at the same time.
+Hold it sideways (D-pad left, 1 and 2 right) or upright, or plug in a **Nunchuk**, **Classic Controller**, **Guitar Hero guitar or drums**, or **Taiko drum**. Each has its own lanes, which you can change. Up to four remotes work at once, and the **Wii U Pro Controller** connects the same way. With nothing plugged in, songs are changed to **two buttons**, so 1 and 2 are all you need (A and B upright); that can be switched off on the connect screen. Two quick shakes start Overdrive. Linux works too if your user may read the remote (a udev rule for `hidraw`, vendor `057e`); Macs can't pair Wii Remotes any more. Don't use Dolphin at the same time.
 
 ## Special notes and song events
 
@@ -105,6 +105,7 @@ Freeplay > **Game style** (also in Settings) plays any song as a different kind 
 | Piano Tiles | Piano Tiles |
 | Sheet Music | reading notes off a stave |
 | Orbit | A Dance of Fire and Ice: the path is made from the song's rhythm, and one key is enough |
+| Live Band | Lightners Live (Deltarune): two buttons, with your bandmates beside you |
 
 The notes and keys are the same in all of them, so everybody in a group can pick their own. In Festival Drum and Runner any key of the right kind works, and in Orbit any key at all, except in battles.
 

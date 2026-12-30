@@ -60,7 +60,15 @@ public final class Remote {
 
     /** What the lanes are when nobody changed them. */
     public static int[][] lanes(Way w, int n) {
-        int[][] m = switch (w) {
+        int[][] m = n == 2 ? switch (w) { // a thumb for each, or a hand for each
+            case SIDEWAYS -> new int[][]{{ONE}, {TWO}};
+            case UPRIGHT -> new int[][]{{A, ONE}, {B, TWO}};
+            case NUNCHUK -> new int[][]{{Z, C}, {A, B}};
+            case CLASSIC -> new int[][]{{CLEFT, CL, CY, SL}, {CRIGHT, CR, CA, SR}};
+            case GUITAR -> new int[][]{{GREEN, RED}, {YELLOW, BLUE, ORANGE}};
+            case DRUMS -> new int[][]{{DRED, DYELLOW, DBLUE}, {DORANGE, DGREEN}};
+            case TAIKO -> new int[][]{{RIM_L, DON_L}, {DON_R, RIM_R}};
+        } : switch (w) {
             case SIDEWAYS -> switch (n) { // as you see it when you hold it like an old gamepad: up is on the left
                 case 4 -> new int[][]{{UP}, {LEFT}, {RIGHT, ONE}, {DOWN, TWO}};
                 case 5 -> new int[][]{{UP}, {LEFT}, {A}, {RIGHT, ONE}, {DOWN, TWO}};

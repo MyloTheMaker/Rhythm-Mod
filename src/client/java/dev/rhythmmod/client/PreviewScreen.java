@@ -16,7 +16,7 @@ public class PreviewScreen extends Screen {
     private final Screen from;
     private final Library.Entry entry;
     private final double rate;
-    private final Set<String> twists = Set.copyOf(Config.now.twists);
+    private final Set<String> twists;
     private final Song song;
     private String diff, part;
     private Session.Player p;
@@ -28,6 +28,7 @@ public class PreviewScreen extends Screen {
     PreviewScreen(Screen from, Library.Entry e, String diff, String part, double rate) {
         super(Component.literal("Preview"));
         this.from = from; entry = e; this.diff = diff; this.part = part; this.rate = rate;
+        twists = Session.twists(e.song(), true);
         song = Twists.apply(e.song(), twists, true);
         Scene.Raw[] raw = {null};
         CompletableFuture.supplyAsync(() -> { if (!twists.contains("backwards") && Scene.wanted(e, song)) raw[0] = Scene.read(e); return Session.tracks(e, song, twists.contains("backwards")); }).whenComplete((l, err) -> net.minecraft.client.Minecraft.getInstance().execute(() -> {

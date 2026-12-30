@@ -246,8 +246,17 @@ final class Demo {
             case 2 -> {
                 if (!Session.on || Session.me == null) { if (wait > 900) { RhythmMod.LOG.error("DEMO wii song never started"); mc.stop(); } return; }
                 if (look == 0 && Session.time() > 6000) { look = 1; touch("wii-play"); Session.me.run.energy = 1; }
-                if (look == 1 && Session.time() > 10500) { look = 2; shot(mc, "wii_play"); RhythmMod.LOG.info("DEMO wii pressed lanes {} boosting {}", java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count() + " tried " + java.util.Arrays.stream(Session.me.down).filter(x -> x != 0).count(), Session.me.run.boosting(Session.time())); }
-                if (look == 2 && Session.time() > 15000) { look = 3; shot(mc, "wii_play2"); RhythmMod.LOG.info("DEMO wii now {} lanes {}", dev.rhythmmod.client.devices.Wii.title(), java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count()); Session.leave(); mc.setScreen(null); wait = 0; stage = 3; }
+                if (look == 1 && Session.time() > 10500) { look = 2; shot(mc, "wii_play"); RhythmMod.LOG.info("DEMO wii has {} lanes", Session.me.part.lanes); RhythmMod.LOG.info("DEMO wii pressed lanes {} boosting {}", java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count() + " tried " + java.util.Arrays.stream(Session.me.down).filter(x -> x != 0).count(), Session.me.run.boosting(Session.time())); }
+                if (look == 2 && Session.time() > 15000) { look = 3; shot(mc, "wii_play2"); RhythmMod.LOG.info("DEMO wii now {} lanes {}", dev.rhythmmod.client.devices.Wii.title(), java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count()); Session.leave(); mc.setScreen(null); wait = -20; stage = 3; look = 0; }
+            }
+            case 3 -> { // the band on its boards: a song made for it, one made for four lanes, and a duel
+                String[] n = {"Commercial Break", "Block Battle", "Small Steps", "Block Battle"};
+                double[] when = {26000, 30000, 0, 20000};
+                if (look == 2) { mc.setScreen(new StyleScreen(null)); if (wait == 90) { shot(mc, "live_pick"); look = 3; wait = 0; } return; }
+                if (look == 4) { Config.now.botplay = false; Config.now.style = "classic"; stage = 4; wait = 0; return; }
+                if (wait == 1) { Pad.keyboard(); Config.now.botplay = true; Config.now.style = look == 1 ? "live" : look == 3 ? "drum" : "classic"; if (look == 3) Config.now.twists.add("two"); var q = find(n[look]); Session.playSolo(q, "hard", q.song().charts.get("hard").parts.keySet().iterator().next(), "electric_guitar", 1, false, null); }
+                if (Session.on && Session.me != null && Session.time() > when[look]) { shot(mc, "live" + look); RhythmMod.LOG.info("DEMO live {} lanes {} score {} missed {} style {}", n[look], Session.me.part.lanes, Session.me.score, Session.me.run.counts[4], Styles.now()); Config.now.twists.clear(); Session.leave(); mc.setScreen(null); look++; wait = -20; Config.now.style = "live"; }
+                else if (wait > 1300) { RhythmMod.LOG.error("DEMO live {} never got there", n[look]); mc.stop(); }
             }
             default -> { if (wait == 40) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
         }
