@@ -254,7 +254,7 @@ final class Arcade {
             s.oval(x, ny, r * 1.7, r * .5, argb(.35, 0)); s.arc(x, ny, r * 1.7, r * .5, 1.6, 0, Math.PI * 2, argb(.8, c));
             s.oval(x, y, r * 1.35, r * 1.35, argb(on ? .55 : .3, on ? c : 0x0A1020)); s.circle(x, y, r * 1.45, on ? 3 : 2, argb(1, on ? 0xFFFFFF : c));
             s.sign(x, y, r * .55, dir(l), argb(on ? 1 : .5, 0xFFFFFF));
-            if (a < .2) { double k = 1 - a / .2; s.shine(x, y, r * 4, r * 4, c, k * 1.6); s.circle(x, y, r * (1.5 + a * 9), 2.5 * k, argb(k, 0xFFFFFF)); }
+            if (a < .2) { double b = 1 - a / .2; s.shine(x, y, r * 4, r * 4, c, b * 1.6); s.circle(x, y, r * (1.5 + a * 9), 2.5 * b, argb(b, 0xFFFFFF)); }
             s.spark(l, x, y, r * 1.6);
             if (s.keys) s.label(l, x, ny + r * .9, 1);
         }
