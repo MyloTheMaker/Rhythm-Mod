@@ -1,0 +1,20 @@
+ok      which devices are remotes
+ok      asked Windows for its devices
+bluetooth here: false
+ok      connecting without Bluetooth says: Windows has no Bluetooth here, or it's turned off
+ok      nothing to forget
+radio params size 4: null error 259
+radio params size 5: null error 1306
+device sizes 40/560: null error 6
+device sizes 36/560: null error 1306
+device sizes 40/556: null error 1306
+radio info size 520: 1
+radio info size 516: 1306
+ok      Windows has every call we need
+ok      a remote on a pipe answers: battery 72 
+ok      and A gets through: [304]
+ok      and lets go
+ok      and a Nunchuk: NUNCHUK
+ok      and it closes
+ALL GOOD
+server: java.io.IOException: Windows error 109
