@@ -39,6 +39,9 @@ public final class Config {
     /** controller buttons for those (null = the normal ones), and whether a plain Wii Remote gets them by itself */
     public int[][] padTwo;
     public boolean wiiTwo = true;
+    /** aiming on rails: how far the sight goes, and how close is close enough (0 = close, 2 = roughly) */
+    public double aimSpeed = 1;
+    public int aimHelp = 1;
 
     public static Path dir() { return FabricLoader.getInstance().getConfigDir().resolve("rhythmmod"); }
     public static void load() {
@@ -60,6 +63,8 @@ public final class Config {
         if (now.wiiHold == null) now.wiiHold = "sideways";
         if (now.wiiLanes == null) now.wiiLanes = new java.util.HashMap<>();
         if (now.padBoost == null) now.padBoost = new Config().padBoost;
+        now.aimSpeed = Math.max(.3, Math.min(3, now.aimSpeed));
+        now.aimHelp = Math.max(0, Math.min(2, now.aimHelp));
         now.scene = Math.max(0, Math.min(2, now.scene));
         now.effects = Math.max(0, Math.min(2, now.effects));
     }

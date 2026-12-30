@@ -58,6 +58,11 @@ public final class Session {
         /** the last lights that already had their sparks, and the sparks */
         long[] burst;
         final List<double[]> sparks = new ArrayList<>();
+        /** on rails: where the targets are, when each was hit (ns), what was fired (x, y, when, 1 = hit 2 = shouldn't have 0 = nothing), and where the last one was */
+        dev.rhythmmod.song.Rails rails;
+        long[] gone;
+        final List<double[]> shots = new ArrayList<>();
+        double lastX, lastY;
         /** what the song does to their notes: upside down (0 to 1), swaying (0 to 1), and the player's own twists */
         double flip, wave;
         java.util.Set<String> twists = java.util.Set.of();
@@ -285,12 +290,15 @@ public final class Session {
     static java.util.Set<String> twists(Song s, boolean alone) {
         java.util.Set<String> l = new java.util.TreeSet<>(Config.now.twists);
         boolean opening = s.cues.stream().anyMatch(c -> c.time() < 5 && c.type().equals("style"));
+        String first = Config.now.style;
+        for (var c : s.cues) if (c.time() < 5 && c.type().equals("style")) first = c.text();
+        if (first.equals(Styles.Style.RAILS.id) && !(s.scene && Config.now.scene > 0)) { l.remove("two"); if (alone) l.add("rails"); return l; }
         if (alone && !(s.scene && Config.now.scene > 0) && (Config.now.wiiTwo && Pad.wii && Pad.active() && dev.rhythmmod.client.devices.Wii.bare() || !opening && Config.now.style.equals(Styles.Style.LIVE.id))) l.add("two");
         return l;
     }
 
-    /** Double notes, for those who asked for one key to be enough. */
-    private static void either() { if (Config.now.either && !Tutorial.ID.equals(song.id)) me.run.either(); }
+    /** Double notes, for those who asked for one key to be enough, and for those who only have one gun. */
+    private static void either() { if ((Config.now.either || Styles.now() == Styles.Style.RAILS) && !Tutorial.ID.equals(song.id)) me.run.either(); }
 
     private static Player player(UUID id, String name, String instrument, int side, String part) {
         Player p = new Player();
@@ -508,6 +516,68 @@ public final class Session {
             light(me, me.run.notes.get(i));
         } else if (!again) Performers.hit(me.id, lane, false);
     }
+    // ---------------------------------------------------------------- on rails
+
+    /** how long before its time a target comes into view (ms), the way it's drawn right now */
+    static double ahead = 1700;
+    static dev.rhythmmod.song.Rails rails(Player p) { if (p.rails == null) p.rails = new dev.rhythmmod.song.Rails(p.run.notes, p.part.lanes); return p.rails; }
+    private static double off(int i, double t, double[] size) { double[] a = rails(me).at(i, me.run.waiting(i) ? Styles.far(me.run.notes.get(i), t, ahead) : 0, t); size[0] = a[2]; return Math.hypot(a[0] - Aim.x, a[1] - Aim.y); }
+    /** Shoots at whatever the sight is on. */
+    static void shoot() {
+        if (me == null || !on || failed || auto || !sound.running()) return;
+        double t = time(), reach = dev.rhythmmod.song.Rails.SIZE * Aim.help();
+        int best = -1, bang = -1;
+        double[] size = {1};
+        for (int i = me.run.first(); i < me.run.notes.size(); i++) {
+            Note n = me.run.notes.get(i);
+            if (n.time() > t + Run.LATE) break;
+            if (!me.run.waiting(i) || me.run.echo(i) || n.time() < t - Run.LATE) continue;
+            double d = off(i, t, size);
+            if (n.kind().avoid()) { if (bang < 0 && Math.abs(n.time() - t) <= 75 && d < dev.rhythmmod.song.Rails.SIZE) bang = i; continue; }
+            if (d <= reach * Math.max(.75, size[0])) { best = i; break; }
+        }
+        if (best < 0) best = bang;
+        if (best < 0) { var w = mc().getWindow(); me.shots.add(new double[]{w.getGuiScaledWidth() / 2.0 + Aim.x * w.getGuiScaledHeight() / 2.0, w.getGuiScaledHeight() / 2.0 + Aim.y * w.getGuiScaledHeight() / 2.0, System.nanoTime(), 0}); return; }
+        Note n = me.run.notes.get(best);
+        me.run.shoot(best, t);
+        hits.add(best << 3 | me.run.last.ordinal());
+        me.down[n.lane()] = System.nanoTime();
+        downs.add(n.lane());
+        if (n.kind().avoid()) { ouch(me); return; }
+        me.said = me.run.last;
+        me.saidAt = System.nanoTime();
+        light(me, n);
+    }
+    /** Long ones have to be followed with the button down. */
+    static void follow(boolean trigger) {
+        if (me == null || !on || auto) return;
+        double t = time();
+        double[] size = {1};
+        for (int l = 0; l < me.part.lanes; l++) {
+            int i = me.run.holding(l);
+            if (i >= 0) {
+                boolean ok = trigger && off(i, t, size) <= dev.rhythmmod.song.Rails.SIZE * Math.max(1.8, Aim.help() * 1.5);
+                if (!ok && !me.run.slipping(l)) me.run.release(l, t); else if (ok && me.run.slipping(l)) me.run.press(l, t);
+            } else if (me.down[l] != 0 && System.nanoTime() - me.down[l] > 90_000_000L) { me.down[l] = 0; ups.add(l); Performers.release(me.id, l); }
+        }
+    }
+    /** A stick is no mouse: the sight leans towards the next target when it's close. */
+    static void pull(double k) {
+        if (me == null || !on || auto) return;
+        double t = time();
+        double[] size = {1};
+        for (int i = me.run.first(); i < me.run.notes.size(); i++) {
+            Note n = me.run.notes.get(i);
+            if (n.time() > t + 600) return;
+            if (!me.run.waiting(i) || n.kind().avoid() || me.run.echo(i)) continue;
+            if (off(i, t, size) > dev.rhythmmod.song.Rails.SIZE * 3.2) return;
+            double[] a = rails(me).at(i, Styles.far(n, t, ahead), t);
+            double q = 1 - Math.exp(-k);
+            Aim.x += (a[0] - Aim.x) * q; Aim.y += (a[1] - Aim.y) * q;
+            return;
+        }
+    }
+
     static void release(int lane) {
         if (lane < went.length) lane = went[lane];
         if (me == null || lane >= me.part.lanes || auto && me.down[lane] != 0 && me.run.held(lane)) return;

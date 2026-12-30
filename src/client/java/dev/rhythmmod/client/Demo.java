@@ -63,6 +63,7 @@ final class Demo {
         ticks++;
         if (MODE.equals("level")) { levels(mc); return; }
         if (MODE.equals("wii")) { wii(mc); return; }
+        if (MODE.equals("rails")) { rails(mc); return; }
         if (MODE.equals("weeks")) { weeks(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
@@ -261,6 +262,62 @@ final class Demo {
             default -> { if (wait == 40) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
         }
     }
+    /** The rail shooter: how it looks everywhere, then somebody aims with a real mouse pointer, then with a made-up remote that has a MotionPlus. */
+    private static void rails(Minecraft mc) {
+        if (ticks < 60) return;
+        wait++;
+        String[] songs = {"Mind the Gap", "Tunnel Vision", "End of the Line", "Block Battle"};
+        double[][] when = {{3000, 9500, 28000, 36000, 52000}, {6000, 21000, 25500, 47000}, {5000, 12000, 28500, 34000, 46500, 58000}, {9000, 30000}};
+        switch (stage) {
+            case 0 -> { if (wait == 1) { Config.now.style = "rails"; mc.setScreen(new StyleScreen(null)); } if (wait == 70) shot(mc, "rails_pick"); if (wait == 75) { mc.setScreen(null); stage = 1; wait = 0; show5 = 0; look = 0; } }
+            case 1 -> {
+                if (wait == 1) { Config.now.botplay = true; Config.now.style = show5 == 3 ? "rails" : "classic"; var q = find(songs[show5]); Session.playSolo(q, "hard", "player", new String[]{"electric_guitar", "saxophone", "keytar", "microphone"}[show5], 1, false, null); }
+                if (wait > 1500) { RhythmMod.LOG.error("DEMO rails {} never got there", songs[show5]); mc.stop(); return; }
+                if (!Session.on || Session.me == null || Session.sound == null) return;
+                if (look < when[show5].length && Session.time() >= when[show5][look]) {
+                    shot(mc, "rails" + show5 + "_" + look);
+                    RhythmMod.LOG.info("DEMO rails {} at {} style {} missed {} score {} notes {} fps {}", songs[show5], (int) Session.time(), Styles.now(), Session.me.run.counts[4], Session.me.score, Session.me.run.notes.size(), mc.getFps());
+                    if (show5 == 2 && look == 3) { Session.me.run.energy = 1; Session.boost(); }
+                    look++;
+                } else if (look == when[show5].length) { Config.now.botplay = false; Session.leave(); mc.setScreen(null); wait = -20; look = 0; if (++show5 == songs.length) { stage = 2; show5 = 0; } }
+            }
+            case 2, 3 -> { // 2 = the mouse, 3 = the remote
+                if (wait == 1) { touch(stage == 2 ? "rails-mouse" : "wii-rails"); Config.now.style = "classic"; Session.playSolo(find("Mind the Gap"), "normal", "player", "electric_guitar", 1, false, null); }
+                if (wait > 1500) { RhythmMod.LOG.error("DEMO nobody could aim"); mc.stop(); return; }
+                if (!Session.on || Session.me == null || Session.sound == null) return;
+                if (look == 0 && Session.time() > 16000) { look = 1; shot(mc, "aim" + stage); }
+                if (Session.time() > 32000) {
+                    var o = dev.rhythmmod.client.devices.Wii.one();
+                    RhythmMod.LOG.info("DEMO aimed with {}: hits {} combo {} score {} gyro {} shots off {}", Aim.with, java.util.Arrays.toString(Session.me.run.counts), Session.me.run.best, Session.me.score, o != null && o.gyro(), (int) (Session.me.run.offBy / Math.max(1, Session.me.run.offCount)));
+                    aimAt = null; Session.leave(); mc.setScreen(null); wait = -20; look = 0; stage++;
+                }
+            }
+            default -> { if (wait == 20) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
+        }
+    }
+    private static java.io.Writer aimAt;
+    /** Every frame: tells whoever moves the mouse or the remote how far off it is, and when to shoot. */
+    static void aiming() {
+        if (!MODE.equals("rails") || stage != 2 && stage != 3 || !Session.on || Session.me == null || Session.sound == null || Session.song == null || Styles.now() != Styles.Style.RAILS) return;
+        long now = System.nanoTime();
+        if (now - toldAt < 25_000_000L) return;
+        toldAt = now;
+        var run = Session.me.run;
+        double t = Session.time();
+        double[] e = Session.rails(Session.me).eye(t + 60, Session.ahead);
+        boolean fire = false;
+        for (int l = 0; l < Session.me.part.lanes; l++) if (run.held(l)) { int i = run.holding(l); e = Session.rails(Session.me).at(i, 0, t + 30); fire = t < run.notes.get(i).end() - 30; }
+        for (int i = run.first(); i < run.notes.size() && run.notes.get(i).time() < t + 40; i++) if (run.waiting(i) && !run.notes.get(i).kind().avoid() && run.notes.get(i).time() < t + 25) { fire = !fired; break; }
+        fired = fire;
+        try {
+            if (aimAt == null) aimAt = java.nio.file.Files.newBufferedWriter(mc().gameDirectory.toPath().resolve(stage == 2 ? "aim-mouse" : "aim-wii"));
+            double k = stage == 2 ? mc().getWindow().getScreenHeight() / 2.0 : 15;
+            aimAt.write(String.format(java.util.Locale.ROOT, "%.2f %.2f %d\n", (e[0] - Aim.x) * k, (e[1] - Aim.y) * k, fire ? 1 : 0));
+            aimAt.flush();
+        } catch (java.io.IOException x) { RhythmMod.LOG.error("DEMO {}", x.toString()); }
+    }
+    private static long toldAt;
+    private static boolean fired;
     private static String wiiSaid = "";
     private static int nunchuk;
     private static void touch(String f) { try { java.nio.file.Files.writeString(mc().gameDirectory.toPath().resolve(f), ""); } catch (java.io.IOException e) { RhythmMod.LOG.error("DEMO {}", e.toString()); } }

@@ -41,6 +41,7 @@ def drums(s, t, at, bars, style, fill=True):
         if style == 'four': K, S, H = (0, 1, 2, 3), (1, 3), [i * .5 + .5 for i in range(0, 8, 2)]
         elif style == 'rock': K, S, H = (0, 1.5, 2) if bar % 2 else (0, 2, 2.5), (1, 3), [i * .5 for i in range(8)]
         elif style == 'break': K, S, H = (0, .75, 2.5), (1, 3), [i * .5 for i in range(8)]
+        elif style == 'gallop': K, S, H = (0, 2), (.5, .75, 1.5, 1.75, 2.5, 2.75, 3.5, 3.75), ()
         else: K, S, H = (0,), (), (0, 1, 2, 3)
         last = fill and bar % 4 == 3 and style != 'hat'
         for k in K: s.add(t, o + k, .2, 36, .95)
@@ -549,4 +550,43 @@ def commercial_break():
     s.cue(1, 'text', "We're back in five, four...", 2.6); s.cue(o[0] + 2, 'text', 'Two buttons. Left, right', 3); s.cue(o[1] + 1, 'text', 'The other two know their parts', 3); s.cue(o[4], 'text', 'Quiet, somebody is selling a mattress', 3.5); s.cue(o[6], 'flash', 'FFFFFF', .5); s.cue(o[7], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.cue(o[9] + 6, 'text', 'Stay tuned!', 3)
     s.d['two'] = True; ending(s, at, ((you, 69), (vo, 76), (bs, 33)), dr); return s.d
 
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button(), commercial_break()], sys.stdout)
+W5 = 'Week 5: Last Train'
+def rail(title, bpm, scale, root, seed, lead, prog, side, sprog, intro, secs, says, rides, lines=()):
+    """a ride: aim and shoot. secs = chords, rhythms, drums, bass"""
+    s = Song(title, bpm, scale, root)
+    you, them = s.track('Player', lead, prog), s.track('Guitar', side, sprog)
+    bs, dr, pd = s.track('Bass', 'bass_guitar', 33), s.track('Drums', 'drum_kit', 0, True), s.track('Backing', 'synth_stack', 89)
+    s.cue(0, 'style', 'rails'); s.cue(0, 'ride', rides[0][1]); drums(s, dr, 0, 2, 'gallop' if bpm > 125 else 'hat'); pads(s, pd, 0, intro, 57); bass(s, bs, 0, intro, 'root'); at = 8; o = []
+    for n, (ch, rh, d, b) in enumerate(secs):
+        o.append(at); play(s, you, at, melody(s, seed + n, ch, rh, 60, 86, 73), 0, .85)
+        if n: play(s, them, at, melody(s, seed + 40 + n, ch, ['calm', 'hold'] * 2, 50, 69, 60), 0, .45)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, b); pads(s, pd, at, ch, 57, ((0, 1.8), (2.5, 1.2)), .3); at += 16
+    o.append(at)
+    for n, t, l in says: s.cue(o[int(n)] + (n % 1) * 16, 'text', t, l)
+    for n, t in rides[1:]: s.cue(o[n], 'ride', t)
+    return s, o, at, (you, bs, dr)
+def mind_the_gap():
+    """a rail shooter: aim, and shoot on the beat"""
+    A, B, C = ['C', 'G', 'Am', 'F'], ['F', 'G', 'C', 'Am'], ['Dm', 'F', 'C', 'G']
+    s, o, at, (you, bs, dr) = rail('Mind the Gap', 118, MAJ, 0, 3100, 'marimba', 11, 'acoustic_guitar', 25, ['C', 'G'],
+        [(A, ['calm', 'hold', 'calm', 'hold'], 'rock', 'root'), (A, ['calm', 'walk', 'calm', 'hold'], 'rock', 'root'), (B, ['walk', 'calm', 'walk', 'hold'], 'four', 'eight'), (C, ['long', 'long', 'long', 'hold'], 'hat', 'root'), (B, ['walk', 'sync', 'walk', 'hold'], 'four', 'eight'), (A, ['walk', 'run', 'walk', 'hold'], 'four', 'eight')],
+        [(0, 'Point at a lamp. Shoot when the ring closes', 4), (1, 'High notes hang high, low ones hang low', 3.4), (3, 'Long ones: keep the button down and stay on it', 4), (4.9, 'Next stop: somewhere', 2.6)], [(0, 'dusk'), (3, 'country'), (4, 'city')])
+    s.cue(o[4], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); s.d['special'].append([o[2], at, 9, 'GOLD HEAL']); ending(s, at, ((you, 84), (bs, 36)), dr); return week(s, W5, 1)
+def tunnel_vision():
+    """long ones that move, and lamps you'd better leave alone"""
+    A, B, C = ['Am', 'F', 'G', 'Em'], ['F', 'G', 'Am', 'Am'], ['Dm', 'Am', 'E', 'E']
+    s, o, at, (you, bs, dr) = rail('Tunnel Vision', 136, MIN, 9, 3200, 'electric_guitar', 29, 'synth_stack', 81, ['Am', 'Em'],
+        [(A, ['walk', 'calm', 'walk', 'hold'], 'four', 'eight'), (A, ['sync', 'walk', 'sync', 'hold'], 'four', 'eight'), (B, ['run', 'walk', 'run', 'hold'], 'break', 'eight'), (C, ['long', 'hold', 'long', 'hold'], 'hat', 'root'), (C, ['calm', 'walk', 'sync', 'hold'], 'rock', 'root'), (A, ['run', 'sync', 'run', 'walk'], 'four', 'eight'), (B, ['run', 'run', 'sync', 'hold'], 'four', 'eight')],
+        [(0.5, 'Lights on, please', 2.4), (2, "Spiky ones aren't lamps. Leave them", 3.2), (3, 'Follow it', 2.4), (4.9, 'Here comes the other end', 2.6)], [(0, 'tunnel'), (5, 'city')])
+    s.cue(o[5], 'flash', 'FFFFFF', .8); s.cue(o[5], 'kiai', '', 1); s.cue(at, 'kiai', '', 0)
+    s.d['mines'] += [[o[2], o[3], .45], [o[4], o[5], .35], [o[6], at, .4]]; s.d['special'].append([o[1], at, 9, 'GOLD HEAL MUST']); ending(s, at, ((you, 81), (bs, 33)), dr); return week(s, W5, 2)
+def end_of_the_line():
+    """the whole ride at full speed"""
+    A, B, C, E = ['Em', 'C', 'D', 'Bm'], ['C', 'D', 'Em', 'Em'], ['Am', 'C', 'G', 'D'], ['G', 'D', 'Em', 'C']
+    s, o, at, (you, bs, dr) = rail('End of the Line', 158, MIN, 4, 3300, 'keytar', 81, 'violin', 48, ['Em', 'D'],
+        [(A, ['walk', 'walk', 'sync', 'hold'], 'four', 'eight'), (A, ['run', 'walk', 'run', 'hold'], 'four', 'eight'), (B, ['run', 'gallop', 'run', 'hold'], 'break', 'eight'), (C, ['long', 'long', 'hold', 'long'], 'hat', 'root'), (C, ['walk', 'sync', 'walk', 'run'], 'rock', 'root'), (E, ['run', 'gallop', 'run', 'walk'], 'four', 'eight'), (E, ['gallop', 'run', 'gallop', 'hold'], 'four', 'eight'), (B, ['run', 'run', 'gallop', 'hold'], 'break', 'eight'), (E, ['walk', 'hold', 'long', 'hold'], 'rock', 'root')],
+        [(0.4, 'She does eighty downhill', 2.4), (3, "That's not on the map", 3), (5, "Don't look down!", 2.2), (8, 'Brakes, brakes, brakes', 2.6)], [(0, 'storm'), (3, 'sky'), (5, 'space'), (8, 'dawn')])
+    s.cue(o[0], 'overlay', 'rain', 0, .6); s.cue(o[3], 'overlay', 'rain', 0, 0); s.cue(o[2], 'flash', 'FFFFFF', .5); s.cue(o[5], 'flash', 'C8D8FF', .8); s.cue(o[5], 'kiai', '', 1); s.cue(o[8], 'kiai', '', 0); s.cue(o[8], 'flash', 'FFD9A0', 1)
+    s.d['mines'] += [[o[1], o[3], .3], [o[6], o[8], .35]]; s.d['special'].append([o[1], at, 8, 'GOLD HEAL MUST GHOST']); ending(s, at, ((you, 76), (bs, 28)), dr); return week(s, W5, 3)
+
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button(), commercial_break(), mind_the_gap(), tunnel_vision(), end_of_the_line()], sys.stdout)

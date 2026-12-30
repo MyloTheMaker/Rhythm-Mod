@@ -21,3 +21,6 @@ out_of_orbit
 blank_page
 little_red_button
 commercial_break
+mind_the_gap
+tunnel_vision
+end_of_the_line

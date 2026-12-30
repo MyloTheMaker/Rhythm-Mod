@@ -26,6 +26,7 @@ public class PlayScreen extends Screen {
         minecraft.options.hideGui = true;
     }
     @Override public void removed() {
+        Aim.stop();
         if (!entered) return;
         minecraft.options.setCameraType(view);
         minecraft.options.hideGui = hidden;
@@ -52,7 +53,11 @@ public class PlayScreen extends Screen {
     /** Where each highway goes, and how big a lane can be there. */
     @Override public void render(GuiGraphics g, int mx, int my, float partial) {
         if (Session.song == null) { onClose(); return; }
+        boolean ride = ride();
         gamepad();
+        if (Session.song == null) return;
+        if (ride && Demo.ON) Demo.aiming();
+        if (ride) Aim.frame(!paused && !Session.failed && !Session.auto && !Session.loading); else if (Aim.on) Aim.stop();
         if (Session.song == null) return;
         Session.Player me = Session.me;
         double t = Session.time(), beat = Session.song.beatAt(t);
@@ -75,6 +80,7 @@ public class PlayScreen extends Screen {
         double speed = Session.chart.speed * Config.now.speed * show.speed, lean = !arrows && me.flip > .01 ? me.flip * 14 : 0;
         show.tilt += lean;
         if (Session.scene != null) board(g, Styles.Style.ORBIT, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
+        else if (ride) board(g, Styles.Style.RAILS, me, Session.song, t, speed, Session.rate, 0, 0, width, height, true);
         else if (show.hud > .02) {
             g.setColor(1, 1, 1, 1);
             boolean live = style == Styles.Style.LIVE && (foe == null || foe.bot && Session.solo); // the bandmates are on the board already
@@ -98,6 +104,7 @@ public class PlayScreen extends Screen {
                 show.board(g, at, height * .5, () -> board(g, style, me, Session.song, t, speed, Session.rate, a, style.strip ? height * (duel ? .52 : .54) : 8, b, style.strip ? height * (duel ? .76 : .86) : height * (duel ? .84 : .97), true));
             }
         }
+        if (ride) at = width / 2.0;
         if (me.twists.contains("dark")) Show.light(g, at, arrows ? (Config.now.down ? height * .68 : height * .32) : height * .62, height * .3, .97, width, height);
         if (dark > .01) {
             power(me, foe);
@@ -112,7 +119,7 @@ public class PlayScreen extends Screen {
             Overdrive.big(g, "Next: " + (n == null ? "" : n.song().title), width / 2.0, height * .46, 2.6, 0xFFFFFFFF, 0x3A1440);
             Overdrive.big(g, "Song " + (Week.place() + 1) + " of " + Week.size() + "     " + String.format("%,d", Week.total) + " so far", width / 2.0, height * .57, 1.1, 0xFFFFD34A, 0x2A1A00);
         }
-        tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
+        if (!ride) tag(g, me, at, arrows ? height * .5 - 40 : style.strip ? height * .4 : height * .24);
         if (boost && !Tutorial.on()) Overdrive.name(g, width, height, since);
         show.front(g, width, height);
         if (Session.auto) Highway.text(g, "BOTPLAY", at, arrows ? height * .5 - 58 : 18, 1.5, (int) (150 + 100 * Math.sin(System.currentTimeMillis() / 350.0)) << 24 | 0xFFFFFF);
@@ -159,7 +166,7 @@ public class PlayScreen extends Screen {
             int na = 0, nb = 0;
             for (Session.Player p : Session.players.values()) if (p.side == me.side) { a += p.score; na++; } else { b += p.score; nb++; }
             double x = a / (double) Math.max(1, na), y = b / (double) Math.max(1, nb), share = foe.bot ? me.health : x + y < 1 ? .5 : .5 + Math.max(-.5, Math.min(.5, (x - y) / Math.max(4000, (x + y) * .35)));
-            int w = (int) (width * .4), l = (width - w) / 2, top = Config.now.down ? 14 : height - 22, cut = l + (int) (w * (1 - share));
+            int w = (int) (width * .4), l = (width - w) / 2, top = Config.now.down || ride() ? 14 : height - 22, cut = l + (int) (w * (1 - share));
             g.fill(l - 2, top - 2, l + w + 2, top + 9, 0xFF0B0A14);
             g.fillGradient(l, top, cut, top + 7, 0xFFFF8A7A, 0xFFC92A3A);
             g.fillGradient(cut, top, l + w, top + 7, 0xFFB6FF8A, 0xFF3FB03A);
@@ -218,6 +225,9 @@ public class PlayScreen extends Screen {
         if (n == 5) return switch (key) { case GLFW.GLFW_KEY_LEFT -> 0; case GLFW.GLFW_KEY_DOWN -> 1; case GLFW.GLFW_KEY_UP -> 3; case GLFW.GLFW_KEY_RIGHT -> 4; default -> -1; };
         return -1;
     }
+    private static boolean ride() { return Session.scene == null && Session.song != null && Session.me != null && Styles.now() == Styles.Style.RAILS; }
+    @Override public boolean mouseClicked(double mx, double my, int b) { if (ride() && !paused && !Session.failed) { if (b == 0) Aim.click(true); else if (b == 1) Session.boost(); return true; } return super.mouseClicked(mx, my, b); }
+    @Override public boolean mouseReleased(double mx, double my, int b) { if (b == 0) Aim.click(false); return super.mouseReleased(mx, my, b); }
     private final java.util.Set<Integer> on = new java.util.HashSet<>();
     private void down(int l) { if (l >= 0 && l < 9 && !held[l]) { held[l] = true; if (!paused) Session.press(l); } }
     private void up(int l) { if (l >= 0 && l < 9 && held[l]) { held[l] = false; Session.release(l); } }
@@ -232,11 +242,12 @@ public class PlayScreen extends Screen {
         if (key == GLFW.GLFW_KEY_ENTER && Pad.justNow()) return true; // a controller mod's idea of the A button
         if (!Pad.justNow()) Pad.keyboard();
         if (key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT || key == GLFW.GLFW_KEY_ENTER) { if (lane(key) < 0) { Session.boost(); return true; } }
+        if (ride()) { if (lane(key) >= 0 || key == GLFW.GLFW_KEY_SPACE) Aim.key(key, true); return true; }
         if (Session.me != null && Session.me.part.lanes == 2) { int l = lane(key); if (l >= 0 && on.add(key)) { up(l); down(l); } return true; } // several keys for each side: every one counts
         down(lane(key));
         return true; // nothing else hears the keys during a song
     }
-    @Override public boolean keyReleased(int key, int scan, int mods) { int q = lane(key); on.remove(key); if (Session.me != null && Session.me.part.lanes == 2) for (int k : on) if (lane(k) == q) return true; up(q); return true; }
+    @Override public boolean keyReleased(int key, int scan, int mods) { Aim.key(key, false); int q = lane(key); on.remove(key); if (ride()) return true; if (Session.me != null && Session.me.part.lanes == 2) for (int k : on) if (lane(k) == q) return true; up(q); return true; }
 
     private void escape() {
         if (Session.failed && Session.solo) { quit(); return; }
@@ -259,8 +270,9 @@ public class PlayScreen extends Screen {
             else if (Pad.pressed(Pad.B)) { quit(); return; }
         } else {
             if (Pad.pressed(Pad.START)) escape();
-            if (Pad.boost()) Session.boost();
+            if (!ride() && Pad.boost()) Session.boost();
         }
+        if (ride()) return; // Aim does the rest
         boolean[] now = Pad.lanes(n);
         if (Config.now.strum) { // a guitar: hold the notes, then strum
             boolean strum = Pad.strummed();

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+- Rail Shooter, a new game style: you ride along a track, aim, and shoot the lamps on the beat. Works with every song. Long notes have to be followed, chords become one target, and what's too fast to aim at is left out
+- Aim with the mouse, by pointing a Wii Remote with MotionPlus (built in or plugged on), by tilting an older one, or with a controller's stick. How fast the sight moves and how exact you have to be is up to you: Game style > Rail Shooter
+- Week 5: Last Train, with three new songs, a story, and somebody new
+
 ## [1.7.0]
 
 - Two buttons: any song can be played with just left and right now. With a bare Wii Remote that happens by itself, so 1 and 2 are all you need (or A and B, upright). Everybody else finds it under Twists. Runs go back and forth between your hands, and nothing overlaps

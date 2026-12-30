@@ -211,5 +211,19 @@ public final class Wii {
         }
         return false;
     }
+    // ---------------------------------------------------------------- pointing with them
+
+    public static void aim(boolean on) { for (Remote r : ALL) r.aim(on); }
+    /** How far they turned since the last time, in degrees to the right and up, or null when none of them can tell. */
+    public static double[] turned() { double[] o = null; for (Remote r : ALL) { double[] d = r.turned(); if (!r.gyro()) continue; if (o == null) o = new double[2]; o[0] += d[0]; o[1] += d[1]; } return o; }
+    /** everything that isn't a direction, a pause or a swing shoots */
+    private static boolean trigger(int c) { return c < Remote.SWING && !(c >= Remote.UP && c <= Remote.RIGHT) && c != Remote.PLUS && c != Remote.MINUS && c != Remote.HOME && !Remote.name(c).matches("(?i).*(stick|left|right|up|down|\\+|-).*"); }
+    /** What was pressed just now: 1 = a shot, 2 = back to the middle, 4 = Overdrive. */
+    public static int fire() {
+        int o = 0;
+        for (Held h : DOWN.values()) for (int c : h.now) if (!h.before.contains(c)) o |= trigger(c) ? 1 : c >= Remote.UP && c <= Remote.RIGHT ? 2 : c == Remote.MINUS ? 4 : 0;
+        return o;
+    }
+    public static boolean firing() { for (Held h : DOWN.values()) for (int c : h.now) if (trigger(c)) return true; return false; }
     private Wii() {}
 }

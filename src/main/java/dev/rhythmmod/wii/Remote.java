@@ -110,6 +110,78 @@ public final class Remote {
         return out;
     }
 
+    // ---------------------------------------------------------------- aiming with it
+
+    /** Off until somebody wants to aim: a MotionPlus that's running gets in the way of a guitar or a Classic Controller. */
+    private enum Plus { OFF, LOOKING, STARTING, ON, NONE }
+    private volatile Plus plus = Plus.OFF;
+    private volatile boolean aiming;
+    private int through;
+    private long plusAt, turnedAt, between;
+    /** what it says when it lies still, for slow and for fast turning, and how much a degree a second is: right, roll, up. Every one knows its own numbers. */
+    private final double[][] zero = {{8192, 8192, 8192}, {8192, 8192, 8192}}, unit = {{270 / 4352., 270 / 4352., 270 / 4352.}, {1200 / 4352., 1200 / 4352., 1200 / 4352.}};
+    /** how far off that is by now: it wanders with the warmth of a hand */
+    private final double[] rest = new double[3], sum = new double[3], low = new double[3], high = new double[3];
+    private int calm;
+    private boolean known;
+    private double aimX, aimY, lean, tiltX, tiltY;
+    public void aim(boolean on) { aiming = on; }
+    /** is a MotionPlus telling us how it turns? */
+    public boolean gyro() { return plus == Plus.ON; }
+    /** there's no MotionPlus in or on this one */
+    public boolean noGyro() { return plus == Plus.NONE; }
+    /** How far it turned since the last time somebody asked, in degrees: to the right, and up. However it's rolled in the hand. */
+    public double[] turned() { synchronized (rest) { double[] d = {aimX, aimY}; aimX = aimY = 0; return d; } }
+    /** Without a MotionPlus: which way it's tilted, in degrees, to the right and up. */
+    public double[] tilt() { return new double[]{tiltX, tiltY}; }
+
+    private void poke6(int at, int v) throws IOException { send(0x16, 4, 0xA6, 0, at, 1, v); }
+    /** The steps of waking one up and sending it to sleep. It answers at one address while it sleeps and at the extension's while it's awake. */
+    private void plus(long now) throws IOException {
+        boolean fits = ext == Ext.NONE || ext == Ext.NUNCHUK;
+        if (plus == Plus.ON && (!aiming || !fits)) { sleep(now); return; }
+        if (!aiming) { if (plus == Plus.NONE) plus = Plus.OFF; return; }
+        if (!alive || step != 0 || !fits) return;
+        switch (plus) {
+            case OFF -> { if (now - plusAt > 400_000_000L) { plus = Plus.LOOKING; plusAt = now; send(0x17, 4, 0xA6, 0, 0xFE, 0, 1); } }
+            case LOOKING -> { if (now - plusAt > 700_000_000L) { plus = Plus.NONE; plusAt = now; } }
+            case STARTING -> { if (now - plusAt > 2_500_000_000L) { plus = Plus.OFF; plusAt = now; send(0x15, 0); } }
+            case NONE -> { if (now - plusAt > 6_000_000_000L) { plus = Plus.OFF; plusAt = now; } } // one may have been put on since
+            case ON -> { if (now - turnedAt > 1_500_000_000L) { plus = Plus.OFF; plusAt = now; plugged = false; send(0x15, 0); } }
+        }
+    }
+    private void sleep(long now) throws IOException { plus = Plus.OFF; plusAt = now + 600_000_000L; plugged = false; poke(0xF0, 0x55); wake = now + 350_000_000L; }
+    private long wake;
+
+    /** Six bytes from a MotionPlus: three speeds, each either fine or fast. */
+    private void turn(byte[] r, int at, long now) {
+        int a = u(r, at + 3), b = u(r, at + 4), c = u(r, at + 5);
+        double[] v = {u(r, at) | (a & 0xFC) << 6, u(r, at + 1) | (b & 0xFC) << 6, u(r, at + 2) | (c & 0xFC) << 6};
+        boolean[] fine = {(a & 2) != 0, (b & 2) != 0, (a & 1) != 0};
+        double dt = turnedAt == 0 ? 0 : Math.min(.04, (now - turnedAt) / 1e9);
+        turnedAt = now;
+        for (int i = 0; i < 3; i++) v[i] -= zero[fine[i] ? 0 : 1][i];
+        // lying still tells what zero really is. Once that's known, only a little at a time: somebody may be following something slow
+        boolean still = fine[0] && fine[1] && fine[2];
+        for (int i = 0; i < 3 && still; i++) { if (calm == 0) low[i] = high[i] = v[i]; low[i] = Math.min(low[i], v[i]); high[i] = Math.max(high[i], v[i]); if (high[i] - low[i] > (known ? 60 : 110) || Math.abs(v[i] - rest[i]) > (known ? 90 : 420)) still = false; }
+        if (!still) { calm = 0; java.util.Arrays.fill(sum, 0); }
+        else { calm++; for (int i = 0; i < 3; i++) sum[i] += v[i]; if (calm >= (known ? 100 : 40)) { for (int i = 0; i < 3; i++) { rest[i] = sum[i] / calm; sum[i] = 0; } calm = 0; known = true; } }
+        double[] deg = new double[3];
+        for (int i = 0; i < 3; i++) { double q = (v[i] - rest[i]) * unit[fine[i] ? 0 : 1][i]; deg[i] = Math.abs(q) < .35 ? 0 : q; }
+        double cos = Math.cos(lean), sin = Math.sin(lean);
+        synchronized (rest) { aimX += (deg[0] * cos - deg[2] * sin) * dt; aimY += (deg[0] * sin + deg[2] * cos) * dt; }
+    }
+
+    /** The numbers it was given in the factory: first those for fast turning, then those for slow. */
+    private void numbers(byte[] r, int k) {
+        double full = u(r, 18) * 6;
+        for (int i = 0; i < 3; i++) {
+            double z = (u(r, 6 + i * 2) << 8 | u(r, 7 + i * 2)) / 4.0, w = (u(r, 12 + i * 2) << 8 | u(r, 13 + i * 2)) / 4.0 - z;
+            if (z > 5000 && z < 11400 && Math.abs(w) > 1500 && full >= 90 && full <= 3000) { zero[k][i] = z; unit[k][i] = full / w; }
+        }
+        calm = 0;
+    }
+
     // ---------------------------------------------------------------- reading it
 
     private final Link link;
@@ -176,7 +248,7 @@ public final class Remote {
         t.start();
     }
     /** What it should keep telling us: buttons and movement, and the bytes of what's plugged in. */
-    private int kind() { return ext == Ext.PRO ? 0x34 : ext == Ext.NONE ? 0x31 : 0x35; }
+    private int kind() { return ext == Ext.PRO ? 0x34 : ext == Ext.NONE && plus != Plus.ON ? 0x31 : 0x35; }
     private void mode() throws IOException { modeAt = System.nanoTime(); send(0x12, 4, kind()); }
 
     private void ask(int s, long now) throws IOException {
@@ -191,6 +263,8 @@ public final class Remote {
         }
     }
     private void later(long now) throws IOException {
+        if (wake != 0 && now > wake) { wake = 0; send(0x15, 0); }
+        plus(now);
         if (step > 0 && now - stepAt > 350_000_000L) {
             if (++tries > 12) { step = 0; ext = Ext.UNKNOWN; mode(); } else ask(tries % 4 == 0 ? 1 : step, now);
         }
@@ -211,6 +285,13 @@ public final class Remote {
                 battery = Math.min(100, u(r, 6) * 100 / 200);
                 boolean in = (u(r, 3) & 2) != 0;
                 askedAt = now;
+                if (plus == Plus.STARTING) { // it has just moved to the extension's address: ask who's there, but don't tell it to stop scrambling, that would put it to sleep
+                    plugged = in; wanted = false; light(); mode(); put(n, null);
+                    if (in) send(0x17, 4, 0xA4, 0, 0xFA, 0, 6);
+                    return;
+                }
+                if (plus == Plus.ON && in) { wanted = false; light(); mode(); put(n, null); return; }
+                if (plus == Plus.ON) { plus = Plus.OFF; plusAt = now; }
                 if (!in) { ext = Ext.NONE; step = 0; } else if (!plugged || ext == Ext.UNKNOWN || ext == Ext.NONE || !wanted && step == 0) { ext = Ext.WAITING; tries = 0; centred = false; ask(1, now); }
                 plugged = in;
                 wanted = false;
@@ -219,11 +300,38 @@ public final class Remote {
                 put(n, null);
             }
             case 0x22 -> { if (u(r, 3) == 0x16 && step > 0) { if (u(r, 4) != 0) return; if (step == 1) ask(2, now); else if (step == 2) ask(3, now); else if (step == 4) { step = 0; ext = Ext.CLASSIC; mode(); } } }
-            case 0x21 -> { if (step == 3 && u(r, 4) == 0 && u(r, 5) == 0xFA) { if ((u(r, 3) & 15) != 0) return; who(r, now); } }
+            case 0x21 -> {
+                if (plus == Plus.LOOKING && u(r, 4) == 0 && u(r, 5) == 0xFE) {
+                    if ((u(r, 3) & 15) != 0) { plus = Plus.NONE; plusAt = now; return; }
+                    through = ext == Ext.NUNCHUK ? 5 : 4; // 5 lets a Nunchuk's bytes through in between
+                    plus = Plus.STARTING; plusAt = now;
+                    poke6(0xF0, 0x55); poke6(0xFE, through);
+                    return;
+                }
+                if (plus == Plus.STARTING && u(r, 4) == 0 && u(r, 5) == 0xFA && (u(r, 3) & 15) == 0) {
+                    if (u(r, 11) == 5) { plus = Plus.ON; turnedAt = now; between = now; calm = 0; known = false; java.util.Arrays.fill(rest, 0); mode(); send(0x17, 4, 0xA4, 0, 0x20, 0, 32); }
+                    return;
+                }
+                if (plus == Plus.ON && u(r, 4) == 0 && (u(r, 5) == 0x20 || u(r, 5) == 0x30)) { if (u(r, 3) == 0xF0) numbers(r, u(r, 5) == 0x20 ? 1 : 0); return; }
+                if (step == 3 && u(r, 4) == 0 && u(r, 5) == 0xFA) { if ((u(r, 3) & 15) != 0) return; who(r, now); } }
             case 0x30 -> put(n, null);
             case 0x31 -> { move(r, now); put(n, null); }
             case 0x34 -> { more(r, 3, n); put(n, r); }
-            case 0x35 -> { move(r, now); more(r, 6, n); put(n, r); }
+            case 0x35 -> {
+                move(r, now);
+                if (plus == Plus.ON) {
+                    int c = u(r, 11);
+                    boolean nothing = u(r, 6) == 0xFF && u(r, 7) == 0xFF && c == 0xFF;
+                    if (!nothing && (c & 2) != 0) {
+                        turn(r, 6, now);
+                        // a Nunchuk was plugged in while it only spoke for itself: start over, and let it through this time
+                        if (through == 4 && (u(r, 10) & 1) != 0) { if (now - between > 700_000_000L) sleep(now); } else between = now;
+                        put(n, null);
+                    } else if (!nothing && through == 5) { r = r.clone(); r[11] = (byte) (c >> 2 & 3 | 0xFC); more(r, 6, n); put(n, r); } else put(n, null);
+                    return;
+                }
+                more(r, 6, n); put(n, r);
+            }
             default -> { }
         }
     }
@@ -293,6 +401,11 @@ public final class Remote {
         if (u(r, 3) == 0 && u(r, 4) == 0 && u(r, 5) == 0 || u(r, 3) == 255 && u(r, 4) == 255 && u(r, 5) == 255) return;
         if (g > 2.7 && !shaking && now - swingAt > 130_000_000L) { shaking = true; swingAt = now; swingOff = now + 90_000_000L; }
         else if (g < 1.7) shaking = false;
+        if (g > .7 && g < 1.35) { // gravity tells how it's rolled and tilted
+            double roll = Math.atan2(-x, z), d = roll - lean;
+            if (Math.hypot(x, z) > .35) lean += Math.atan2(Math.sin(d), Math.cos(d)) * .12;
+            tiltX += (Math.toDegrees(-Math.atan2(-x, Math.max(.2, z))) - tiltX) * .22; tiltY += (Math.toDegrees(Math.atan2(-y, Math.hypot(x, z))) - tiltY) * .22;
+        }
         // a guitar held up: the remote inside stands on end
         if (Math.abs(y) > .78 && g < 1.5) { if (tiltAt == 0) tiltAt = now; tilted = now - tiltAt > 120_000_000L; } else if (Math.abs(y) < .6) { tiltAt = 0; tilted = false; }
     }

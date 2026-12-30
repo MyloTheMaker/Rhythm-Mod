@@ -114,16 +114,23 @@ public final class Run {
         for (int i = first; i < notes.size() && notes.get(i).time() <= t + LATE; i++) {
             Note n = notes.get(i);
             if (state[i] != WAITING || n.lane() != lane || n.time() < t - LATE || n.kind().avoid()) continue;
-            double off = t - n.time(), a = Math.abs(off);
-            offBy += off;
-            offCount++;
-            hit(i, a <= WINDOWS[0] ? Judge.SICK : a <= WINDOWS[1] ? Judge.GOOD : a <= WINDOWS[2] ? Judge.OK : Judge.BAD);
+            shoot(i, t);
             return i;
         }
         // nothing to hit there: a mine, then? You have to be quite close to set one off
         for (int i = first; i < notes.size() && notes.get(i).time() <= t + 75; i++) if (state[i] == WAITING && notes.get(i).lane() == lane && notes.get(i).kind().avoid() && notes.get(i).time() > t - 75) { hit(i, Judge.BAD); return i; }
         return -1;
     }
+
+    /** Hits this very note, as well as it was timed. */
+    public void shoot(int i, double t) {
+        double off = t - notes.get(i).time(), a = Math.abs(off);
+        if (!notes.get(i).kind().avoid()) { offBy += off; offCount++; }
+        hit(i, a <= WINDOWS[0] ? Judge.SICK : a <= WINDOWS[1] ? Judge.GOOD : a <= WINDOWS[2] ? Judge.OK : Judge.BAD);
+    }
+    /** The note that's being held in a lane, or -1; and whether its key came up just now. */
+    public int holding(int lane) { return holding[lane]; }
+    public boolean slipping(int lane) { return holding[lane] >= 0 && letGo[lane] >= 0; }
 
     public Judge last = Judge.SICK;
     /** Hits a note with a given result (also used for bots and for showing what others did). */

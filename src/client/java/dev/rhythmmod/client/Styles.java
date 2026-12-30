@@ -27,7 +27,8 @@ final class Styles {
         TILES("tiles", "Piano Tiles", "Black tiles on white: don't miss one", false, "PERFECT", "GREAT", "GOOD", "OK", "MISS"),
         SHEET("sheet", "Sheet Music", "The notes on a stave, reading from right to left", true, "BRAVO", "GOOD", "FAIR", "ROUGH", "MISSED"),
         ORBIT("orbit", "Orbit", "Two planets dance along a path made of the song's rhythm. One key is all you need, like A Dance of Fire and Ice", false, "PERFECT", "GREAT", "EARLY/LATE", "BARELY", "MISSED"),
-        LIVE("live", "Live Band", "Two buttons, and your bandmates play their own lanes beside you, like Lightners Live from Deltarune", false, "GOLD!", "GREAT", "GOOD", "OK", "MISS");
+        LIVE("live", "Live Band", "Two buttons, and your bandmates play their own lanes beside you, like Lightners Live from Deltarune", false, "GOLD!", "GREAT", "GOOD", "OK", "MISS"),
+        RAILS("rails", "Rail Shooter", "You ride along, aim, and shoot the lamps on the beat. With the mouse, a Wii Remote you point, or a stick, like Rez and House of the Dead", false, "BULLSEYE", "GREAT", "GOOD", "CLOSE", "MISSED");
         final String id, name, tip;
         /** goes across the whole screen */
         final boolean strip;
@@ -139,6 +140,7 @@ final class Styles {
             case RING -> ring();
             case ORBIT -> orbit();
             case LIVE -> live();
+            case RAILS -> { if (p == Session.me) Session.ahead = show; new Ride(g, p, song, t, show, x0, y0, x1, y1, mine).draw(); }
             default -> { }
         }
         finish();
@@ -187,7 +189,8 @@ final class Styles {
     /** The first note that could still be on screen, and the first one that isn't yet. */
     private int first(double back) { int a = 0, b = notes.size(); double at = t - back; while (a < b) { int m = (a + b) >>> 1; if (notes.get(m).time() < at) a = m + 1; else b = m; } return a; }
     private int last(double ahead) { return first(-ahead); }
-    private double d(Note n) { double q = (n.time() - t) / show; return n.kind() == Kind.BACK && n.length() <= 0 ? bend(q) : q; }
+    private double d(Note n) { return far(n, t, show); }
+    static double far(Note n, double t, double show) { double q = (n.time() - t) / show; return n.kind() == Kind.BACK && n.length() <= 0 ? bend(q) : q; }
 
     /** What the last hit was worth, and how many in a row. */
     private void said(double x, double y, double size) {

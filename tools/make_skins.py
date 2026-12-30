@@ -213,7 +213,24 @@ def bot():
     for p in ('rarm', 'larm', 'rleg', 'lleg'): s.ring(p, 0, dark); s.ring(p, 5, dark); s.ring(p, 6, D(dark, .7)); s.fill(p, dark, 10, 11, ('front', 'left', 'right', 'back', 'bottom'))
     s.ring('rarm', 3, cyan); s.ring('larm', 3, pink); s.ring('rleg', 8, pink); s.ring('lleg', 8, cyan)
     return s
-ALL = [vee(), nova(), echo(), juno(), moth(), planet('cinder', (186, 92, 66), (255, 196, 70), (255, 120, 40), (120, 34, 44), (255, 214, 120), (70, 36, 40)), planet('brook', (128, 174, 214), (190, 250, 255), (226, 244, 255), (38, 70, 140), (150, 230, 240), (32, 44, 80)), tv('virus', (104, 80, 124), (255, 92, 120), ['kkkkkk', 'gkkkkg', 'gkkkkg', 'kkkkkk', 'kggggk']), tv('glitch_king', (196, 150, 48), (180, 92, 255), ['gkkkkg', 'ggkkgg', 'kkkkkd', 'dkkkkk', 'gkggkg'], True), bot()]
+def otis():
+    """drives the last train"""
+    s = Skin('otis'); skin, grey, coat, brass, red = (150, 100, 72), (206, 204, 200), (38, 52, 86), (232, 188, 88), (190, 54, 52)
+    s.fill('head', skin, shade=.08); s.fill('head', grey, 3, 6, ('back',)); s.fill('head', coat, 0, 7, ('top',))
+    for side in ('left', 'right'): s.fill('head', grey, 3, 5, (side,)); s.px('head', side, 4 if side == 'left' else 3, 4, D(skin, .9))
+    s.art('head', 'front', 0, 0, ['........', '........', '........', '.gg..gg.', '.we..ew.', '...nn...', '.gggggg.', '.g.mm.g.'], dict(g=grey, w=WHITE, e=(52, 40, 34), n=D(skin, .84), m=(120, 70, 58)))
+    # the cap
+    s.fill('hat', coat, 0, 7, ('top',)); s.fill('hat', coat, 0, 1, ('front', 'left', 'right', 'back'), shade=.2); s.ring('hat', 1, red); s.ring('hat', 2, INK, ('front',)); s.art('hat', 'front', 3, 0, ['bb', 'bb'], dict(b=brass))
+    s.fill('body', (226, 222, 210)); s.fill('jacket', coat); s.arms(coat, skin, 9); s.legs(D(coat, .72), (40, 34, 36), (20, 18, 22))
+    s.art('body', 'front', 3, 0, ['rr', 'rr', 'rr', 'rr'], dict(r=red))
+    for y in range(4):
+        for x in (3, 4): u, v, *_ = s.rect('jacket', 'front'); s.im.putpixel((u + x, v + y), (0, 0, 0, 0))
+    for y in (5, 7, 9): s.px('jacket', 'front', 2, y, brass); s.px('jacket', 'front', 5, y, brass)
+    s.art('jacket', 'front', 5, 2, ['bb'], dict(b=brass)); s.ring('jacket', 11, D(coat, .7))
+    for x in range(8): s.px('jacket', 'front', x, 6, D(brass, .8) if x in (6, 7) else D(coat, .9)) # a watch chain
+    for p in ('rarm', 'larm'): s.ring(p, 8, brass); s.ring(p, 9, red); s.fill(p, WHITE, 10, 11, ('front', 'left', 'right', 'back', 'bottom'))
+    return s
+ALL = [otis(), vee(), nova(), echo(), juno(), moth(), planet('cinder', (186, 92, 66), (255, 196, 70), (255, 120, 40), (120, 34, 44), (255, 214, 120), (70, 36, 40)), planet('brook', (128, 174, 214), (190, 250, 255), (226, 244, 255), (38, 70, 140), (150, 230, 240), (32, 44, 80)), tv('virus', (104, 80, 124), (255, 92, 120), ['kkkkkk', 'gkkkkg', 'gkkkkg', 'kkkkkk', 'kggggk']), tv('glitch_king', (196, 150, 48), (180, 92, 255), ['gkkkkg', 'ggkkgg', 'kkkkkd', 'dkkkkk', 'gkggkg'], True), bot()]
 def show(s, back):
     o = Image.new('RGBA', (16, 32), (0, 0, 0, 0)); a = 3 if s.slim else 4; side = 'back' if back else 'front'
     at = {'head': (4, 0), 'body': (4, 8), 'rarm': (4 - a, 8), 'larm': (12, 8), 'rleg': (4, 20), 'lleg': (8, 20)}

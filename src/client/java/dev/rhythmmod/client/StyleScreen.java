@@ -13,7 +13,7 @@ public class StyleScreen extends Screen {
     private Song song;
     private Session.Player p;
     private long began;
-    private boolean live;
+    private String was = "";
     StyleScreen(Screen from) { super(Component.literal("Game styles")); this.from = from; }
 
     /** Somebody who never misses plays the first built-in song, over and over. */
@@ -22,8 +22,9 @@ public class StyleScreen extends Screen {
         if (song == null) song = Tutorial.entry().song();
         Chart c = song.charts.get("hard");
         if (c == null) c = song.charts.values().iterator().next();
-        live = Config.now.style.equals("live");
-        if (live) { song = dev.rhythmmod.song.Twists.apply(song, java.util.Set.of("two"), true); c = song.charts.get(song.charts.containsKey("hard") ? "hard" : song.charts.keySet().iterator().next()); }
+        was = Config.now.style;
+        String twist = was.equals("live") ? "two" : was.equals("rails") ? "rails" : "";
+        if (!twist.isEmpty()) { song = dev.rhythmmod.song.Twists.apply(song, java.util.Set.of(twist), true); c = song.charts.get(song.charts.containsKey("hard") ? "hard" : song.charts.keySet().iterator().next()); }
         Part x = c.parts.values().iterator().next();
         p = Auto.of(x);
         // straight to where it gets busy
@@ -31,10 +32,14 @@ public class StyleScreen extends Screen {
     }
 
     @Override protected void init() {
-        if (p == null || live != Config.now.style.equals("live")) again();
+        if (p == null || !was.equals(Config.now.style)) again();
         Styles.Style[] all = Styles.Style.values();
         int w = Math.min(120, width / 4), h = Math.min(20, (height - 62) / all.length), y = 30;
         for (Styles.Style s : all) { addRenderableWidget(new Ui.Flat(8, y, w, h - 2, s.name, () -> { Config.now.style = s.id; Config.save(); rebuildWidgets(); }).accent(Highway.PINK).on(Config.now.style.equals(s.id))); y += h; }
+        if (Config.now.style.equals("rails")) {
+            addRenderableWidget(new Ui.Pick(width - 116, 40, 100, "Aim", () -> Math.round(Config.now.aimSpeed * 100) + "%", d -> Config.now.aimSpeed = Math.max(.3, Math.min(3, Math.round(Config.now.aimSpeed * 10 + d) / 10.0))).tip("How far the sight moves when you do"));
+            addRenderableWidget(new Ui.Pick(width - 116, 58, 100, "Hits", () -> new String[]{"Close", "Normal", "Easy"}[Config.now.aimHelp], d -> Config.now.aimHelp = Ui.wrap(Config.now.aimHelp + d, 3)).tip("How well you have to aim. Easy: roughly is enough"));
+        }
         addRenderableWidget(new Ui.Flat(width - 108, height - 26, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
     @Override public void onClose() { minecraft.setScreen(from); }

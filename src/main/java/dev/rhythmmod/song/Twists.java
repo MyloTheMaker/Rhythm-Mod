@@ -27,7 +27,7 @@ public final class Twists {
         ALL.put("dark", new String[]{"Lights out", "You only see a circle of light"});
         ALL.put("power", new String[]{"Power cut", "The light runs on you: it gets dark when you stop hitting notes"});
     }
-    public static final Set<String> ALONE = Set.of("two", "mirror", "shuffle", "mines", "special", "backwards");
+    public static final Set<String> ALONE = Set.of("two", "rails", "mirror", "shuffle", "mines", "special", "backwards");
 
     /** A changed copy, or the same song when there's nothing to change. */
     public static Song apply(Song s, Set<String> on, boolean alone) {
@@ -38,7 +38,7 @@ public final class Twists {
         long seed = s.title.hashCode() * 31L + (long) s.length;
         if (alone && on.contains("backwards")) backwards(o);
         if (notes) for (Map.Entry<String, Chart> c : o.charts.entrySet()) for (Part p : c.getValue().parts.values()) {
-            if (on.contains("two")) two(p);
+            if (on.contains("rails")) Rails.one(p, Rails.gap(c.getKey())); else if (on.contains("two")) two(p);
             Random r = new Random(seed + p.id.hashCode() + c.getKey().hashCode());
             if (on.contains("mirror")) p.notes.replaceAll(n -> n.in(p.lanes - 1 - n.lane()));
             if (on.contains("shuffle")) { List<Integer> l = new ArrayList<>(); for (int i = 0; i < p.lanes; i++) l.add(i); do Collections.shuffle(l, r); while (p.lanes > 1 && inOrder(l)); p.notes.replaceAll(n -> n.in(l.get(n.lane()))); }

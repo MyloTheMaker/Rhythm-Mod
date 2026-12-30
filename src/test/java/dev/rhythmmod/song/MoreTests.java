@@ -24,7 +24,7 @@ final class MoreTests {
     }
     private static String many(int n, java.util.function.IntFunction<String> f) { StringBuilder s = new StringBuilder(); for (int i = 0; i < n; i++) s.append(f.apply(i)); return s.toString(); }
 
-    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); track(); two(); editing(); }
+    static void all() throws Exception { games(); sheets(); tracker(); overdrive(); mods(); special(); either(); level(); track(); two(); rails(); editing(); }
 
     private static String cues(Song s) { StringBuilder o = new StringBuilder(); for (Cue c : s.cues) o.append(Math.round(c.time())).append(' ').append(c.type()).append(c.who().isEmpty() ? "" : " " + c.who()).append(c.text().isEmpty() ? "" : " " + c.text()).append(' ').append(Math.round(c.a() * 100) / 100.0).append(' ').append(Math.round(c.b() * 100) / 100.0).append("; "); return o.toString(); }
 
@@ -78,6 +78,38 @@ final class MoreTests {
         ok(o.charts.get("normal").parts.get("player").notes.stream().map(Note::lane).toList().equals(java.util.List.of(0, 0, 1, 1, 0, 0, 1, 1)), "left is left and right is right");
         Song k = Song.fromJson(o.toJson().toString()); ok(k.charts.get("normal").parts.get("player").lanes == 2, "and it stays that way when it's saved");
         ok(Twists.apply(s, java.util.Set.of("two"), false) == s, "not with others");
+    }
+    static void rails() throws Exception {
+        java.nio.file.Path at = java.nio.file.Path.of(java.nio.file.Files.isDirectory(java.nio.file.Path.of("src/main/resources")) ? "src/main/resources/assets/rhythmmod/songs" : "../rhythm-mod/src/main/resources/assets/rhythmmod/songs");
+        int songs = 0, targets = 0;
+        for (String n : java.nio.file.Files.readString(at.resolve("list.txt")).split("\n")) {
+            Song s = Twists.apply(Song.fromJson(java.nio.file.Files.readString(at.resolve(n.trim() + ".json"))), java.util.Set.of("rails"), true);
+            for (var c : s.charts.entrySet()) for (Part p : c.getValue().parts.values()) {
+                Rails q = new Rails(p); songs++;
+                int bad = 0; Note was = null; int wasAt = -1; double fast = 0;
+                for (int i = 0; i < p.notes.size(); i++) {
+                    Note x = p.notes.get(i);
+                    for (double t = x.time(); t <= x.end(); t += 100) { double[] a = q.at(i, 0, t); if (Math.abs(a[0]) > 1.3 || a[1] < -.8 || a[1] > .35) bad++; }
+                    if (x.kind().avoid()) continue;
+                    targets++;
+                    double[] a = q.at(i, 0, x.time()), e = q.eye(x.time(), 1700);
+                    if (Math.hypot(a[0] - e[0], a[1] - e[1]) > .02) bad++;
+                    if (was != null) {
+                        double[] b = q.at(wasAt, 0, was.end());
+                        double gap = x.time() - was.end(), d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+                        if (x.time() - was.time() < Rails.gap(c.getKey()) - 2 || gap < 140) bad++;
+                        if (d < .12) bad++;
+                        fast = Math.max(fast, d / gap * 1000);
+                    }
+                    was = x; wasAt = i;
+                }
+                ok(bad == 0 && fast < 3 && !p.notes.isEmpty(), n + " " + c.getKey() + " " + p.id + " on rails: " + bad + " bad, " + p.notes.size() + " targets, the hand goes " + fast);
+            }
+        }
+        System.out.println("rails: " + songs + " parts, " + targets + " targets");
+        // a hold can be lost and caught again
+        Part p = new Part("player", "P", "piano"); p.notes.add(new Note(1000, 1, 2000, 60)); p.notes.add(new Note(5000, 2, 0, 64)); Run r = new Run(p);
+        r.shoot(0, 1030); ok(r.last == Run.Judge.SICK && r.holding(1) == 0 && r.offCount == 1, "shot and held"); r.release(1, 1500); ok(r.slipping(1), "lost it"); r.press(1, 1540); ok(!r.slipping(1) && r.held(1), "back on it");
     }
     static void track() throws Exception {
         java.util.Random r = new java.util.Random(3);

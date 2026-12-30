@@ -98,6 +98,14 @@ final class Pad {
     static boolean[] lanes(int n) { boolean[] b = new boolean[9]; int[][] m = of(n); for (int i = 0; i < n && i < 9; i++) b[i] = any(down, m[i]); dev.rhythmmod.client.devices.Wii.lanes(b, n); return b; }
     static boolean pressed(int c) { return menu.contains(c) && !menuBefore.contains(c); }
     static boolean boost() { if (dev.rhythmmod.client.devices.Wii.boost(Session.me == null ? 4 : Session.me.part.lanes)) return true; for (int c : Config.now.padBoost) if (down.contains(c) && !before.contains(c)) return true; return false; }
+    /** Where the sticks point, both of them, right and down: 0 when nobody touches them. */
+    static double[] sticks() {
+        double[] o = {0, 0};
+        for (int j = GLFW.GLFW_JOYSTICK_1; j <= GLFW.GLFW_JOYSTICK_LAST; j++) if (GLFW.glfwJoystickPresent(j) && GLFW.glfwJoystickIsGamepad(j)) try (GLFWGamepadState g = GLFWGamepadState.calloc()) {
+            if (GLFW.glfwGetGamepadState(j, g)) for (int s = 0; s < 4; s += 2) { double x = g.axes(s), y = g.axes(s + 1), l = Math.hypot(x, y); if (l > .16 && l > Math.hypot(o[0], o[1])) { double k = Math.min(1, (l - .16) / .8) / l; o[0] = x * k; o[1] = y * k; } }
+        }
+        return o;
+    }
     static boolean strummed() { return pressed(UP) || pressed(DOWN); }
 
     // ---------------------------------------------------------------- reading them

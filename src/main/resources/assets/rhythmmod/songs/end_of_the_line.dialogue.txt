@@ -1,0 +1,26 @@
+Otis is looking at the map. Then he turns it round and looks at it again.
+Otis: We should've been there by now.
+Vee: That was our stop. Like, twenty minutes ago. I was going to say something.
+You: Why didn't you?
+Vee: You looked like you were having fun!
+Virus: hey. so. i'm in the timetable
+Juno: You're in the WHAT?
+Virus: it was open. anyway there's a stop after the last one. nobody ever took it off
+Otis: There used to be. My dad drove it. I thought he'd made that one up.
+You: What's there?
+Otis: He never said. He just used to come home in a good mood.
+Vee: ...We're going, right?
+Otis: It's downhill from here, and the brakes are older than I am. You'd better hit every single one.
+
+== after the song ==
+It's a small platform on top of a hill. One bench, and one lamp. You can see everybody's house from there.
+Otis: Huh.
+Vee: He had a good spot.
+Juno: It's five. I'm going to be late again.
+Otis: I'll drop you at the door. I've got a train.
+Virus: can we do this instead of practice sometimes
+You: This was practice.
+
+@face Virus = virus.png
+@face Virus [happy] = virus_happy.png
+@face Virus [sad] = virus_sad.png

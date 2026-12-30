@@ -18,7 +18,7 @@ final class Npc extends RemotePlayer {
     private static final Map<String, PlayerSkin> SKINS = new java.util.HashMap<>();
     static {
         for (String s : new String[]{"vee", "nova", "juno", "cinder", "brook"}) skin(s, PlayerSkin.Model.SLIM);
-        for (String s : new String[]{"echo", "moth", "virus", "glitch_king", "bot"}) skin(s, PlayerSkin.Model.WIDE);
+        for (String s : new String[]{"echo", "otis", "moth", "virus", "glitch_king", "bot"}) skin(s, PlayerSkin.Model.WIDE);
         SKINS.put("rhythm_bot", SKINS.get("bot"));
         SKINS.put("sparks", SKINS.get("virus")); // what it calls itself in Loose Wires
     }
