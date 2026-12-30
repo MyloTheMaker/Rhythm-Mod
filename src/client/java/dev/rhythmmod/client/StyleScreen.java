@@ -37,8 +37,8 @@ public class StyleScreen extends Screen {
         int w = Math.min(120, width / 4), h = Math.min(20, (height - 62) / all.length), y = 30;
         for (Styles.Style s : all) { addRenderableWidget(new Ui.Flat(8, y, w, h - 2, s.name, () -> { Config.now.style = s.id; Config.save(); rebuildWidgets(); }).accent(Highway.PINK).on(Config.now.style.equals(s.id))); y += h; }
         if (Config.now.style.equals("rails")) {
-            addRenderableWidget(new Ui.Pick(width - 116, 40, 100, "Aim", () -> Math.round(Config.now.aimSpeed * 100) + "%", d -> Config.now.aimSpeed = Math.max(.3, Math.min(3, Math.round(Config.now.aimSpeed * 10 + d) / 10.0))).tip("How far the sight moves when you do"));
-            addRenderableWidget(new Ui.Pick(width - 116, 58, 100, "Hits", () -> new String[]{"Close", "Normal", "Easy"}[Config.now.aimHelp], d -> Config.now.aimHelp = Ui.wrap(Config.now.aimHelp + d, 3)).tip("How well you have to aim. Easy: roughly is enough"));
+            addRenderableWidget(new Ui.Pick(Math.min(120, width / 4) + 20, height - 25, 134, "Aim speed", () -> Math.round(Config.now.aimSpeed * 100) + "%", d -> Config.now.aimSpeed = Math.max(.3, Math.min(3, Math.round(Config.now.aimSpeed * 10 + d) / 10.0))).tip("How far the sight moves when you do"));
+            addRenderableWidget(new Ui.Pick(Math.min(120, width / 4) + 162, height - 25, 134, "Aim help", () -> new String[]{"Little", "Normal", "Lots"}[Config.now.aimHelp], d -> Config.now.aimHelp = Ui.wrap(Config.now.aimHelp + d, 3)).tip("Lots: pointing roughly at a lamp is enough. Little: right at it"));
         }
         addRenderableWidget(new Ui.Flat(width - 108, height - 26, 100, 20, "Done", this::onClose).accent(Highway.PINK).on(true));
     }
@@ -58,6 +58,6 @@ public class StyleScreen extends Screen {
         g.disableScissor();
         int y = height - 54;
         for (var l : font.split(Component.literal(s.tip), w - 4)) { g.drawString(font, l, x + 2, y, Ui.TEXT, false); y += 10; }
-        g.drawString(font, "Overdrive works in all of them: press " + Pad.boostName() + " when the meter is half full", x + 2, height - 20, 0xFF7F79A3, false);
+        if (!s.id.equals("rails")) g.drawString(font, "Overdrive works in all of them: press " + Pad.boostName() + " when the meter is half full", x + 2, height - 20, 0xFF7F79A3, false);
     }
 }

@@ -113,6 +113,7 @@ public final class Wii {
         int had = ALL.size();
         Thread t = new Thread(() -> {
             try {
+                if (WINDOWS) WinWii.log = RhythmMod.LOG::info;
                 int n = WINDOWS ? WinWii.connect(40, () -> connecting && ALL.size() <= had, s -> said = s) : LINUX ? linux() : 0;
                 LATER.clear();
                 // the first time, Windows takes a while to set it up

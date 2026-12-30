@@ -123,6 +123,8 @@ public final class Remote {
     /** how far off that is by now: it wanders with the warmth of a hand */
     private final double[] rest = new double[3], sum = new double[3], low = new double[3], high = new double[3];
     private int calm;
+    /** how often it went quiet: then tilting has to do */
+    private int fell;
     private boolean known;
     private double aimX, aimY, lean, tiltX, tiltY;
     public void aim(boolean on) { aiming = on; }
@@ -140,14 +142,14 @@ public final class Remote {
     private void plus(long now) throws IOException {
         boolean fits = ext == Ext.NONE || ext == Ext.NUNCHUK;
         if (plus == Plus.ON && (!aiming || !fits)) { sleep(now); return; }
-        if (!aiming) { if (plus == Plus.NONE) plus = Plus.OFF; return; }
+        if (!aiming) { fell = 0; if (plus == Plus.NONE) plus = Plus.OFF; return; }
         if (!alive || step != 0 || !fits) return;
         switch (plus) {
             case OFF -> { if (now - plusAt > 400_000_000L) { plus = Plus.LOOKING; plusAt = now; send(0x17, 4, 0xA6, 0, 0xFE, 0, 1); } }
             case LOOKING -> { if (now - plusAt > 700_000_000L) { plus = Plus.NONE; plusAt = now; } }
-            case STARTING -> { if (now - plusAt > 2_500_000_000L) { plus = Plus.OFF; plusAt = now; send(0x15, 0); } }
+            case STARTING -> { if (now - plusAt > 2_500_000_000L) { plus = ++fell > 3 ? Plus.NONE : Plus.OFF; plusAt = now; send(0x15, 0); } }
             case NONE -> { if (now - plusAt > 6_000_000_000L) { plus = Plus.OFF; plusAt = now; } } // one may have been put on since
-            case ON -> { if (now - turnedAt > 1_500_000_000L) { plus = Plus.OFF; plusAt = now; plugged = false; send(0x15, 0); } }
+            case ON -> { if (now - turnedAt > 1_500_000_000L) { plus = ++fell > 3 ? Plus.NONE : Plus.OFF; plusAt = now; plugged = false; send(0x15, 0); } }
         }
     }
     private void sleep(long now) throws IOException { plus = Plus.OFF; plusAt = now + 600_000_000L; plugged = false; poke(0xF0, 0x55); wake = now + 350_000_000L; }

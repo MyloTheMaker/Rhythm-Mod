@@ -41,6 +41,7 @@ fi
 sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
 if [ $MODE = wii ]; then
+  echo 'install hid_wiimote /bin/true' | sudo tee /etc/modprobe.d/nowii.conf >/dev/null; sudo modprobe -r hid_wiimote 2>/dev/null # Linux's own driver keeps putting the MotionPlus to sleep
   sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
   sudo modprobe hid-wiimote 2>/dev/null && echo "with the kernel's own driver"
   rm -f run/wii-*; sudo python3 tools/ci/wiimote.py "$PWD/run" > wii.log 2>&1 &

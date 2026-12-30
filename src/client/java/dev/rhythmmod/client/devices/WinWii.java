@@ -49,6 +49,8 @@ public final class WinWii {
         int BluetoothRemoveDevice(Pointer address);
         int BluetoothGetDeviceInfo(Pointer radio, Pointer info);
     }
+    /** for the log file */
+    static Consumer<String> log = s -> { };
     private static Kernel k;
     private static Config32 cfg;
     private static Bluetooth bt;
@@ -210,7 +212,7 @@ public final class WinWii {
                     bt.BluetoothGetDeviceInfo(r, i); // what Windows thinks of it now: the next call wants to know
                     int e = enable(r, i, hid);
                     if (e == 0) { made[0]++; say.accept("Paired. Windows is setting it up..."); return; }
-                    dev.rhythmmod.RhythmMod.LOG.info("Wii Remote: pairing said {}, connecting said {}, connected {} remembered {} paired {}", no, e, i.getInt(20), i.getInt(24), i.getInt(28));
+                    log.accept("Wii Remote: pairing said " + no + ", connecting said " + e + ", connected " + i.getInt(20) + " remembered " + i.getInt(24) + " paired " + i.getInt(28));
                     // what's left of a try that went wrong stands in the way of the next one
                     if (tried.merge(who, 1, Integer::sum) % 2 == 0) bt.BluetoothRemoveDevice(i.share(8));
                     say.accept("Windows didn't take it (error " + (no != 0 ? no + ", " : "") + e + "). Still trying: press SYNC once more");
