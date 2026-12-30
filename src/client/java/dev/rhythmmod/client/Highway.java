@@ -21,7 +21,7 @@ public final class Highway {
 
     private static final ResourceLocation STAR = RhythmMod.id("textures/gui/star.png");
     static boolean middle(int lane, int lanes) { return (lanes == 5 || lanes == 7 || lanes == 9) && lane == lanes / 2; }
-    static int color(int lane, int lanes) { return middle(lane, lanes) ? GOLD : BY_DIR[Performers.dir(lane, lanes)]; }
+    public static int color(int lane, int lanes) { return middle(lane, lanes) ? GOLD : BY_DIR[Performers.dir(lane, lanes)]; }
 
     private final Session.Player p;
     private final double cx, near, far, w;

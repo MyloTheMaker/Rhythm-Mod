@@ -254,7 +254,6 @@ final class Demo {
     }
     private static String wiiSaid = "";
     private static void touch(String f) { try { java.nio.file.Files.writeString(mc().gameDirectory.toPath().resolve(f), ""); } catch (java.io.IOException e) { RhythmMod.LOG.error("DEMO {}", e.toString()); } }
-    private static Minecraft mc() { return Minecraft.getInstance(); }
     private static void levels(Minecraft mc) {
         if (ticks < 60) return;
         Library.Entry e = find("Level Check");
