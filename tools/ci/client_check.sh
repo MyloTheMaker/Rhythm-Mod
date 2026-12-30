@@ -40,6 +40,12 @@ if [ $MODE = duo ]; then
 fi
 sudo modprobe uinput 2>/dev/null || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uinput; }
 rm -f run/pad-*; sudo python3 tools/ci/pad.py "$PWD/run" > pad.log 2>&1 & sleep 1
+if [ $MODE = wii ]; then
+  sudo modprobe uhid || { sudo apt-get install -y -qq linux-modules-extra-$(uname -r) >/dev/null 2>&1; sudo modprobe uhid; }
+  sudo modprobe hid-wiimote 2>/dev/null && echo "with the kernel's own driver"
+  rm -f run/wii-*; sudo python3 tools/ci/wiimote.py "$PWD/run" > wii.log 2>&1 &
+  python3 tools/ci/rgb_keyboard.py > rgb.log 2>&1 &
+fi
 ( for i in $(seq 100); do sleep 4; curl -s -m 2 http://localhost:36505/ -o page.html && [ -s page.html ] && break; done; for k in 1 2 3 4 5 6; do curl -sN -m 25 "http://localhost:36505/events?w=36&h=5&hat=1" >> hat.txt; done ) &
 python3 tools/ci/adofai_level.py /tmp/lvl && (cd /tmp/lvl && zip -qr "$OLDPWD/$I/level.zip" .)
 [ $MODE = solo ] && DEMO=-Pdemo || DEMO=-Pdemo=$MODE
@@ -47,4 +53,5 @@ python3 tools/ci/adofai_level.py /tmp/lvl && (cd /tmp/lvl && zip -qr "$OLDPWD/$I
 mkdir -p shots; cp run/screenshots/*.png shots/ 2>/dev/null; (cd shots && mogrify -format jpg -quality 82 *.png && rm *.png)
 grep -E "DEMO|Rhythm Mod|rhythmmod|Exception|ERROR|mixin" client.log | grep -viE "realms|telemetry|authlib|narrator|refmap" | cut -c1-260 | head -120
 echo "controller:"; tail -5 pad.log; echo "hat page $(wc -c < page.html) bytes, $(grep -c data hat.txt) pictures, $(grep data hat.txt | sort -u | wc -l) different"
+[ $MODE = wii ] && { echo "remote:"; tail -30 wii.log; echo "keyboard:"; tail -12 rgb.log; }
 grep -q "DEMO finished" client.log

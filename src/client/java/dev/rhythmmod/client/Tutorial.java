@@ -131,15 +131,16 @@ final class Tutorial {
         Performers.start(me.id, me.instrument, 60000 / BEAT, n, me.poses);
     }
 
+    private static String wiiOr(int n, int i) { if (!Pad.wii) return Pad.called(Pad.of(n)[i][0]); int[] b = dev.rhythmmod.client.devices.Wii.of(dev.rhythmmod.client.devices.Wii.way(), n)[i]; return b.length == 0 ? "-" : Pad.called(b[0]); }
     static String key(int lane) { return key(lane, Session.me == null ? 4 : Session.me.part.lanes); }
-    static String key(int lane, int of) { if (Pad.active()) { int[] b = Pad.of(of)[lane]; int at = 0; if (b.length > 1 && !(Pad.there() && b[0] < Pad.RAW)) at = b.length - 1; return b.length == 0 ? "-" : Pad.brief(b[at]); } String s = InputConstants.Type.KEYSYM.getOrCreate(Config.now.keysFor(of)[lane]).getDisplayName().getString(); return s.length() > 5 ? s.substring(0, 5) : s; }
+    static String key(int lane, int of) { if (Pad.active() && Pad.wii) { int[] b = dev.rhythmmod.client.devices.Wii.of(dev.rhythmmod.client.devices.Wii.way(), of)[lane]; return b.length == 0 ? "-" : Pad.brief(b[0]); } if (Pad.active()) { int[] b = Pad.of(of)[lane]; int at = 0; if (b.length > 1 && !(Pad.there() && b[0] < Pad.RAW)) at = b.length - 1; return b.length == 0 ? "-" : Pad.brief(b[at]); } String s = InputConstants.Type.KEYSYM.getOrCreate(Config.now.keysFor(of)[lane]).getDisplayName().getString(); return s.length() > 5 ? s.substring(0, 5) : s; }
 
     static void draw(GuiGraphics g, int width, int height, double t) {
         if (step >= STEPS.size()) return;
         String[] arrows = {"left", "down", "up", "right"};
         String s = STEPS.get(step).text.replace("{way}", Config.now.down ? "down" : "up");
-        for (int i = 0; i < 4; i++) s = s.replace("{" + (i + 1) + "}", Pad.active() ? Pad.called(Pad.of(4)[i][0]) : key(i, 4) + " or the " + arrows[i] + " arrow key");
-        s = s.replace("{5}", Pad.active() ? Pad.called(Pad.of(5)[2][0]) : key(2, 5).equals("Space") ? "the space bar" : key(2, 5));
+        for (int i = 0; i < 4; i++) s = s.replace("{" + (i + 1) + "}", Pad.active() ? wiiOr(4, i) : key(i, 4) + " or the " + arrows[i] + " arrow key");
+        s = s.replace("{5}", Pad.active() ? wiiOr(5, 2) : key(2, 5).equals("Space") ? "the space bar" : key(2, 5));
         if (tries > 0) s = "Let's try that once more. " + s;
         var f = Minecraft.getInstance().font;
         int w = Math.min(230, (int) (width * .42)), x = 12, y = 62;

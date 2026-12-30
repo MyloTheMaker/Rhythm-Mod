@@ -28,7 +28,7 @@ jobs:
           rm -f run/others/*sources*; ls -la run/others
       - run: ./gradlew build --no-daemon
       - timeout-minutes: 23
-        run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || contains(github.event.head_commit.message, 'level]') && 'level' || contains(github.event.head_commit.message, 'weeks]') && 'weeks' || contains(github.event.head_commit.message, 'title]') && 'title' || 'solo') }} 2>&1 | tee check.log
+        run: set -o pipefail; tools/ci/client_check.sh ${{ inputs.mode || (contains(github.event.head_commit.message, 'duo]') && 'duo' || contains(github.event.head_commit.message, 'level]') && 'level' || contains(github.event.head_commit.message, 'weeks]') && 'weeks' || contains(github.event.head_commit.message, 'title]') && 'title' || contains(github.event.head_commit.message, 'wii]') && 'wii' || 'solo') }} 2>&1 | tee check.log
       - name: Pictures on a throwaway branch
         if: always()
         run: |

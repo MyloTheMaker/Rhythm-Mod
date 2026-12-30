@@ -179,7 +179,7 @@ public class TalkScreen extends Screen {
             y += 11;
         }
         if (typed >= w.length() && ticks / 8 % 2 == 0) g.drawString(font, "\u25B6", x1 - 14, height - 25, 0xFF000000 | color, false);
-        g.drawString(font, Pad.active() && Pad.there() ? "A: next   B: skip" : "Enter: next   Esc: skip", x0 + 2, height - 11, 0xFF7F79A3, false);
+        g.drawString(font, Pad.active() && Pad.there() ? Pad.button(Pad.A) + ": next   " + Pad.button(Pad.B) + ": skip" : "Enter: next   Esc: skip", x0 + 2, height - 11, 0xFF7F79A3, false);
         g.pose().popPose();
     }
 }

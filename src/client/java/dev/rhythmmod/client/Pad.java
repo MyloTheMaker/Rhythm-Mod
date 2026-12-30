@@ -29,13 +29,13 @@ final class Pad {
     private static final String[] NAMES = {"A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Home", "L3", "R3", "D-pad up", "D-pad right", "D-pad down", "D-pad left", "LT", "RT", "Stick left", "Stick right", "Stick up", "Stick down", "R-stick left", "R-stick right", "R-stick up", "R-stick down"};
     private static final String[] SHORT = {"A", "B", "X", "Y", "LB", "RB", "Back", "Start", "Home", "L3", "R3", "Up", "Right", "Down", "Left", "LT", "RT", "SL", "SR", "SU", "SD", "RL", "RR", "RU", "RD"};
     /** buttons of controllers nobody knows the layout of: 100 + number, and their other axes */
-    static final int RAW = 100, AXIS = 200;
+    static final int RAW = 100, AXIS = 200, WII = dev.rhythmmod.wii.Remote.BASE;
 
     /** screens with things to pick that aren't buttons */
     interface Spots { List<int[]> spots(); }
 
     static TreeSet<Integer> down = new TreeSet<>();
-    private static TreeSet<Integer> before = new TreeSet<>();
+    private static TreeSet<Integer> before = new TreeSet<>(), menu = new TreeSet<>(), menuBefore = new TreeSet<>();
     /** what the Keys screen does with the next button */
     static IntConsumer catcher;
     private static String name = "";
@@ -46,15 +46,19 @@ final class Pad {
     /** other mods that already move around menus with a controller */
     private static final boolean OTHER = List.of("controlify", "controllable", "midnightcontrols").stream().anyMatch(FabricLoader.getInstance()::isModLoaded);
 
-    static String called(int c) { return c >= AXIS ? "Axis " + ((c - AXIS) / 2 + 1) + ((c & 1) == 0 ? "-" : "+") : c >= RAW ? "Button " + (c - RAW + 1) : c >= 0 && c < NAMES.length ? NAMES[c] : "-"; }
-    static String brief(int c) { return c >= AXIS ? "Ax" + ((c - AXIS) / 2 + 1) + ((c & 1) == 0 ? "-" : "+") : c >= RAW ? String.valueOf(c - RAW + 1) : c >= 0 && c < SHORT.length ? SHORT[c] : "-"; }
+    /** what a gamepad's button is called on the thing that's being used */
+    static String button(int c) { if (wii) { int w = dev.rhythmmod.wii.Remote.which(dev.rhythmmod.client.devices.Wii.way(), c); if (w >= 0) return dev.rhythmmod.wii.Remote.name(w); } return called(c); }
+    /** was a Wii Remote touched last? */
+    static boolean wii;
+    static String called(int c) { return c >= WII ? dev.rhythmmod.wii.Remote.name(c) : c >= AXIS ? "Axis " + ((c - AXIS) / 2 + 1) + ((c & 1) == 0 ? "-" : "+") : c >= RAW ? "Button " + (c - RAW + 1) : c >= 0 && c < NAMES.length ? NAMES[c] : "-"; }
+    static String brief(int c) { return c >= WII ? dev.rhythmmod.wii.Remote.brief(c) : c >= AXIS ? "Ax" + ((c - AXIS) / 2 + 1) + ((c & 1) == 0 ? "-" : "+") : c >= RAW ? String.valueOf(c - RAW + 1) : c >= 0 && c < SHORT.length ? SHORT[c] : "-"; }
     static String controller() { return name; }
     static boolean there() { return !name.isEmpty(); }
     /** was the controller touched last, rather than the keyboard? */
     static boolean active() { return used != 0; }
     static void keyboard() { used = 0; }
-    static boolean justNow() { return used != 0 && System.currentTimeMillis() - used < 160 || !down.isEmpty(); }
-    static String boostName() { return active() ? called(Config.now.padBoost.length > 0 ? Config.now.padBoost[0] : RT) : "Shift"; }
+    static boolean justNow() { return used != 0 && System.currentTimeMillis() - used < 160 || !menu.isEmpty(); }
+    static String boostName() { return wii && active() ? button(dev.rhythmmod.wii.Remote.BOOST) : active() ? called(Config.now.padBoost.length > 0 ? Config.now.padBoost[0] : RT) : "Shift"; }
 
     // ---------------------------------------------------------------- lanes
 
@@ -89,9 +93,9 @@ final class Pad {
 
     private static boolean any(TreeSet<Integer> s, int[] l) { for (int c : l) if (s.contains(c)) return true; return false; }
     /** Which lanes are down. Guitars only play when the strum bar moves. */
-    static boolean[] lanes(int n) { boolean[] b = new boolean[9]; int[][] m = of(n); for (int i = 0; i < n && i < 9; i++) b[i] = any(down, m[i]); return b; }
-    static boolean pressed(int c) { return down.contains(c) && !before.contains(c); }
-    static boolean boost() { for (int c : Config.now.padBoost) if (pressed(c)) return true; return false; }
+    static boolean[] lanes(int n) { boolean[] b = new boolean[9]; int[][] m = of(n); for (int i = 0; i < n && i < 9; i++) b[i] = any(down, m[i]); dev.rhythmmod.client.devices.Wii.lanes(b, n); return b; }
+    static boolean pressed(int c) { return menu.contains(c) && !menuBefore.contains(c); }
+    static boolean boost() { if (dev.rhythmmod.client.devices.Wii.boost(Session.me == null ? 4 : Session.me.part.lanes)) return true; for (int c : Config.now.padBoost) if (down.contains(c) && !before.contains(c)) return true; return false; }
     static boolean strummed() { return pressed(UP) || pressed(DOWN); }
 
     // ---------------------------------------------------------------- reading them
@@ -106,14 +110,22 @@ final class Pad {
             boolean known = GLFW.glfwJoystickIsGamepad(j);
             String n = known ? GLFW.glfwGetGamepadName(j) : GLFW.glfwGetJoystickName(j);
             if (n == null) n = "Controller";
+            if (n.contains("RVL-CNT") || n.startsWith("Nintendo Wii Remote")) { if (dev.rhythmmod.client.devices.Wii.WINDOWS || dev.rhythmmod.client.devices.Wii.there()) continue; } // we read those ourselves, and better
             // some keyboards, mice and headsets call themselves joysticks
             if (!known && n.toLowerCase().matches(".*(keyboard|mouse|headset|touchpad|consumer|system control|virtual device).*")) continue;
             int had = now.size();
             if (known) pad(j, now); else raw(j, n, now);
             if (found.isEmpty() || now.size() > had) found = n;
         }
-        name = found;
+        List<Integer> fresh2 = new ArrayList<>();
+        menuBefore = menu;
+        menu = new TreeSet<>(now);
+        boolean wiiNow = dev.rhythmmod.client.devices.Wii.frame(menu, fresh2);
+        if (wiiNow) { wii = true; used = System.currentTimeMillis(); } else if (!now.isEmpty()) wii = false;
+        if (wii && !dev.rhythmmod.client.devices.Wii.there()) wii = false;
+        name = found.isEmpty() || wii ? dev.rhythmmod.client.devices.Wii.there() ? dev.rhythmmod.client.devices.Wii.title() : found : found;
         down = now;
+        if (catcher != null && !fresh2.isEmpty()) { IntConsumer k = catcher; k.accept(fresh2.get(0)); return; }
         boolean fresh = false;
         for (int c : now) if (!before.contains(c)) fresh = true;
         if (!now.isEmpty()) used = System.currentTimeMillis();
@@ -163,10 +175,10 @@ final class Pad {
         // the left stick moves the pointer, everything else jumps
         double sx = 0, sy = 0;
         for (int j = GLFW.GLFW_JOYSTICK_1; j <= GLFW.GLFW_JOYSTICK_LAST; j++) if (GLFW.glfwJoystickPresent(j) && GLFW.glfwJoystickIsGamepad(j)) try (GLFWGamepadState g = GLFWGamepadState.calloc()) { if (GLFW.glfwGetGamepadState(j, g)) { sx = Math.abs(g.axes(0)) > .2 ? g.axes(0) : sx; sy = Math.abs(g.axes(1)) > .2 ? g.axes(1) : sy; } }
-        if (down.isEmpty() && before.isEmpty() && sx == 0 && sy == 0) return;
+        if (menu.isEmpty() && menuBefore.isEmpty() && sx == 0 && sy == 0) return;
         if (cx < 0 || cx > s.width || cy > s.height) { cx = s.width * .7; cy = s.height * .5; }
         if (sx != 0 || sy != 0) { used = System.currentTimeMillis(); point(mc, s, cx + sx * Math.abs(sx) * 5, cy + sy * Math.abs(sy) * 5); }
-        int go = down.contains(UP) ? UP : down.contains(DOWN) ? DOWN : down.contains(LEFT) ? LEFT : down.contains(RIGHT) ? RIGHT : -1;
+        int go = menu.contains(UP) ? UP : menu.contains(DOWN) ? DOWN : menu.contains(LEFT) ? LEFT : menu.contains(RIGHT) ? RIGHT : -1;
         long now = System.currentTimeMillis();
         if (go >= 0 && (go != going || now > again)) { again = now + (go != going ? 330 : 95); going = go; jump(mc, s, go); }
         if (go < 0) going = -1;

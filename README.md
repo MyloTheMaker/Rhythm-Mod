@@ -54,6 +54,16 @@ Plug one in or connect it, before or during the game. No other mod is needed.
 - **Menus** of this mod: D-pad jumps from button to button, the left stick moves the pointer, A picks, B goes back, Y plays the song, LB and RB scroll. If you have Controlify, Controllable or MidnightControls, the menus are left to them.
 - **Settings > Keys and controllers** sets the buttons for 4 to 9 lanes and shows what the controller sends, so arcade sticks, dance mats and drums that the computer doesn't know can be set up too. **Strum** is for guitars: hold the notes and play them with the strum bar.
 
+### Wii Remotes
+
+Windows asks for a PIN that nobody can type: it's the computer's own Bluetooth address, as raw bytes. The mod sends it for you.
+
+1. **Settings > Keys and controllers > Wii Remote > Connect one...**, and press **Connect**.
+2. Take off the battery cover and press the small red **SYNC** button. The four lights blink while it looks.
+3. That's it. Next time, any button on the remote connects it again. If one was paired before and won't come back, press **Forget them all** and start over.
+
+Hold it sideways (D-pad left, 1 and 2 right) or upright, or plug in a **Nunchuk**, **Classic Controller**, **Guitar Hero guitar or drums**, or **Taiko drum**. Each has its own lanes, which you can change. Up to four remotes work at once, and the **Wii U Pro Controller** connects the same way. Two quick shakes start Overdrive. Linux works too if your user may read the remote (a udev rule for `hidraw`, vendor `057e`); Macs can't pair Wii Remotes any more. Don't use Dolphin at the same time.
+
 ## Special notes and song events
 
 Songs can have more than plain notes. They come from the mods and games you import, from the built-in song **Glitch in the System**, and from twists.
@@ -174,6 +184,8 @@ Not shown: background videos, and the parts only the game itself can do (particl
 Things that haven't been tried on enough real hardware yet are in Settings > **Experimental**, and in the code in `client/experimental`. All of it is off until you turn it on.
 
 ### LED hat
+
+**Keyboard lights** puts the song on an RGB keyboard. Your keys brighten as notes come, hits ripple outwards, the number row shows how you're doing and the F keys show Overdrive. It finds Razer keyboards through Synapse, Logitech G keyboards through G HUB, and any other brand through [OpenRGB](https://openrgb.org) with its SDK server started. When you leave the mod's screens, the keyboard gets its own lights back.
 
 Settings > Experimental > **LED hat** > On, then **Connect the hat**. A page opens in your browser; press Connect there and keep it open. It needs a computer with Bluetooth, and Chrome or Edge. Off by default, and only this computer can reach the page.
 

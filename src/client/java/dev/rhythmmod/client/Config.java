@@ -23,6 +23,12 @@ public final class Config {
     /** controller buttons for 4 to 9 lanes (null = the normal ones), and for Overdrive */
     public int[][][] pads;
     public int[] padBoost = {Pad.RT, Pad.LT};
+    /** Wii Remotes: look for them, how one is held, whether shaking it starts Overdrive, and the player's own lanes for each way to hold it */
+    public boolean wii = true, wiiShake = true;
+    public String wiiHold = "sideways";
+    public java.util.Map<String, int[][]> wiiLanes = new java.util.HashMap<>();
+    /** the song on the keyboard's own lights */
+    public boolean keyLights = false;
     public double speed = 1, volume = .8, delay = 0, cover = .45;
     public int hatPort = 36505;
     /** keys for 4, 5, ... 9 lanes */
@@ -44,6 +50,8 @@ public final class Config {
         if (now.diff == null) now.diff = "normal";
         if (now.twists == null) now.twists = new java.util.TreeSet<>();
         now.twists.retainAll(dev.rhythmmod.song.Twists.ALL.keySet());
+        if (now.wiiHold == null) now.wiiHold = "sideways";
+        if (now.wiiLanes == null) now.wiiLanes = new java.util.HashMap<>();
         if (now.padBoost == null) now.padBoost = new Config().padBoost;
         now.scene = Math.max(0, Math.min(2, now.scene));
         now.effects = Math.max(0, Math.min(2, now.effects));

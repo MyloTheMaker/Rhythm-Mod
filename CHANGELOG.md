@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+- Wii Remotes work, and you connect them in the game: Settings > Keys and controllers > Wii Remote. Press Connect, then the red SYNC button on the remote. No PIN. After that, any button on it connects it again (Windows; on Linux too if you may read it)
+- Every button is read by its own name, however short the press. Hold it sideways or upright, or plug in a Nunchuk, a Classic Controller, a Guitar Hero guitar or drums, or a Taiko drum: each has its own lanes, and you can change them. The Wii U Pro Controller works too
+- Shake a remote twice for Overdrive, or make a swing one of your lanes
+- RGB keyboards: Settings > Experimental > Keyboard lights. Your keys light up as notes come, hits ripple over the keyboard, the number row shows how you're doing and the F keys show Overdrive. Works with Razer Synapse, Logitech G HUB, and OpenRGB for every other brand
+- New song: Little Red Button
+
 ## [1.5.0]
 
 - Week 4: Out of Orbit, with three new songs that are levels like in A Dance of Fire and Ice, story included. One button, and a road that bends, speeds up, turns upside down and ends with three planets

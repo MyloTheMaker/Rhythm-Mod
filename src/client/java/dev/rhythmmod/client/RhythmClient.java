@@ -4,6 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.rhythmmod.Chunk;
 import dev.rhythmmod.Msg;
 import dev.rhythmmod.RhythmMod;
+import dev.rhythmmod.client.devices.KeyLights;
+import dev.rhythmmod.client.devices.Wii;
 import dev.rhythmmod.client.experimental.HatLink;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +52,7 @@ public final class RhythmClient implements ClientModInitializer {
             Stagehand.tick(mc);
             if (Demo.ON) Demo.tick(mc);
         });
-        WorldRenderEvents.START.register(c -> { Pad.frame(); Pad.menu(Minecraft.getInstance()); Session.frame(); Preview.frame(); Theme.frame(); HatLink.draw(); });
+        WorldRenderEvents.START.register(c -> { Pad.frame(); Pad.menu(Minecraft.getInstance()); Session.frame(); Preview.frame(); Theme.frame(); HatLink.draw(); KeyLights.frame(); });
         HudRenderCallback.EVENT.register((g, d) -> audience(g));
 
         List<ResourceLocation> props = new ArrayList<>();
@@ -59,7 +61,7 @@ public final class RhythmClient implements ClientModInitializer {
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> { if (renderer instanceof PlayerRenderer r) { helper.register(new InstrumentLayer(r)); helper.register(new AuraLayer(r)); } });
         ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> {
             // without a world nothing else gives these their turn
-            ScreenEvents.beforeRender(s).register((x, g, mx, my, d) -> { if (mc.level == null) { Pad.frame(); Pad.menu(mc); Preview.frame(); Theme.frame(); } });
+            ScreenEvents.beforeRender(s).register((x, g, mx, my, d) -> { if (mc.level == null) { Pad.frame(); Pad.menu(mc); Preview.frame(); Theme.frame(); KeyLights.frame(); } });
             if (s.getClass() == net.minecraft.client.gui.screens.TitleScreen.class) net.fabricmc.fabric.api.client.screen.v1.Screens.getButtons(s).add(net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("Encore menu"), b -> mc.setScreen(new EncoreTitle())).bounds(4, 4, 84, 20).build());
         });
         ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> { ScreenEvents.afterRender(s).register((x, g, mx, my, d) -> Pad.draw(g, x)); if (s.getClass().getName().startsWith("dev.rhythmmod.")) { ScreenMouseEvents.beforeMouseClick(s).register((x, mx, my, b) -> { if (!Pad.justNow()) Pad.keyboard(); }); ScreenKeyboardEvents.beforeKeyPress(s).register((x, k, c, m) -> { if (!Pad.justNow()) Pad.keyboard(); }); } });
@@ -69,6 +71,8 @@ public final class RhythmClient implements ClientModInitializer {
         });
         Library.start();
         if (Config.now.hat) HatLink.set(true);
+        if (Config.now.keyLights) KeyLights.set(true);
+        Wii.start();
     }
 
     public static boolean themed() { return Theme.on(); }

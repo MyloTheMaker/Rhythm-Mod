@@ -1,0 +1,29 @@
+# The Windows part of reading Wii Remotes, on a real Windows. Only when the commit message says [windows-check].
+name: windows-check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[windows-check]')
+    runs-on: windows-latest
+    timeout-minutes: 12
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          curl -sSfLO https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.14.0/jna-5.14.0.jar
+          curl -sSfLO https://repo1.maven.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.jar
+          mkdir -p w out
+          set +e
+          { javac -d w -cp "jna-5.14.0.jar;gson-2.10.1.jar" $(find src/main/java/dev/rhythmmod/song src/main/java/dev/rhythmmod/wii src/main/java/dev/rhythmmod/lights src/test -name '*.java') src/client/java/dev/rhythmmod/client/devices/WinWii.java tools/ci/windows/WinCheck.java && java -cp "w;jna-5.14.0.jar;gson-2.10.1.jar" dev.rhythmmod.client.devices.WinCheck; } > out/windows.txt 2>&1; code=$?
+          cat out/windows.txt
+          echo "$([ $code = 0 ] && echo success || echo failure) $GITHUB_SHA" > out/status.txt
+          cd out && git init -q -b ci-windows && git add -A && git -c user.name=ci -c user.email=ci@localhost commit -qm "Windows check"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD
+          exit $code

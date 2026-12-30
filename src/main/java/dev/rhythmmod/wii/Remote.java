@@ -1,0 +1,298 @@
+package dev.rhythmmod.wii;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * A Wii Remote and whatever is plugged into it: Nunchuk, Classic Controller, the Guitar Hero guitar and drums, the Taiko drum, and the
+ * Wii U Pro Controller, which talks the same way. Nothing in here knows how the bytes get here (see Link) or about the game.
+ */
+public final class Remote {
+    /** Where the reports come from. read gives back null when there's nothing yet; the first byte is the kind of report. */
+    public interface Link extends AutoCloseable { byte[] read(int ms) throws IOException; void write(byte[] b) throws IOException; @Override void close(); }
+
+    /** what each button is called here; the numbers start where those of other controllers end */
+    public static final int BASE = 300, UP = 300, DOWN = 301, LEFT = 302, RIGHT = 303, A = 304, B = 305, ONE = 306, TWO = 307, PLUS = 308, MINUS = 309, HOME = 310,
+        C = 311, Z = 312, NL = 313, NR = 314, NU = 315, ND = 316,
+        CA = 317, CB = 318, CX = 319, CY = 320, CL = 321, CR = 322, CZL = 323, CZR = 324, CPLUS = 325, CMINUS = 326, CHOME = 327, CUP = 328, CDOWN = 329, CLEFT = 330, CRIGHT = 331, SL = 332, SR = 333, SU = 334, SD = 335, TL = 336, TR = 337, TU = 338, TD = 339,
+        GREEN = 340, RED = 341, YELLOW = 342, BLUE = 343, ORANGE = 344, STRUM_UP = 345, STRUM_DOWN = 346, WHAMMY = 347, GL = 348, GR = 349,
+        DRED = 350, DYELLOW = 351, DBLUE = 352, DORANGE = 353, DGREEN = 354, BASS = 355,
+        RIM_L = 356, DON_L = 357, DON_R = 358, RIM_R = 359, SWING = 360, TILT = 364;
+    private static final String[] NAMES = {"D-pad up", "D-pad down", "D-pad left", "D-pad right", "A", "B", "1", "2", "+", "-", "Home", "C", "Z", "Stick left", "Stick right", "Stick up", "Stick down",
+        "a", "b", "x", "y", "L", "R", "ZL", "ZR", "+", "-", "Home", "D-pad up", "D-pad down", "D-pad left", "D-pad right", "Stick left", "Stick right", "Stick up", "Stick down", "R-stick left", "R-stick right", "R-stick up", "R-stick down",
+        "Green", "Red", "Yellow", "Blue", "Orange", "Strum up", "Strum down", "Whammy", "Stick left", "Stick right", "Red pad", "Yellow cymbal", "Blue pad", "Orange cymbal", "Green pad", "Pedal",
+        "Left rim", "Left drum", "Right drum", "Right rim", "Swing", "Swing remote 2", "Swing remote 3", "Swing remote 4", "Tilt"};
+    private static final String[] SHORT = {"Up", "Down", "Left", "Right", "A", "B", "1", "2", "+", "-", "Home", "C", "Z", "SL", "SR", "SU", "SD", "a", "b", "x", "y", "L", "R", "ZL", "ZR", "+", "-", "Home", "Up", "Down", "Left", "Right", "SL", "SR", "SU", "SD", "RL", "RR", "RU", "RD",
+        "Green", "Red", "Yell.", "Blue", "Oran.", "St.U", "St.D", "Wham", "SL", "SR", "Red", "Yell.", "Blue", "Oran.", "Green", "Pedal", "RimL", "DrumL", "DrumR", "RimR", "Swing", "Sw. 2", "Sw. 3", "Sw. 4", "Tilt"};
+    public static boolean ours(int c) { return c >= BASE && c < BASE + NAMES.length; }
+    public static String name(int c) { return ours(c) ? NAMES[c - BASE] : "-"; }
+    public static String brief(int c) { return ours(c) ? SHORT[c - BASE] : "-"; }
+
+    /** How it's held or what it's plugged into. */
+    public enum Way {
+        SIDEWAYS("Sideways"), UPRIGHT("Upright"), NUNCHUK("With Nunchuk"), CLASSIC("Classic Controller"), GUITAR("Guitar"), DRUMS("Drums"), TAIKO("Taiko drum");
+        public final String title;
+        Way(String t) { title = t; }
+    }
+    public enum Ext { NONE, WAITING, NUNCHUK, CLASSIC, GUITAR, DRUMS, TAIKO, PRO, UNKNOWN }
+
+    // ---------------------------------------------------------------- what the buttons do
+
+    /** In menus: which button of an ordinary gamepad (GLFW's numbers) this one stands for. 99 starts Overdrive. */
+    public static final int BOOST = 99;
+    private static final Map<Integer, Integer> SIDE = Map.of(UP, 14, DOWN, 12, LEFT, 13, RIGHT, 11, TWO, 0, ONE, 1, A, 3, B, BOOST, MINUS, 2, PLUS, 7),
+        HAND = Map.of(UP, 11, DOWN, 13, LEFT, 14, RIGHT, 12, A, 0, B, 1, ONE, 3, TWO, 2, MINUS, BOOST, PLUS, 7),
+        MORE = Map.ofEntries(Map.entry(HOME, 7), Map.entry(C, 3), Map.entry(Z, 2), Map.entry(NL, 14), Map.entry(NR, 12), Map.entry(NU, 11), Map.entry(ND, 13),
+            Map.entry(CA, 0), Map.entry(CB, 1), Map.entry(CX, 3), Map.entry(CY, 2), Map.entry(CL, 4), Map.entry(CR, 5), Map.entry(CZL, BOOST), Map.entry(CZR, BOOST), Map.entry(CPLUS, 7), Map.entry(CMINUS, 6), Map.entry(CHOME, 7), Map.entry(CUP, 11), Map.entry(CDOWN, 13), Map.entry(CLEFT, 14), Map.entry(CRIGHT, 12), Map.entry(SL, 14), Map.entry(SR, 12), Map.entry(SU, 11), Map.entry(SD, 13),
+            Map.entry(GREEN, 0), Map.entry(RED, 1), Map.entry(YELLOW, 2), Map.entry(BLUE, 3), Map.entry(STRUM_UP, 11), Map.entry(STRUM_DOWN, 13), Map.entry(GL, 14), Map.entry(GR, 12), Map.entry(TILT, BOOST),
+            Map.entry(DGREEN, 0), Map.entry(DRED, 1), Map.entry(DYELLOW, 11), Map.entry(DBLUE, 13), Map.entry(DORANGE, 3), Map.entry(BASS, BOOST), Map.entry(DON_R, 0), Map.entry(DON_L, 13), Map.entry(RIM_L, 14), Map.entry(RIM_R, 12));
+    public static int means(Way w, int c) { Integer m = (w == Way.SIDEWAYS ? SIDE : HAND).get(c); if (m == null) m = MORE.get(c); return m == null ? -1 : m; }
+    /** The button that stands for one of a gamepad's, to say its name. */
+    public static int which(Way w, int pad) {
+        int[] first = switch (w) { case CLASSIC -> new int[]{CA, CB, CX, CY, CL, CR, CZR, CPLUS, CMINUS}; case GUITAR -> new int[]{GREEN, RED, YELLOW, BLUE, MINUS}; case DRUMS -> new int[]{DGREEN, DRED, DORANGE, TWO, MINUS}; case TAIKO -> new int[]{DON_R}; default -> new int[0]; };
+        for (int c : first) if (means(w, c) == pad) return c;
+        for (int c : new int[]{TWO, ONE, A, B, PLUS, MINUS, UP, DOWN, LEFT, RIGHT, C, Z}) if (means(w, c) == pad) return c;
+        return -1;
+    }
+
+    /** What the lanes are when nobody changed them. */
+    public static int[][] lanes(Way w, int n) {
+        int[][] m = switch (w) {
+            case SIDEWAYS -> switch (n) { // as you see it when you hold it like an old gamepad: up is on the left
+                case 4 -> new int[][]{{UP}, {LEFT}, {RIGHT, ONE}, {DOWN, TWO}};
+                case 5 -> new int[][]{{UP}, {LEFT}, {A}, {RIGHT, ONE}, {DOWN, TWO}};
+                case 6 -> new int[][]{{UP}, {LEFT, RIGHT}, {DOWN}, {A}, {ONE}, {TWO}};
+                case 7 -> new int[][]{{UP}, {LEFT, RIGHT}, {DOWN}, {B}, {A}, {ONE}, {TWO}};
+                case 8 -> new int[][]{{UP}, {LEFT}, {RIGHT}, {DOWN}, {B}, {A}, {ONE}, {TWO}};
+                default -> new int[][]{{UP}, {LEFT}, {RIGHT}, {DOWN}, {MINUS}, {B}, {A}, {ONE}, {TWO}};
+            };
+            case UPRIGHT -> switch (n) {
+                case 4 -> new int[][]{{LEFT}, {DOWN}, {UP}, {RIGHT}};
+                case 5 -> new int[][]{{LEFT}, {DOWN}, {A}, {UP}, {RIGHT}};
+                case 6 -> new int[][]{{LEFT}, {DOWN, UP}, {RIGHT}, {A}, {ONE}, {TWO}};
+                case 7 -> new int[][]{{LEFT}, {DOWN, UP}, {RIGHT}, {A}, {B}, {ONE}, {TWO}};
+                case 8 -> new int[][]{{LEFT}, {DOWN}, {UP}, {RIGHT}, {A}, {B}, {ONE}, {TWO}};
+                default -> new int[][]{{LEFT}, {DOWN}, {UP}, {RIGHT}, {MINUS}, {A}, {B}, {ONE}, {TWO}};
+            };
+            case NUNCHUK -> switch (n) {
+                case 4 -> new int[][]{{C, LEFT, NL}, {Z, DOWN, ND}, {A, UP, NU}, {B, RIGHT, NR}};
+                case 5 -> new int[][]{{NL, LEFT}, {C, DOWN}, {Z}, {A, UP}, {B, RIGHT}};
+                case 6 -> new int[][]{{NL}, {C}, {Z}, {A}, {B}, {RIGHT}};
+                case 7 -> new int[][]{{NL}, {NR}, {C}, {Z}, {LEFT}, {A}, {B}};
+                case 8 -> new int[][]{{NL}, {NR}, {C}, {Z}, {LEFT}, {RIGHT}, {A}, {B}};
+                default -> new int[][]{{NL}, {NR}, {C}, {Z}, {UP}, {LEFT}, {RIGHT}, {A}, {B}};
+            };
+            case CLASSIC -> switch (n) {
+                case 4 -> new int[][]{{CLEFT, CY, SL}, {CDOWN, CB, SD}, {CUP, CX, SU}, {CRIGHT, CA, SR}};
+                case 5 -> new int[][]{{CLEFT, CY, SL}, {CDOWN, CB, SD}, {CL, CR}, {CUP, CX, SU}, {CRIGHT, CA, SR}};
+                case 6 -> new int[][]{{CLEFT}, {CDOWN, CUP}, {CRIGHT}, {CY}, {CB, CX}, {CA}};
+                case 7 -> new int[][]{{CLEFT}, {CDOWN, CUP}, {CRIGHT}, {CL, CR}, {CY}, {CB, CX}, {CA}};
+                case 8 -> new int[][]{{CLEFT}, {CDOWN}, {CUP}, {CRIGHT}, {CY}, {CB}, {CX}, {CA}};
+                default -> new int[][]{{CLEFT}, {CDOWN}, {CUP}, {CRIGHT}, {CL, CR}, {CY}, {CB}, {CX}, {CA}};
+            };
+            case GUITAR -> new int[][]{{GREEN}, {RED}, {YELLOW}, {BLUE}, {ORANGE}, {UP}, {LEFT}, {RIGHT}, {DOWN}};
+            case DRUMS -> n == 4 ? new int[][]{{DRED}, {DYELLOW, DBLUE}, {DORANGE}, {DGREEN}} : new int[][]{{DRED}, {DYELLOW}, {DBLUE}, {DORANGE}, {DGREEN}, {BASS}, {A}, {ONE}, {TWO}};
+            case TAIKO -> n == 5 ? new int[][]{{RIM_L}, {DON_L}, {A}, {DON_R}, {RIM_R}} : new int[][]{{RIM_L}, {DON_L}, {DON_R}, {RIM_R}, {A}, {B}, {ONE}, {TWO}, {PLUS}};
+        };
+        int[][] out = new int[Math.max(1, n)][];
+        for (int i = 0; i < out.length; i++) out[i] = i < m.length ? m[i] : new int[0];
+        return out;
+    }
+
+    // ---------------------------------------------------------------- reading it
+
+    private final Link link;
+    public final int slot;
+    /** a battery from 0 to 100, or -1 while it hasn't said */
+    public volatile int battery = -1;
+    public volatile Ext ext = Ext.NONE;
+    public volatile boolean open = true;
+    /** has it said anything at all? */
+    public volatile boolean alive;
+    public volatile long heard = System.nanoTime();
+    private final TreeSet<Integer> held = new TreeSet<>(), since = new TreeSet<>();
+    private int step, tries, idle;
+    private long stepAt, swingAt, swingOff, tiltAt, askedAt;
+    private volatile boolean wanted;
+    private boolean plugged, shaking, tilted, rumble;
+    private double cx = 128, cy = 128;
+    private boolean centred;
+
+    public Remote(Link link, int slot) { this.link = link; this.slot = slot; }
+
+    public Way way(String hold) {
+        return switch (ext) { case NUNCHUK -> Way.NUNCHUK; case CLASSIC, PRO -> Way.CLASSIC; case GUITAR -> Way.GUITAR; case DRUMS -> Way.DRUMS; case TAIKO -> Way.TAIKO; default -> "upright".equals(hold) ? Way.UPRIGHT : Way.SIDEWAYS; };
+    }
+    /** What's down now, and everything that was pressed since the last time somebody asked, however short: a drum hit is over before the next picture. */
+    public List<Integer> take() { synchronized (held) { TreeSet<Integer> all = new TreeSet<>(held); all.addAll(since); since.clear(); return new ArrayList<>(all); } }
+    public List<Integer> down() { synchronized (held) { return new ArrayList<>(held); } }
+
+    /** Until it's gone. */
+    public void run() {
+        try {
+            send(0x15, 0);
+            while (open) {
+                byte[] r = link.read(100);
+                long now = System.nanoTime();
+                if (r != null && r.length > 0) { idle = 0; heard = now; alive = true; take(r, now); }
+                else if (now - heard > 3_000_000_000L) { // is it still there?
+                    if (++idle > 4) throw new IOException("it doesn't answer");
+                    heard = now - 2_000_000_000L;
+                    send(0x15, 0);
+                }
+                later(now);
+            }
+        } catch (IOException | RuntimeException e) { lost = e.getMessage() == null ? e.toString() : e.getMessage(); }
+        close();
+    }
+    public volatile String lost = "";
+    public void close() { if (!open) return; open = false; synchronized (held) { held.clear(); } link.close(); }
+
+    private synchronized void send(int kind, int... b) throws IOException {
+        if (kind == 0x15) wanted = true;
+        byte[] r = new byte[22];
+        r[0] = (byte) kind;
+        for (int i = 0; i < b.length; i++) r[i + 1] = (byte) b[i];
+        if (rumble) r[1] |= 1; // every report says whether it buzzes
+        link.write(r);
+    }
+    private void poke(int at, int v) throws IOException { send(0x16, 4, 0xA4, 0, at, 1, v); }
+    /** Which of the four lights is on. */
+    private void light() throws IOException { send(0x11, 0x10 << (slot & 3)); }
+    public void buzz(int ms) {
+        Thread t = new Thread(() -> { try { rumble = true; light(); Thread.sleep(ms); } catch (Exception e) { /* gone, or going */ } finally { rumble = false; try { if (open) light(); } catch (IOException e) { /* gone */ } } }, "Wii Remote buzz");
+        t.setDaemon(true);
+        t.start();
+    }
+    /** What it should keep telling us: buttons and movement, and the bytes of what's plugged in. */
+    private void mode() throws IOException { send(0x12, 4, ext == Ext.PRO ? 0x34 : ext == Ext.NONE ? 0x31 : 0x35); }
+
+    private void ask(int s, long now) throws IOException {
+        step = s;
+        stepAt = now;
+        switch (s) {
+            case 1 -> poke(0xF0, 0x55); // no encryption, please
+            case 2 -> poke(0xFB, 0);
+            case 3 -> send(0x17, 4, 0xA4, 0, 0xFA, 0, 6); // who are you?
+            case 4 -> poke(0xFE, 1); // the plain format, for newer Classic Controllers
+            default -> { }
+        }
+    }
+    private void later(long now) throws IOException {
+        if (step > 0 && now - stepAt > 350_000_000L) {
+            if (++tries > 12) { step = 0; ext = Ext.UNKNOWN; mode(); } else ask(tries % 4 == 0 ? 1 : step, now);
+        }
+        if (alive && step == 0 && now - askedAt > 60_000_000_000L) { askedAt = now; send(0x15, 0); } // the battery, once a minute
+        synchronized (held) { if (swingOff != 0 && now > swingOff) { swingOff = 0; held.remove(SWING + (slot & 3)); } }
+    }
+
+    private static int u(byte[] r, int i) { return i < r.length ? r[i] & 255 : 0; }
+    private void take(byte[] r, long now) throws IOException {
+        int kind = u(r, 0);
+        if (kind < 0x20 || kind > 0x37 && kind != 0x3E && kind != 0x3F) return;
+        TreeSet<Integer> n = new TreeSet<>();
+        if (ext != Ext.PRO) core(r, n);
+        switch (kind) {
+            case 0x20 -> { // how it is: also comes by itself when something is plugged in or out, and then it waits to be told the mode again
+                battery = Math.min(100, u(r, 6) * 100 / 200);
+                boolean in = (u(r, 3) & 2) != 0;
+                askedAt = now;
+                if (!in) { ext = Ext.NONE; step = 0; } else if (!plugged || ext == Ext.UNKNOWN || ext == Ext.NONE || !wanted && step == 0) { ext = Ext.WAITING; tries = 0; centred = false; ask(1, now); }
+                plugged = in;
+                wanted = false;
+                light();
+                mode();
+                put(n, null);
+            }
+            case 0x22 -> { if (u(r, 3) == 0x16 && step > 0) { if (u(r, 4) != 0) return; if (step == 1) ask(2, now); else if (step == 2) ask(3, now); else if (step == 4) { step = 0; ext = Ext.CLASSIC; mode(); } } }
+            case 0x21 -> { if (step == 3 && u(r, 4) == 0 && u(r, 5) == 0xFA) { if ((u(r, 3) & 15) != 0) return; who(r, now); } }
+            case 0x30 -> put(n, null);
+            case 0x31 -> { move(r, now); put(n, null); }
+            case 0x34 -> { more(r, 3, n); put(n, r); }
+            case 0x35 -> { move(r, now); more(r, 6, n); put(n, r); }
+            default -> { }
+        }
+    }
+    private void who(byte[] r, long now) throws IOException {
+        int a = u(r, 6), f = u(r, 10), t = u(r, 11);
+        if (f == 0xFF && t == 0xFF) return; // not ready yet
+        if (t == 1 && f != 1) { ask(4, now); return; }
+        ext = f == 0 && t == 0 ? Ext.NUNCHUK : t == 1 ? Ext.CLASSIC : t == 3 && a == 0 ? Ext.GUITAR : t == 3 && a == 1 ? Ext.DRUMS : t == 0x11 ? Ext.TAIKO : t == 0x20 ? Ext.PRO : Ext.UNKNOWN;
+        step = 0;
+        mode();
+    }
+    private static void bit(TreeSet<Integer> s, int v, int mask, int code) { if ((v & mask) != 0) s.add(code); }
+    private static void core(byte[] r, TreeSet<Integer> s) {
+        int a = u(r, 1), b = u(r, 2);
+        bit(s, a, 1, LEFT); bit(s, a, 2, RIGHT); bit(s, a, 4, DOWN); bit(s, a, 8, UP); bit(s, a, 16, PLUS);
+        bit(s, b, 1, TWO); bit(s, b, 2, ONE); bit(s, b, 4, B); bit(s, b, 8, A); bit(s, b, 16, MINUS); bit(s, b, 128, HOME);
+    }
+    private boolean was(int c) { synchronized (held) { return held.contains(c); } }
+    /** A stick counts as pushed from halfway, and lets go a little later than it caught. */
+    private void side(TreeSet<Integer> s, double v, int less, int more) { if (-v > (was(less) ? .38 : .52)) s.add(less); if (v > (was(more) ? .38 : .52)) s.add(more); }
+
+    private void more(byte[] r, int at, TreeSet<Integer> s) {
+        boolean nothing = true;
+        for (int i = 0; i < 6; i++) if (u(r, at + i) != 0xFF) nothing = false;
+        if (nothing) { synchronized (held) { for (int c : held) if (c >= C && c < SWING) s.add(c); } return; } // it skipped one: as before
+        int e = ~u(r, at + 4) & 255, f = ~u(r, at + 5) & 255; // pressed is 0
+        switch (ext) {
+            case NUNCHUK -> {
+                double x = u(r, at), y = u(r, at + 1);
+                if (!centred) { centred = true; cx = x > 90 && x < 166 ? x : 128; cy = y > 90 && y < 166 ? y : 128; }
+                side(s, (x - cx) / 95, NL, NR); side(s, (y - cy) / 95, ND, NU);
+                bit(s, f, 1, Z); bit(s, f, 2, C);
+            }
+            case CLASSIC -> {
+                int a = u(r, at), b = u(r, at + 1), c = u(r, at + 2);
+                side(s, ((a & 63) - 32) / 26.0, SL, SR); side(s, ((b & 63) - 32) / 26.0, SD, SU);
+                side(s, ((a >> 3 & 0x18 | b >> 5 & 6 | c >> 7) - 16) / 13.0, TL, TR); side(s, ((c & 31) - 16) / 13.0, TD, TU);
+                bit(s, e, 128, CRIGHT); bit(s, e, 64, CDOWN); bit(s, e, 32, CL); bit(s, e, 16, CMINUS); bit(s, e, 8, CHOME); bit(s, e, 4, CPLUS); bit(s, e, 2, CR);
+                bit(s, f, 128, CZL); bit(s, f, 64, CB); bit(s, f, 32, CY); bit(s, f, 16, CA); bit(s, f, 8, CX); bit(s, f, 4, CZR); bit(s, f, 2, CLEFT); bit(s, f, 1, CUP);
+            }
+            case PRO -> {
+                double[] v = new double[4];
+                for (int i = 0; i < 4; i++) v[i] = ((u(r, at + i * 2) | u(r, at + i * 2 + 1) << 8) - 2048) / 1100.0;
+                side(s, v[0], SL, SR); side(s, v[1], TL, TR); side(s, v[2], SD, SU); side(s, v[3], TD, TU);
+                e = ~u(r, at + 8) & 255; f = ~u(r, at + 9) & 255;
+                bit(s, e, 128, CRIGHT); bit(s, e, 64, CDOWN); bit(s, e, 32, CL); bit(s, e, 16, CMINUS); bit(s, e, 8, CHOME); bit(s, e, 4, CPLUS); bit(s, e, 2, CR);
+                bit(s, f, 128, CZL); bit(s, f, 64, CB); bit(s, f, 32, CY); bit(s, f, 16, CA); bit(s, f, 8, CX); bit(s, f, 4, CZR); bit(s, f, 2, CLEFT); bit(s, f, 1, CUP);
+            }
+            case GUITAR -> {
+                side(s, ((u(r, at) & 63) - 32) / 26.0, GL, GR);
+                bit(s, e, 64, STRUM_DOWN); bit(s, e, 16, MINUS); bit(s, e, 4, PLUS);
+                bit(s, f, 128, ORANGE); bit(s, f, 64, RED); bit(s, f, 32, BLUE); bit(s, f, 16, GREEN); bit(s, f, 8, YELLOW); bit(s, f, 1, STRUM_UP);
+                if ((u(r, at + 3) & 31) > 24) s.add(WHAMMY);
+                if (tilted) s.add(TILT);
+            }
+            case DRUMS -> {
+                bit(s, e, 16, MINUS); bit(s, e, 4, PLUS);
+                bit(s, f, 128, DORANGE); bit(s, f, 64, DRED); bit(s, f, 32, DYELLOW); bit(s, f, 16, DGREEN); bit(s, f, 8, DBLUE); bit(s, f, 4, BASS);
+            }
+            case TAIKO -> { bit(s, f, 64, DON_L); bit(s, f, 32, RIM_L); bit(s, f, 16, DON_R); bit(s, f, 8, RIM_R); }
+            default -> { }
+        }
+    }
+    /** Swinging it is a button too: once for every knock, until it has calmed down. */
+    private void move(byte[] r, long now) {
+        double x = (u(r, 3) - 128) / 26.0, y = (u(r, 4) - 128) / 26.0, z = (u(r, 5) - 128) / 26.0, g = Math.sqrt(x * x + y * y + z * z);
+        if (u(r, 3) == 0 && u(r, 4) == 0 && u(r, 5) == 0 || u(r, 3) == 255 && u(r, 4) == 255 && u(r, 5) == 255) return;
+        if (g > 2.7 && !shaking && now - swingAt > 130_000_000L) { shaking = true; swingAt = now; swingOff = now + 90_000_000L; }
+        else if (g < 1.7) shaking = false;
+        // a guitar held up: the remote inside stands on end
+        if (Math.abs(y) > .78 && g < 1.5) { if (tiltAt == 0) tiltAt = now; tilted = now - tiltAt > 120_000_000L; } else if (Math.abs(y) < .6) { tiltAt = 0; tilted = false; }
+    }
+    /** r = the report with something plugged in, or null when this one doesn't say anything about that. */
+    private void put(TreeSet<Integer> n, byte[] r) {
+        synchronized (held) {
+            if (r == null && ext != Ext.NONE) for (int c : held) if (c >= C && c < SWING || c == TILT || (ext == Ext.GUITAR || ext == Ext.DRUMS) && (c == PLUS || c == MINUS)) n.add(c);
+            if (swingOff != 0) n.add(SWING + (slot & 3));
+            for (int c : n) if (!held.contains(c)) since.add(c);
+            held.clear();
+            held.addAll(n);
+        }
+    }
+}

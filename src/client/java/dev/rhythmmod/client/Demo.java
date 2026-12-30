@@ -62,6 +62,7 @@ final class Demo {
         }
         ticks++;
         if (MODE.equals("level")) { levels(mc); return; }
+        if (MODE.equals("wii")) { wii(mc); return; }
         if (MODE.equals("weeks")) { weeks(mc); return; }
         if (!MODE.equals("true")) { duo(mc); return; }
         if (ticks == 40) { Config.now.met = false; mc.setScreen(new SongScreen(null, false)); }
@@ -232,6 +233,28 @@ final class Demo {
     private static final double[] SEE = {2600, 5200, 7800, 10800, 13800, 17600, 21000, 24000};
     private static int stage, wait, show5;
     private static Library.Entry find(String t) { for (Library.Entry e : Library.all()) if (e.song().title.equals(t)) return e; return null; }
+    /** A made-up Wii Remote (tools/ci/wiimote.py) goes through the menus and plays, with the song on a made-up keyboard. */
+    private static void wii(Minecraft mc) {
+        if (ticks < 60) return;
+        wait++;
+        if (!Pad.down.equals(had)) had = new java.util.TreeSet<>(Pad.down);
+        var one = dev.rhythmmod.client.devices.Wii.one();
+        if (one != null) { String d = one.down().stream().map(Pad::called).toList().toString(); if (!d.equals(wiiSaid)) { wiiSaid = d; if (!d.equals("[]")) RhythmMod.LOG.info("DEMO wii {} {}", one.ext, d); } }
+        switch (stage) {
+            case 0 -> { if (wait == 1) { Config.now.keyLights = true; dev.rhythmmod.client.devices.KeyLights.set(true); mc.setScreen(new WiiScreen(null)); } if (one != null && wait > 60) { RhythmMod.LOG.info("DEMO wii there: {} battery {}", dev.rhythmmod.client.devices.Wii.title(), one.battery); touch("wii-press"); stage = 1; wait = 0; } else if (wait > 900) { RhythmMod.LOG.error("DEMO no wii remote, denied {}", dev.rhythmmod.client.devices.Wii.denied); mc.stop(); } }
+            case 1 -> { if (wait == 46) shot(mc, "wii_screen"); if (wait == 150) { mc.setScreen(new KeysScreen(null, 2)); } if (wait == 170) shot(mc, "wii_keys"); if (wait == 175) { mc.setScreen(new SongScreen(null, false)); touch("wii-menu"); } if (wait == 290) { shot(mc, "wii_menu"); RhythmMod.LOG.info("DEMO wii used {} in {}", Pad.wii, mc.screen); mc.setScreen(new dev.rhythmmod.client.experimental.ExperimentalScreen(null)); } if (wait == 300) { shot(mc, "wii_lights"); RhythmMod.LOG.info("DEMO lights: {}", dev.rhythmmod.client.devices.KeyLights.status()); Session.playSolo(find("Little Red Button"), "normal", "player", "marimba", 1, false, null); stage = 2; wait = 0; } }
+            case 2 -> {
+                if (!Session.on || Session.me == null) { if (wait > 900) { RhythmMod.LOG.error("DEMO wii song never started"); mc.stop(); } return; }
+                if (look == 0 && Session.time() > 6000) { look = 1; touch("wii-play"); Session.me.run.energy = 1; }
+                if (look == 1 && Session.time() > 10500) { look = 2; shot(mc, "wii_play"); RhythmMod.LOG.info("DEMO wii pressed lanes {} boosting {}", java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count(), Session.me.run.boosting(Session.time())); }
+                if (look == 2 && Session.time() > 15000) { look = 3; shot(mc, "wii_play2"); RhythmMod.LOG.info("DEMO wii now {} lanes {}", dev.rhythmmod.client.devices.Wii.title(), java.util.Arrays.stream(Session.me.lit).filter(x -> x != 0).count()); Session.leave(); mc.setScreen(null); wait = 0; stage = 3; }
+            }
+            default -> { if (wait == 40) { RhythmMod.LOG.info("DEMO finished"); mc.stop(); } }
+        }
+    }
+    private static String wiiSaid = "";
+    private static void touch(String f) { try { java.nio.file.Files.writeString(mc().gameDirectory.toPath().resolve(f), ""); } catch (java.io.IOException e) { RhythmMod.LOG.error("DEMO {}", e.toString()); } }
+    private static Minecraft mc() { return Minecraft.getInstance(); }
     private static void levels(Minecraft mc) {
         if (ticks < 60) return;
         Library.Entry e = find("Level Check");

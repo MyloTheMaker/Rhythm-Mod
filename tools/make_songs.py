@@ -521,4 +521,18 @@ def blank_page():
         drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 2 else 'eight'); pads(s, pd, at, ch, 60, ((0, 3.6),), .3); at += 16
     s.cue(1, 'text', "I didn't get very far with this one", 3.2); s.cue(39, 'text', "That's all I've got. The rest is yours", 4); s.cue(56, 'text', 'Freeplay, then Edit. It keeps the music and you put in the notes', 5.5); s.cue(84, 'text', 'Listen, and tap your keys along. It writes them down', 5)
     s.d['blank'] = [40, at + 8]; ending(s, at, ((you, 77), (them, 53), (bs, 29)), dr); return s.d
-json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page()], sys.stdout)
+def little_red_button():
+    """introduces Wii Remotes; just as good on a keyboard"""
+    s = Song('Little Red Button', 122, MAJ, 0)
+    you, them = s.track('Player', 'marimba', 12), s.track('Whistle', 'flute', 78)
+    bs, dr, pd = s.track('Bass', 'double_bass', 32), s.track('Drums', 'bongos', 0, True), s.track('Backing', 'acoustic_guitar', 24)
+    A, B, C = ['C', 'Am', 'F', 'G'], ['F', 'G', 'Em', 'Am'], ['Dm', 'G', 'C', 'C']
+    drums(s, dr, 0, 2, 'hat'); pads(s, pd, 0, ['C', 'G'], 60, ((0, .9), (1.5, .4), (2, .9), (3.5, .4)), .4); at = 8; o = []
+    for n, (ch, rh, d) in enumerate([(A, ['calm', 'calm', 'walk', 'hold'], 'rock'), (A, ['walk', 'calm', 'walk', 'hold'], 'rock'), (B, ['walk', 'sync', 'walk', 'hold'], 'four'), (C, ['calm', 'walk', 'run', 'hold'], 'rock'), (A, ['sync', 'walk', 'sync', 'run'], 'four'), (B, ['gallop', 'walk', 'gallop', 'hold'], 'four'), (A, ['run', 'sync', 'run', 'walk'], 'break'), (C, ['walk', 'walk', 'run', 'hold'], 'four')]):
+        m = melody(s, 2400 + n, ch, rh, 60, 81, 67); o.append(at); play(s, you, at, m)
+        if n % 2: play(s, them, at, melody(s, 2440 + n, ch, ['calm', 'hold'] * 2, 72, 88, 79), 0, .5)
+        drums(s, dr, at, 4, d); bass(s, bs, at, ch, 'root' if n < 2 else 'eight'); pads(s, pd, at, ch, 60, ((0, .9), (1.5, .4), (2, .9), (3.5, .4)), .32); at += 16
+    s.cue(1, 'text', 'You can play this one with a Wii Remote', 3); s.cue(o[1] - 1, 'text', "The button's under the battery cover, everybody forgets", 4); s.cue(o[3] - 1, 'text', 'Any Nunchuks? Guitars? Bring those too', 4); s.cue(o[5] - 1, 'text', 'If the meter is full: shake it', 4); s.cue(o[7] + 8, 'text', 'Wear the wrist strap', 3)
+    s.cue(o[4], 'kiai', '', 1); s.cue(at, 'kiai', '', 0); ending(s, at, ((you, 72), (them, 84), (bs, 36)), dr); return s.d
+
+json.dump([first_steps(), block_battle(), overtime(), pixel_rush(), paper_boats(), street_lights(), warm_up(), backstage(), spotlight(), loose_wires(), channel_surfing(), glitch(), power_cut(), follow_me(), daybreak(), encore(), identity_crisis(), small_steps(), turn_around(), out_of_orbit(), blank_page(), little_red_button()], sys.stdout)

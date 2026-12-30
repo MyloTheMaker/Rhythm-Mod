@@ -25,7 +25,7 @@ public final class SongTests {
     static List<Note> notes(Draft d, String diff, String part) { return d.song.charts.get(diff).parts.get(part).notes; }
 
     public static void main(String[] a) throws Exception {
-        fnf(); deltarune(); others(); hero(); midi(); nbs(); audio(); run(); store(); FormatTests.all();
+        fnf(); deltarune(); others(); hero(); midi(); nbs(); audio(); run(); store(); FormatTests.all(); DeviceTests.wii(); DeviceTests.lights();
         if (a.length > 0) for (String p : a) { Importer.Result r = Importer.read(Bundle.open(Path.of(p))); System.out.println(p + ": " + r.problems); for (Draft d : r.songs) { System.out.println("  " + d.song.title + " / " + d.song.artist + " " + d.song.timing.get(0)[1] + " bpm, " + d.song.stems.size() + " stems, " + d.song.lyrics.size() + " lyrics, " + d.notes); d.song.charts.forEach((k, c) -> c.parts.forEach((i, x) -> System.out.println("    " + k + " " + i + " " + x.lanes + "K " + x.notes.size()))); } }
         System.out.println(checks - bad + " of " + checks + " checks passed");
         if (bad > 0) System.exit(1);

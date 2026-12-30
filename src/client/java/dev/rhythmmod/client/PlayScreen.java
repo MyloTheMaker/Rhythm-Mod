@@ -125,13 +125,13 @@ public class PlayScreen extends Screen {
         if (Session.failed) {
             g.fill(0, 0, width, height, 0x90300010);
             Highway.text(g, "Out of energy!", width / 2.0, height * .4, 3, 0xFFFF6A6A);
-            Highway.text(g, Session.solo ? Pad.active() ? "Y to try again, B to leave" : "R to try again, Esc to leave" : "Cheer for the others!", width / 2.0, height * .55, 1.2, 0xFFFFFFFF);
+            Highway.text(g, Session.solo ? Pad.active() ? Pad.button(Pad.Y) + " to try again, " + Pad.button(Pad.B) + " to leave" : "R to try again, Esc to leave" : "Cheer for the others!", width / 2.0, height * .55, 1.2, 0xFFFFFFFF);
         } else if (paused) {
             g.fill(0, 0, width, height, 0xA0000008);
             Highway.text(g, "Paused", width / 2.0, height * .36, 3, 0xFFFFFFFF);
-            Highway.text(g, Pad.active() ? "Start to go on   Y to restart   B to leave" : "Esc to go on   R to restart   Q to leave", width / 2.0, height * .52, 1.2, 0xFFDDDDEE);
-            if (!Tutorial.on()) Highway.text(g, (Pad.active() ? "X" : "B") + ": botplay is " + (Session.auto ? "on" : "off"), width / 2.0, height * .6, 1.2, Session.auto ? 0xFF000000 | Highway.LIME : 0xFFDDDDEE);
-        } else if (System.currentTimeMillis() < leaveAt) Highway.text(g, Pad.active() ? "Press Start again to leave the song" : "Press Esc again to leave the song", width / 2.0, height * .3, 1.2, 0xFFFFFFFF);
+            Highway.text(g, Pad.active() ? Pad.button(Pad.START) + " to go on   " + Pad.button(Pad.Y) + " to restart   " + Pad.button(Pad.B) + " to leave" : "Esc to go on   R to restart   Q to leave", width / 2.0, height * .52, 1.2, 0xFFDDDDEE);
+            if (!Tutorial.on()) Highway.text(g, (Pad.active() ? Pad.button(Pad.X) : "B") + ": botplay is " + (Session.auto ? "on" : "off"), width / 2.0, height * .6, 1.2, Session.auto ? 0xFF000000 | Highway.LIME : 0xFFDDDDEE);
+        } else if (System.currentTimeMillis() < leaveAt) Highway.text(g, Pad.active() ? "Press " + Pad.button(Pad.START) + " again to leave the song" : "Press Esc again to leave the song", width / 2.0, height * .3, 1.2, 0xFFFFFFFF);
     }
 
     /** Somebody's notes in the style that was picked, in a box. */

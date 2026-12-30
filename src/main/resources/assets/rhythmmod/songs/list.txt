@@ -19,3 +19,4 @@ small_steps
 turn_around
 out_of_orbit
 blank_page
+little_red_button
